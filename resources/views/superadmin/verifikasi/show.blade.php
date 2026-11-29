@@ -77,6 +77,9 @@
                                 </div>
                                 @if ($d)
                                     <a class="btn btn-garis btn-kecil" href="{{ route('pengajuan.dokumen', $d) }}" target="_blank" rel="noopener"><x-ikon nama="mata" /> Lihat</a>
+                                    @if ($d->path_berkas)
+                                        <a class="btn btn-garis btn-kecil" href="{{ route('superadmin.verifikasi.dokumen', [$pengajuan, $d]) }}" download title="Unduh dokumen">Unduh</a>
+                                    @endif
                                 @else
                                     <span class="status status-gagal">Belum ada</span>
                                 @endif
