@@ -1,5 +1,17 @@
 @extends('layouts.app')
 @section('judul', 'Penyelesaian Magang')
+@push('css')
+<style>
+    .tabel-gulir { overflow-x: auto; }
+    .kartu-tabel > nav { padding: 4px 22px 18px; }
+    .tabel-gulir table { min-width: 840px; }
+    .tabel-rapi th, .tabel-rapi td { padding: 16px 11px; vertical-align: top; }
+    .tabel-rapi td { line-height: 1.5; overflow-wrap: break-word; }
+    .tabel-rapi .status { font-size: 12px; padding: 3px 9px; gap: 6px; white-space: nowrap; }
+    .tabel-rapi .btn, .tabel-rapi .tanggal { white-space: nowrap; }
+    .tabel-rapi .tumpuk { display: grid; gap: 7px; justify-items: start; }
+</style>
+@endpush
 @section('konten')
 <div class="kepala-halaman">
     <h1>Penyelesaian Magang</h1>
@@ -12,7 +24,7 @@
     @endforeach
 </div>
 
-<div class="kartu">
+<div class="kartu kartu-tabel">
 @if ($peserta->isEmpty())
     <div class="kosong">
         <b>Belum ada peserta</b>
@@ -25,11 +37,11 @@
         @endif
     </div>
 @else
-<table>
+<div class="tabel-wadah tabel-gulir">
+<table class="tabel-rapi">
     <thead>
         <tr>
-            <th>Peserta</th><th>Mentor</th><th>Tanggal Selesai</th><th>Penanda</th><th>Tugas</th><th>Hadir</th>
-            <th>Logbook</th><th>Evaluasi</th><th>Penyelesaian</th><th></th>
+            <th>Peserta</th><th>Mentor</th><th>Masa Magang</th><th>Kegiatan</th><th>Evaluasi</th><th>Penyelesaian</th>
         </tr>
     </thead>
     <tbody>
@@ -41,19 +53,23 @@
             </td>
             <td>{{ $p->mentor?->pengguna?->nama_lengkap ?? 'Belum ditetapkan' }}</td>
             <td>
-                {{ $p->tanggal_selesai?->format('d/m/Y') ?? '-' }}<br>
-                <small class="redup">mulai {{ $p->tanggal_mulai?->format('d/m/Y') ?? '-' }}</small>
+                <div class="tumpuk">
+                    <div>
+                        <span class="tanggal"><span class="redup">Selesai</span> {{ $p->tanggal_selesai?->format('d/m/Y') ?? '-' }}</span><br>
+                        <small class="redup tanggal">mulai {{ $p->tanggal_mulai?->format('d/m/Y') ?? '-' }}</small>
+                    </div>
+                    @if ($tanda = $penanda[$p->id_peserta_magang] ?? null)
+                        <span class="status {{ $tanda[0] }}">{{ $tanda[1] }}</span>
+                    @else
+                        <span class="redup">-</span>
+                    @endif
+                </div>
             </td>
             <td>
-                @if ($tanda = $penanda[$p->id_peserta_magang] ?? null)
-                    <span class="status {{ $tanda[0] }}">{{ $tanda[1] }}</span>
-                @else
-                    <span class="redup">-</span>
-                @endif
+                <span class="tanggal"><span class="redup">Tugas</span> {{ $p->tugas_selesai_count }}/{{ $p->tugas_count }}</span><br>
+                <span class="tanggal"><span class="redup">Hadir</span> {{ $p->presensi_count }} hari</span><br>
+                <span class="tanggal"><span class="redup">Logbook</span> {{ $p->logbook_disetujui_count }}/{{ $p->logbook_count }}</span>
             </td>
-            <td>{{ $p->tugas_selesai_count }}/{{ $p->tugas_count }}</td>
-            <td>{{ $p->presensi_count }} hari</td>
-            <td>{{ $p->logbook_disetujui_count }}/{{ $p->logbook_count }}</td>
             <td>
                 @if ($p->evaluasiPeserta)
                     <span class="status {{ in_array($p->evaluasiPeserta->status_evaluasi, ['Memenuhi', 'Sudah Dinilai']) ? 'status-sukses' : 'status-peringatan' }}">{{ $p->evaluasiPeserta->status_evaluasi }}</span>
@@ -61,12 +77,17 @@
                     <span class="redup">Belum ada</span>
                 @endif
             </td>
-            <td>@include('kepala-seksi.penyelesaian._status', ['penyelesaian' => $p->penyelesaianMagang->sortByDesc('id_penyelesaian')->first()])</td>
-            <td><a class="btn btn-garis btn-kecil" href="{{ route('kasi.penyelesaian.show', $p) }}">Tinjau</a></td>
+            <td>
+                <div class="tumpuk">
+                    @include('kepala-seksi.penyelesaian._status', ['penyelesaian' => $p->penyelesaianMagang->sortByDesc('id_penyelesaian')->first()])
+                    <a class="btn btn-garis btn-kecil" href="{{ route('kasi.penyelesaian.show', $p) }}">Tinjau</a>
+                </div>
+            </td>
         </tr>
     @endforeach
     </tbody>
 </table>
+</div>
 {{ $peserta->links() }}
 @endif
 </div>
