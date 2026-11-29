@@ -1,5 +1,18 @@
 @extends('layouts.app')
 @section('judul', 'Tinjau Peserta')
+@push('css')
+<style>
+    /* Teks panjang tanpa spasi (catatan, nama) turun baris, tidak melebarkan halaman. */
+    .kartu p, .langkah b, .judul-aksi h1, .strip .n { overflow-wrap: anywhere; }
+    .dua-kolom > div, .langkah li { min-width: 0; }
+    /* Ringkasan kegiatan: empat kotak sejajar, dua per baris di layar sempit. */
+    .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .strip > div { background: var(--permukaan); border: 1px solid rgba(72, 70, 46, .08); border-radius: var(--radius); box-shadow: var(--bayangan); padding: 16px 20px; }
+    .strip .l { font-size: 13px; color: var(--redup); }
+    .strip .n { margin-top: 4px; font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.3; color: var(--olive); }
+    @media (max-width: 800px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+</style>
+@endpush
 @section('konten')
 <div class="judul-aksi">
     <h1>{{ $peserta->pengguna?->nama_lengkap ?? 'Peserta' }}</h1>
