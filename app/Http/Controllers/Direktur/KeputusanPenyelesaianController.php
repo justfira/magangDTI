@@ -21,6 +21,7 @@ use Illuminate\View\View;
  *
  * Aturan:
  *  - Hanya rekomendasi 'Layak Diselesaikan' yang belum diputuskan yang masuk antrean & boleh diputuskan.
+ *  - Disetujui hanya bila peserta masih berstatus Aktif; Ditolak boleh untuk status apa pun.
  *  - Catatan wajib bila Ditolak, opsional bila Disetujui.
  *  - Disetujui: notifikasi Superadmin aktif (unggah sertifikat), Kasi pengusul, peserta.
  *    Ditolak  : notifikasi Kasi pengusul dan peserta.
@@ -35,7 +36,7 @@ class KeputusanPenyelesaianController extends Controller
      */
     public function index(Request $request): View
     {
-        $tab = array_key_exists($request->query('tab'), self::TAB) ? $request->query('tab') : 'menunggu';
+        $tab = in_array($request->query('tab'), array_keys(self::TAB), true) ? $request->query('tab') : 'menunggu';
 
         $penyelesaian = PenyelesaianMagang::query()
             ->with(['pesertaMagang.pengguna', 'pesertaMagang.seksi', 'pesertaMagang.mentor.pengguna', 'kepalaSeksi.pengguna', 'direktur.pengguna'])
@@ -76,11 +77,19 @@ class KeputusanPenyelesaianController extends Controller
             'catatan_keputusan.max' => 'Catatan keputusan maksimal 2000 karakter.',
         ]);
 
-        $berhasil = DB::transaction(function () use ($data, $penyelesaian, $direktur) {
+        $hasil = DB::transaction(function () use ($data, $penyelesaian, $direktur) {
             // Kunci baris agar dua keputusan bersamaan tidak saling menimpa.
             $terkunci = PenyelesaianMagang::whereKey($penyelesaian->id_penyelesaian)->lockForUpdate()->firstOrFail();
             if ($terkunci->keputusan !== null) {
                 return false;
+            }
+
+            // Status peserta dicek saat diputuskan: bisa berubah (mis. Dihentikan) sejak direkomendasikan Kasi.
+            if ($data['keputusan'] === 'Disetujui') {
+                $status = $terkunci->pesertaMagang()->lockForUpdate()->firstOrFail()->status_magang;
+                if ($status !== 'Aktif') {
+                    return "Penyelesaian tidak dapat disetujui karena status peserta saat ini: {$status}.";
+                }
             }
 
             $terkunci->update([
@@ -94,16 +103,22 @@ class KeputusanPenyelesaianController extends Controller
                 $terkunci->pesertaMagang()->update(['status_magang' => 'Selesai']);
             }
 
+            // Notifikasi ikut transaksi: bila gagal, keputusan juga batal tersimpan.
+            $this->kirimNotifikasi($terkunci->load(['pesertaMagang.pengguna', 'kepalaSeksi']));
+
             return true;
         });
 
-        if (! $berhasil) {
+        if (is_string($hasil)) {
+            return back()->withInput()->withErrors(['keputusan' => $hasil], 'keputusan_'.$penyelesaian->id_penyelesaian);
+        }
+
+        if (! $hasil) {
             return redirect()->route('direktur.penyelesaian.index')
                 ->withErrors(['keputusan' => 'Rekomendasi ini sudah diputuskan sebelumnya.']);
         }
 
-        $penyelesaian->refresh()->load(['pesertaMagang.pengguna', 'kepalaSeksi']);
-        $this->kirimNotifikasi($penyelesaian);
+        $penyelesaian->refresh()->load('pesertaMagang.pengguna');
 
         Log::channel('aktivitas')->info('penyelesaian_diputuskan', [
             'id_penyelesaian' => $penyelesaian->id_penyelesaian,
