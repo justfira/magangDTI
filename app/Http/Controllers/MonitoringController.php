@@ -33,7 +33,8 @@ class MonitoringController extends Controller
             ->get();
 
         // Filter dari query string; nilai di luar cakupan diabaikan.
-        $filterSeksi = $seksiKasi ?? ($daftarSeksi->contains('id_seksi', (int) $request->query('seksi')) ? (int) $request->query('seksi') : null);
+        $pilihan = $request->query('seksi');
+        $filterSeksi = $seksiKasi ?? (is_string($pilihan) && $daftarSeksi->contains('id_seksi', (int) $pilihan) ? (int) $pilihan : null);
         $filterStatus = in_array($request->query('status'), PesertaMagang::STATUS, true) ? $request->query('status') : null;
 
         return view('monitoring.index', [
@@ -116,14 +117,25 @@ class MonitoringController extends Controller
                 'mentor.pengguna',
                 'penyelesaianMagang' => fn ($q) => $q->latest('id_penyelesaian'),
             ])
-            ->withCount(['presensi as hadir_periode_count' => fn (Builder $q) => $q
-                ->whereColumn('presensi.tanggal', '>=', 'peserta_magang.tanggal_mulai')
-                ->whereColumn('presensi.tanggal', '<=', 'peserta_magang.tanggal_selesai')])
+            ->withCount(['presensi as hadir_periode_count' => fn (Builder $q) => $this->syaratHadir($q)])
             ->withExists(['presensi as hadir_hari_ini' => fn (Builder $q) => $q->whereDate('tanggal', today())])
             ->orderByRaw("CASE status_magang WHEN 'Aktif' THEN 0 WHEN 'Belum Mulai' THEN 1 WHEN 'Selesai' THEN 2 ELSE 3 END")
             ->orderBy('tanggal_selesai')
             ->paginate(10)
             ->withQueryString();
+    }
+
+    /**
+     * Syarat satu baris presensi dihitung hadir — disamakan dengan rekap Modul D (KehadiranService::rekapBulanan):
+     * REGULER lengkap (check-in & check-out), SUSULAN, atau KOREKSI; dibatasi pada periode magang peserta.
+     */
+    private function syaratHadir(Builder $q): Builder
+    {
+        return $q->whereColumn('presensi.tanggal', '>=', 'peserta_magang.tanggal_mulai')
+            ->whereColumn('presensi.tanggal', '<=', 'peserta_magang.tanggal_selesai')
+            ->where(fn (Builder $w) => $w
+                ->where(fn (Builder $r) => $r->where('sumber', 'REGULER')->whereNotNull('waktu_checkin')->whereNotNull('waktu_checkout'))
+                ->orWhereIn('sumber', ['SUSULAN', 'KOREKSI']));
     }
 
     private function pesertaDalamCakupan(?int $seksiKasi): Builder

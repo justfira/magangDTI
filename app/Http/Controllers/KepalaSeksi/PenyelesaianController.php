@@ -42,7 +42,7 @@ class PenyelesaianController extends Controller
     public function index(Request $request): View
     {
         $idSeksi = $this->seksiKasi();
-        $tab = array_key_exists($request->query('tab'), self::TAB) ? $request->query('tab') : 'aktif';
+        $tab = in_array($request->query('tab'), array_keys(self::TAB), true) ? $request->query('tab') : 'aktif';
 
         $peserta = $this->denganRingkasan(PesertaMagang::query()->where('id_seksi', $idSeksi))
             ->when($tab === 'aktif', fn (Builder $q) => $q->where('status_magang', 'Aktif'))
@@ -131,27 +131,30 @@ class PenyelesaianController extends Controller
                 return $alasan;
             }
 
-            return $terkunci->penyelesaianMagang()->create([
+            $baru = $terkunci->penyelesaianMagang()->create([
                 'id_kepala_seksi' => $this->pegawaiLogin()->id_pegawai,
                 'rekomendasi' => $data['rekomendasi'],
                 'catatan_rekomendasi' => $data['catatan_rekomendasi'],
                 'waktu_rekomendasi' => now(),
             ]);
+
+            // Notifikasi ikut transaksi: bila gagal, rekomendasi juga batal tersimpan.
+            if ($baru->rekomendasi === 'Layak Diselesaikan') {
+                $namaPeserta = $peserta->pengguna?->nama_lengkap ?? 'peserta';
+                $this->direkturAktif()->each(fn (Pengguna $direktur) => Notifikasi::kirim(
+                    $direktur->id_pengguna,
+                    'REKOMENDASI_PENYELESAIAN',
+                    "Rekomendasi penyelesaian magang untuk {$namaPeserta} menunggu keputusan Anda.",
+                    'penyelesaian_magang',
+                    $baru->id_penyelesaian,
+                ));
+            }
+
+            return $baru;
         });
 
         if (is_string($penyelesaian)) {
             return back()->withInput()->withErrors(['rekomendasi' => $penyelesaian]);
-        }
-
-        $namaPeserta = $peserta->pengguna?->nama_lengkap ?? 'peserta';
-        if ($penyelesaian->rekomendasi === 'Layak Diselesaikan') {
-            $this->direkturAktif()->each(fn (Pengguna $direktur) => Notifikasi::kirim(
-                $direktur->id_pengguna,
-                'REKOMENDASI_PENYELESAIAN',
-                "Rekomendasi penyelesaian magang untuk {$namaPeserta} menunggu keputusan Anda.",
-                'penyelesaian_magang',
-                $penyelesaian->id_penyelesaian,
-            ));
         }
 
         Log::channel('aktivitas')->info('penyelesaian_direkomendasikan', [
@@ -174,10 +177,23 @@ class PenyelesaianController extends Controller
         return $query->withCount([
             'tugas',
             'tugas as tugas_selesai_count' => fn (Builder $q) => $q->where('status', 'Selesai'),
-            'presensi',
+            'presensi as presensi_count' => fn (Builder $q) => $this->syaratHadir($q),
             'logbook',
             'logbook as logbook_disetujui_count' => fn (Builder $q) => $q->where('status', 'Disetujui'),
         ]);
+    }
+
+    /**
+     * Syarat satu baris presensi dihitung hadir — disamakan dengan rekap Modul D (KehadiranService::rekapBulanan):
+     * REGULER lengkap (check-in & check-out), SUSULAN, atau KOREKSI; dibatasi pada periode magang peserta.
+     */
+    private function syaratHadir(Builder $q): Builder
+    {
+        return $q->whereColumn('presensi.tanggal', '>=', 'peserta_magang.tanggal_mulai')
+            ->whereColumn('presensi.tanggal', '<=', 'peserta_magang.tanggal_selesai')
+            ->where(fn (Builder $w) => $w
+                ->where(fn (Builder $r) => $r->where('sumber', 'REGULER')->whereNotNull('waktu_checkin')->whereNotNull('waktu_checkout'))
+                ->orWhereIn('sumber', ['SUSULAN', 'KOREKSI']));
     }
 
     /**

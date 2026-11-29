@@ -94,6 +94,6 @@
 <p class="petunjuk">
     Diurutkan menurut tanggal selesai magang (yang sudah lewat/terdekat di atas). Penanda dihitung dari tanggal hari ini;
     peserta yang menunggu keputusan Direktur atau sudah disetujui tidak diberi penanda.
-    Tugas dan logbook ditampilkan sebagai jumlah selesai/disetujui dari total. Hadir = jumlah hari presensi tercatat.
+    Tugas dan logbook ditampilkan sebagai jumlah selesai/disetujui dari total. Hadir = jumlah hari dalam periode magang dengan presensi lengkap (check-in dan check-out), susulan, atau koreksi.
 </p>
 @endsection
