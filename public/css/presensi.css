@@ -36,6 +36,8 @@
 .pr-tombol-masuk  { background:linear-gradient(135deg,#16a34a,#15803d); }
 .pr-tombol-keluar { background:linear-gradient(135deg,#f97316,#c2410c); }
 .pr-tombol-besar small { display:block; font-weight:400; font-size:12px; opacity:.9; }
+.pr-tombol-tautan { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  text-decoration:none; font-size:16px; line-height:1.2; padding:0 14px; }
 .pr-catatan { display:flex; gap:8px; align-items:flex-start; background:var(--pr-abu-muda); border-radius:8px;
   padding:10px 12px; color:var(--pr-abu); font-size:14px; margin-top:16px; }
 .pr-catatan-lokasi:not([hidden]) { display:block; margin-top:10px; font-weight:600; color:var(--pr-biru); }
@@ -64,6 +66,15 @@
 .pr-tab { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
 .pr-tab a { padding:6px 12px; border-radius:999px; border:1px solid var(--pr-garis); text-decoration:none; color:inherit; font-size:14px; background:#fff; }
 .pr-tab a.aktif { background:var(--pr-biru); border-color:var(--pr-biru); color:#fff; }
+
+/* ---------- dinas luar (presensi susulan dua tahap) ---------- */
+.pr-langkah { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px; padding:0; list-style:none; }
+.pr-langkah li { padding:6px 12px; border-radius:999px; border:1px solid var(--pr-garis); font-size:13px; color:var(--pr-abu); background:#fff; }
+.pr-langkah li.aktif { border-color:var(--pr-biru); background:var(--pr-biru-muda); color:var(--pr-biru); font-weight:600; }
+.pr-langkah li.selesai { border-color:#86efac; background:var(--pr-hijau-muda); color:var(--pr-hijau); }
+.pr-foto { display:block; max-width:260px; width:100%; border-radius:10px; border:1px solid var(--pr-garis); }
+.pr-pratinjau:not([hidden]) { display:block; margin-top:8px; max-width:220px; border-radius:10px; border:1px solid var(--pr-garis); }
+.pr-info-foto { font-size:13px; color:var(--pr-abu); margin-top:4px; }
 
 /* ---------- ringkasan rekap ---------- */
 .pr-statistik { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }

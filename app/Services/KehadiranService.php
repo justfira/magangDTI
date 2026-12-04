@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PengajuanKehadiran;
 use App\Models\PesertaMagang;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -104,8 +105,45 @@ class KehadiranService
     {
         return $peserta->pengajuanKehadiran()
             ->whereDate('tanggal_kegiatan', $tanggal->toDateString())
-            ->whereIn('status', ['Menunggu Verifikasi', 'Disetujui'])
+            ->whereIn('status', [PengajuanKehadiran::DINAS_LUAR, 'Menunggu Verifikasi', 'Disetujui'])
             ->exists();
+    }
+
+    /** Laporan dinas luar (tahap 1 presensi susulan) milik peserta pada tanggal tersebut, jika ada. */
+    public function laporanDinasLuar(PesertaMagang $peserta, CarbonInterface $tanggal): ?PengajuanKehadiran
+    {
+        return $peserta->pengajuanKehadiran()
+            ->where('jenis', 'SUSULAN')->where('status', PengajuanKehadiran::DINAS_LUAR)
+            ->whereDate('tanggal_kegiatan', $tanggal->toDateString())
+            ->first();
+    }
+
+    /**
+     * Lokasi saat melapor dinas luar: wajib ada dan cukup akurat, tetapi justru TIDAK boleh di kantor DTI
+     * (kalau sudah di kantor, peserta cukup check-in biasa). Mengembalikan [lokasi|null, pesan galat|null].
+     */
+    public function periksaLokasiDinas(array $input): array
+    {
+        $lat = $input['latitude'] ?? null;
+        $lon = $input['longitude'] ?? null;
+        $akurasi = $input['akurasi'] ?? null;
+
+        if (! is_numeric($lat) || ! is_numeric($lon) || ! is_numeric($akurasi)) {
+            return [null, 'Lokasi diperlukan untuk melapor dinas luar. Izinkan akses lokasi di browser Anda.'];
+        }
+        if (abs((float) $lat) > 90 || abs((float) $lon) > 180 || (float) $akurasi < 0) {
+            return [null, 'Data lokasi tidak valid.'];
+        }
+        if ((float) $akurasi > (float) config('presensi.dinas_luar.batas_akurasi_meter')) {
+            return [null, 'Akurasi lokasi terlalu rendah, coba lagi di area terbuka.'];
+        }
+        $kantor = config('presensi.kantor');
+        $jarak = $this->geofence->jarakMeter((float) $lat, (float) $lon, (float) $kantor['latitude'], (float) $kantor['longitude']);
+        if ($jarak <= (float) $kantor['radius_meter']) {
+            return [null, 'Anda sedang berada di kantor DTI. Lakukan check-in biasa di menu Presensi.'];
+        }
+
+        return [['latitude' => (float) $lat, 'longitude' => (float) $lon, 'akurasi' => (float) $akurasi, 'jarak' => $jarak], null];
     }
 
     /** Izin Penuh yang sudah disetujui mentor pada tanggal tersebut (UC-11: tidak boleh sekaligus hadir). */

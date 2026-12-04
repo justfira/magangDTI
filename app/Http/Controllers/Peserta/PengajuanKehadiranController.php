@@ -15,6 +15,7 @@ use Illuminate\View\View;
 
 /**
  * Pengajuan Izin & Presensi Susulan (UC-09 / UC-11)
+ * Presensi susulan dua tahap: lapor dinas luar (foto + lokasi kegiatan) → presensi susulan setelah kembali ke kantor.
  * Aktor  : Peserta Magang
  * Tabel  : pengajuan_kehadiran
  */
@@ -46,43 +47,55 @@ class PengajuanKehadiranController extends Controller
             'peserta' => $peserta,
             'alasanTidakBoleh' => $this->kehadiran->alasanTidakBoleh($peserta, today()),
             'sudahHadir' => $this->kehadiran->sudahTercatat($peserta, today()),
+            'dinasLuar' => $this->kehadiran->laporanDinasLuar($peserta, today()),
+            'adaPengajuanAktif' => $this->kehadiran->adaPengajuanAktif($peserta, today()),
+            'maksFotoKb' => (int) config('presensi.dinas_luar.maks_foto_kb'),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        return $request->input('jenis') === 'IZIN'
-            ? $this->simpanIzin($request)
-            : $this->simpanSusulan($request);
+        return match ($request->input('jenis')) {
+            'IZIN' => $this->simpanIzin($request),
+            'DINAS_LUAR' => $this->simpanDinasLuar($request),
+            default => $this->simpanSusulan($request),
+        };
     }
 
-    /** UC-09 langkah 1–9: presensi susulan setelah kembali ke kantor pada hari yang sama. */
-    private function simpanSusulan(Request $request): RedirectResponse
+    /**
+     * UC-09 tahap 1: peserta melapor dinas luar DARI LOKASI KEGIATAN — foto bukti, lokasi GPS, dan waktu server dicatat.
+     * Lokasi tidak dibatasi radius kantor, tetapi tidak boleh di kantor DTI.
+     */
+    private function simpanDinasLuar(Request $request): RedirectResponse
     {
         $peserta = $this->pesertaLogin();
+        $maksKb = (int) config('presensi.dinas_luar.maks_foto_kb');
         $data = $request->validate([
-            'tanggal_kegiatan' => ['required', 'date'],
             'alasan' => ['required', 'string', 'min:10', 'max:2000'],
+            'foto' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.$maksKb],
         ], [
-            'alasan.required' => 'Alasan tidak melakukan presensi reguler wajib diisi.',             // E5
-            'alasan.min' => 'Alasan minimal 10 karakter.',
+            'alasan.required' => 'Kegiatan dinas luar wajib diisi.',
+            'alasan.min' => 'Kegiatan dinas luar minimal 10 karakter.',
+            'foto.required' => 'Foto bukti kegiatan dinas luar wajib dilampirkan.',
+            'foto.mimes' => 'Foto bukti harus berupa gambar JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal '.intdiv($maksKb, 1024).' MB.',
         ]);
 
-        if (! today()->isSameDay($data['tanggal_kegiatan'])) {
-            return back()->withInput()->withErrors(['tanggal_kegiatan' => 'Presensi susulan hanya dapat diajukan pada tanggal kegiatan yang sama (hari ini).']);   // E1
-        }
         if ($alasan = $this->kehadiran->alasanTidakBoleh($peserta, today())) {
             return back()->withInput()->withErrors(['pengajuan' => $alasan]);
         }
         if ($this->kehadiran->sudahTercatat($peserta, today())) {
-            return back()->withInput()->withErrors(['pengajuan' => 'Kehadiran Anda hari ini sudah tercatat, presensi susulan tidak diperlukan.']);   // E2
+            return back()->withInput()->withErrors(['pengajuan' => 'Kehadiran Anda hari ini sudah tercatat, laporan dinas luar tidak diperlukan.']);
+        }
+        if ($this->kehadiran->izinPenuhDisetujui($peserta, today())) {
+            return back()->withInput()->withErrors(['pengajuan' => 'Anda memiliki izin penuh yang disetujui untuk hari ini.']);
         }
         if ($this->kehadiran->adaPengajuanAktif($peserta, today())) {
-            return back()->withInput()->withErrors(['pengajuan' => 'Sudah ada pengajuan izin/susulan untuk tanggal ini yang belum ditolak.']);
+            return back()->withInput()->withErrors(['pengajuan' => 'Sudah ada laporan dinas luar atau pengajuan izin/susulan untuk hari ini.']);
         }
-        [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
+        [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasiDinas($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
-            return back()->withInput()->withErrors(['pengajuan' => $salahLokasi]);                  // E3
+            return back()->withInput()->withErrors(['pengajuan' => $salahLokasi]);
         }
 
         $pengajuan = PengajuanKehadiran::create([
@@ -90,14 +103,57 @@ class PengajuanKehadiranController extends Controller
             'jenis' => 'SUSULAN',
             'tanggal_kegiatan' => today()->toDateString(),
             'alasan' => $data['alasan'],
+            // disk "local" = storage/app/private: hanya bisa dibuka mentor peserta lewat sistem
+            'path_lampiran' => $request->file('foto')->store('dinas-luar/'.$peserta->id_peserta_magang, 'local'),
+            'lat_dinas' => $lokasi['latitude'],
+            'long_dinas' => $lokasi['longitude'],
+            'akurasi_dinas' => $lokasi['akurasi'],
+            'waktu_lapor_dinas' => now(),                                                         // waktu server
+            'waktu_pengajuan' => now(),
+            'status' => PengajuanKehadiran::DINAS_LUAR,
+        ]);
+
+        $this->beriTahuMentor($pengajuan, 'laporan dinas luar', 'melapor');
+
+        return redirect()->route('peserta.kehadiran.index')
+            ->with('sukses', 'Laporan dinas luar tercatat. Setelah kembali ke kantor DTI hari ini, ajukan presensi susulan.');
+    }
+
+    /** UC-09 tahap 2: setelah kembali ke kantor DTI pada hari yang sama, laporan dinas luar diajukan sebagai presensi susulan. */
+    private function simpanSusulan(Request $request): RedirectResponse
+    {
+        $peserta = $this->pesertaLogin();
+        $data = $request->validate(['keterangan' => ['nullable', 'string', 'max:2000']]);
+
+        if ($alasan = $this->kehadiran->alasanTidakBoleh($peserta, today())) {
+            return back()->withInput()->withErrors(['pengajuan' => $alasan]);
+        }
+        if ($this->kehadiran->sudahTercatat($peserta, today())) {
+            return back()->withInput()->withErrors(['pengajuan' => 'Kehadiran Anda hari ini sudah tercatat, presensi susulan tidak diperlukan.']);   // E2
+        }
+        $laporan = $this->kehadiran->laporanDinasLuar($peserta, today());
+        if (! $laporan) {
+            return back()->withInput()->withErrors(['pengajuan' => 'Presensi susulan hanya dapat diajukan jika hari ini Anda sudah melapor dinas luar dari lokasi kegiatan.']);   // E1
+        }
+        [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
+        if ($salahLokasi) {
+            return back()->withInput()->withErrors(['pengajuan' => $salahLokasi]);                  // E3: harus sudah di kantor DTI
+        }
+
+        // where status = 'Dinas Luar' mencegah pengajuan ganda bila tombol ditekan dua kali
+        $diubah = PengajuanKehadiran::whereKey($laporan->getKey())->where('status', PengajuanKehadiran::DINAS_LUAR)->update([
+            'keterangan' => $data['keterangan'] ?? null,
             'latitude' => $lokasi['latitude'],
             'longitude' => $lokasi['longitude'],
             'akurasi_meter' => $lokasi['akurasi'],
-            'waktu_pengajuan' => now(),                                                           // waktu server
+            'waktu_pengajuan' => now(),                                                           // waktu server saat kembali
             'status' => 'Menunggu Verifikasi',
         ]);
+        if (! $diubah) {
+            return redirect()->route('peserta.kehadiran.index')->with('info', 'Presensi susulan hari ini sudah diajukan.');
+        }
 
-        $this->beriTahuMentor($pengajuan, 'presensi susulan');
+        $this->beriTahuMentor($laporan->fresh(), 'presensi susulan');
 
         return redirect()->route('peserta.kehadiran.index')->with('sukses', 'Presensi susulan berhasil diajukan dan menunggu verifikasi mentor.');
     }
@@ -147,14 +203,14 @@ class PengajuanKehadiranController extends Controller
         return redirect()->route('peserta.kehadiran.index')->with('sukses', 'Pengajuan izin berhasil dikirim dan menunggu verifikasi mentor.');
     }
 
-    private function beriTahuMentor(PengajuanKehadiran $pengajuan, string $label): void
+    private function beriTahuMentor(PengajuanKehadiran $pengajuan, string $label, string $kata = 'mengajukan'): void
     {
         $peserta = $pengajuan->pesertaMagang;
         if ($idMentor = $peserta->mentor?->id_pengguna) {
             Notifikasi::kirim($idMentor, 'PENGAJUAN_KEHADIRAN',
-                $peserta->pengguna->nama_lengkap.' mengajukan '.$label.' tanggal '.$pengajuan->tanggal_kegiatan->format('d/m/Y').'.',
+                $peserta->pengguna->nama_lengkap.' '.$kata.' '.$label.' tanggal '.$pengajuan->tanggal_kegiatan->format('d/m/Y').'.',
                 'pengajuan_kehadiran', $pengajuan->id_pengajuan_kehadiran);
         }
-        Log::channel('aktivitas')->info('pengajuan_kehadiran', ['id' => $pengajuan->id_pengajuan_kehadiran, 'jenis' => $pengajuan->jenis]);
+        Log::channel('aktivitas')->info('pengajuan_kehadiran', ['id' => $pengajuan->id_pengajuan_kehadiran, 'jenis' => $pengajuan->jenis, 'status' => $pengajuan->status]);
     }
 }

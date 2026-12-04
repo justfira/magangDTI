@@ -19,7 +19,9 @@ class PengajuanKehadiran extends Model
     public $timestamps = false;
     public const JENIS = ['IZIN', 'SUSULAN'];
     public const JENIS_IZIN = ['Penuh', 'Sebagian'];
-    public const STATUS = ['Menunggu Verifikasi', 'Disetujui', 'Ditolak'];
+    /** 'Dinas Luar' = tahap 1 presensi susulan: peserta sudah melapor dari lokasi kegiatan, belum kembali ke kantor. */
+    public const DINAS_LUAR = 'Dinas Luar';
+    public const STATUS = ['Dinas Luar', 'Menunggu Verifikasi', 'Disetujui', 'Ditolak'];
 
     protected $fillable = [
         'id_peserta_magang',
@@ -32,6 +34,10 @@ class PengajuanKehadiran extends Model
         'latitude',
         'longitude',
         'akurasi_meter',
+        'lat_dinas',
+        'long_dinas',
+        'akurasi_dinas',
+        'waktu_lapor_dinas',
         'waktu_pengajuan',
         'status',
         'catatan_keputusan',
@@ -45,9 +51,19 @@ class PengajuanKehadiran extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'akurasi_meter' => 'decimal:2',
+            'lat_dinas' => 'decimal:7',
+            'long_dinas' => 'decimal:7',
+            'akurasi_dinas' => 'decimal:2',
+            'waktu_lapor_dinas' => 'datetime',
             'waktu_pengajuan' => 'datetime',
             'waktu_keputusan' => 'datetime'
         ];
+    }
+
+    /** Laporan dinas luar yang tidak dilanjutkan menjadi presensi susulan sampai hari berganti. */
+    public function dinasLuarKedaluwarsa(): bool
+    {
+        return $this->status === self::DINAS_LUAR && $this->tanggal_kegiatan->lt(today());
     }
 
     public function pesertaMagang(): BelongsTo

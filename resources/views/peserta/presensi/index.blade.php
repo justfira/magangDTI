@@ -12,6 +12,7 @@
 
 @php
     $status = match (true) {
+        ! $hariIni && $dinasLuar => 'Dinas Luar',
         ! $hariIni => 'Belum check-in',
         $hariIni->sumber === 'REGULER' && ! $hariIni->waktu_checkout => 'Sudah check-in',
         default => 'Hadir',
@@ -35,7 +36,9 @@
 
         @unless ($alasanTidakBoleh)
             <div>
-                @if (! $hariIni)
+                @if (! $hariIni && $dinasLuar)
+                    <a class="pr-tombol-besar pr-tombol-masuk pr-tombol-tautan" href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">Presensi Susulan<small>Sudah kembali?</small></a>
+                @elseif (! $hariIni)
                     <form method="POST" action="{{ route('peserta.presensi.checkin') }}" data-butuh-lokasi>@csrf
                         <button class="pr-tombol-besar pr-tombol-masuk">Check-in<small>Masuk</small></button>
                     </form>
@@ -48,6 +51,11 @@
         @endunless
     </div>
 
+    @if ($dinasLuar && ! $alasanTidakBoleh)
+        <div class="alert alert-info" style="margin-top:16px"><span>Anda melapor dinas luar pukul {{ $dinasLuar->waktu_lapor_dinas->format('H:i') }}.
+            Setelah kembali ke kantor DTI hari ini, ajukan <a href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">presensi susulan</a>
+            (bukan check-in biasa).</span></div>
+    @endif
     @if ($alasanTidakBoleh)
         <div class="alert alert-info" style="margin-top:16px">{{ $alasanTidakBoleh }}</div>
     @else
