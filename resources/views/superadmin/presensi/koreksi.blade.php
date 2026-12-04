@@ -22,7 +22,8 @@
     </div>
     <label>Alasan koreksi (wajib) <textarea name="alasan" rows="3" placeholder="Contoh: Peserta lupa check-out karena gangguan jaringan; dikonfirmasi oleh mentor.">{{ old('alasan') }}</textarea></label>
     <label>Bukti pendukung (wajib, PDF/JPG/PNG maks. 2 MB) <input type="file" name="bukti" accept=".pdf,.jpg,.jpeg,.png"></label>
-    <p class="redup">Setelah dikoreksi, sumber presensi menjadi <b>KOREKSI</b>. Data sebelum dan sesudah koreksi tersimpan sebagai riwayat.</p>
+    <p class="redup">Setelah dikoreksi, sumber presensi menjadi <b>KOREKSI</b>. Data sebelum dan sesudah koreksi tersimpan sebagai riwayat.
+        Presensi dihitung hadir jika jam check-in <b>dan</b> check-out terisi (kecuali presensi susulan yang disetujui).</p>
     <div class="aksi">
         <a href="{{ route('superadmin.presensi.index', ['tanggal' => $presensi->tanggal->toDateString()]) }}">Kembali</a>
         <button class="btn">Simpan Koreksi</button>

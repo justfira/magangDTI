@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PengajuanKehadiran;
 use App\Models\PesertaMagang;
+use App\Models\Presensi;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -33,11 +34,34 @@ class KehadiranService
         if ($tanggal->lt($peserta->tanggal_mulai) || $tanggal->gt($peserta->tanggal_selesai)) {
             return 'Tanggal tersebut berada di luar periode magang Anda.';                     // UC-11 E1
         }
+        if (! $this->hariKerja($tanggal)) {
+            return $tanggal->isToday() ? 'Hari ini bukan hari kerja, presensi tidak dibuka.' : 'Tanggal tersebut bukan hari kerja.';
+        }
         if (! $peserta->id_seksi || ! $peserta->id_mentor) {
             return 'Penempatan seksi dan mentor Anda belum ditetapkan.';                       // prasyarat UC-08
         }
 
         return null;
+    }
+
+    public function hariKerja(CarbonInterface $tanggal): bool
+    {
+        return in_array($tanggal->dayOfWeekIso, (array) config('presensi.hari_kerja'), true);
+    }
+
+    /**
+     * Check-in, lapor dinas luar, dan presensi susulan hanya pada jam presensi (waktu server).
+     * Check-out tidak dibatasi agar peserta yang pulang larut tetap bisa menutup presensinya.
+     */
+    public function diLuarJamPresensi(): ?string
+    {
+        $mulai = (string) config('presensi.jam_mulai');
+        $selesai = (string) config('presensi.jam_selesai');
+        $sekarang = now()->format('H:i');
+
+        return ($sekarang < $mulai || $sekarang > $selesai)
+            ? "Presensi hanya dapat dilakukan pukul {$mulai}–{$selesai} (waktu server)."
+            : null;
     }
 
     /**
@@ -69,10 +93,11 @@ class KehadiranService
 
     /**
      * Rekap kehadiran bulanan per peserta (UC-10 langkah 5–11).
-     *  - hadir      : presensi REGULER lengkap (check-in & check-out) + SUSULAN (disetujui) + KOREKSI.
+     *  - hadir      : lihat Presensi::syaratHadir() — check-in & check-out lengkap (reguler/koreksi) atau dari susulan disetujui.
      *                 Satu tanggal = satu hari karena UNIQUE (id_peserta_magang, tanggal).
+     *  - hadir_susulan : bagian dari hadir yang berasal dari presensi susulan (tetap terhitung walau jamnya dikoreksi).
      *  - izin       : izin disetujui, TIDAK dihitung sebagai hadir.
-     *  - belum_checkout : presensi reguler tanpa check-out, tidak dihitung hadir (perlu dikoreksi).
+     *  - belum_checkout : check-in tanpa check-out (bukan susulan), tidak dihitung hadir (perlu dikoreksi).
      */
     public function rekapBulanan(int $tahun, int $bulan): Collection
     {
@@ -85,15 +110,13 @@ class KehadiranService
             ->whereDate('tanggal_mulai', '<=', $akhir)
             ->whereDate('tanggal_selesai', '>=', $awal)
             ->withCount([
-                'presensi as hadir' => fn ($q) => $rentang($q, 'tanggal')->where(fn ($w) => $w
-                    ->where(fn ($r) => $r->where('sumber', 'REGULER')->whereNotNull('waktu_checkin')->whereNotNull('waktu_checkout'))
-                    ->orWhereIn('sumber', ['SUSULAN', 'KOREKSI'])),
-                'presensi as hadir_susulan' => fn ($q) => $rentang($q, 'tanggal')->where('sumber', 'SUSULAN'),
-                'presensi as belum_checkout' => fn ($q) => $rentang($q, 'tanggal')->where('sumber', 'REGULER')->whereNull('waktu_checkout'),
-                'pengajuanKehadiran as izin_penuh' => fn ($q) => $rentang($q, 'tanggal_kegiatan')
-                    ->where('jenis', 'IZIN')->where('jenis_izin', 'Penuh')->where('status', 'Disetujui'),
-                'pengajuanKehadiran as izin_sebagian' => fn ($q) => $rentang($q, 'tanggal_kegiatan')
-                    ->where('jenis', 'IZIN')->where('jenis_izin', 'Sebagian')->where('status', 'Disetujui'),
+                'presensi as hadir' => fn ($q) => Presensi::syaratHadir($rentang($q, 'tanggal')),
+                'presensi as hadir_susulan' => fn ($q) => $rentang($q, 'tanggal')
+                    ->where(fn ($w) => $w->whereNotNull('id_pengajuan_kehadiran')->orWhere('sumber', 'SUSULAN')),
+                'presensi as belum_checkout' => fn ($q) => $rentang($q, 'tanggal')
+                    ->whereNull('id_pengajuan_kehadiran')->where('sumber', '<>', 'SUSULAN')->whereNull('waktu_checkout'),
+                'pengajuanKehadiran as izin' => fn ($q) => $rentang($q, 'tanggal_kegiatan')
+                    ->where('jenis', 'IZIN')->where('status', 'Disetujui'),
             ])
             ->get()
             ->sortBy(fn ($p) => $p->pengguna->nama_lengkap)
@@ -107,6 +130,18 @@ class KehadiranService
             ->whereDate('tanggal_kegiatan', $tanggal->toDateString())
             ->whereIn('status', [PengajuanKehadiran::DINAS_LUAR, 'Menunggu Verifikasi', 'Disetujui'])
             ->exists();
+    }
+
+    /**
+     * Presensi susulan peserta pada tanggal tersebut yang masih berjalan: Dinas Luar (tahap 1) atau Menunggu Verifikasi (tahap 2).
+     * Selama ada, check-in biasa ditutup agar tidak bentrok dengan susulan yang sedang diproses.
+     */
+    public function susulanBerjalan(PesertaMagang $peserta, CarbonInterface $tanggal): ?PengajuanKehadiran
+    {
+        return $peserta->pengajuanKehadiran()
+            ->where('jenis', 'SUSULAN')->whereIn('status', [PengajuanKehadiran::DINAS_LUAR, 'Menunggu Verifikasi'])
+            ->whereDate('tanggal_kegiatan', $tanggal->toDateString())
+            ->first();
     }
 
     /** Laporan dinas luar (tahap 1 presensi susulan) milik peserta pada tanggal tersebut, jika ada. */
@@ -146,11 +181,11 @@ class KehadiranService
         return [['latitude' => (float) $lat, 'longitude' => (float) $lon, 'akurasi' => (float) $akurasi, 'jarak' => $jarak], null];
     }
 
-    /** Izin Penuh yang sudah disetujui mentor pada tanggal tersebut (UC-11: tidak boleh sekaligus hadir). */
+    /** Izin yang sudah disetujui mentor pada tanggal tersebut (UC-11: tidak boleh sekaligus hadir). */
     public function izinPenuhDisetujui(PesertaMagang $peserta, CarbonInterface $tanggal): bool
     {
         return $peserta->pengajuanKehadiran()
-            ->where('jenis', 'IZIN')->where('jenis_izin', 'Penuh')->where('status', 'Disetujui')
+            ->where('jenis', 'IZIN')->where('status', 'Disetujui')
             ->whereDate('tanggal_kegiatan', $tanggal->toDateString())
             ->exists();
     }

@@ -62,10 +62,10 @@ class KelolaPresensiController extends Controller
         return response()->streamDownload(function () use ($rekap, $bulan) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");                                                            // BOM UTF-8 untuk Excel
-            fputcsv($out, ['Periode', 'Nama Peserta', 'Seksi', 'Hari Hadir', 'Dari Presensi Susulan', 'Izin Penuh', 'Izin Sebagian', 'Belum Check-out (tidak dihitung)'], ';');
+            fputcsv($out, ['Periode', 'Nama Peserta', 'Seksi', 'Hari Hadir', 'Dari Presensi Susulan', 'Izin', 'Belum Check-out (tidak dihitung)'], ';');
             foreach ($rekap as $r) {
                 fputcsv($out, [$bulan->format('Y-m'), $r->pengguna->nama_lengkap, $r->seksi?->nama_seksi ?? '-',
-                    $r->hadir, $r->hadir_susulan, $r->izin_penuh, $r->izin_sebagian, $r->belum_checkout], ';');
+                    $r->hadir, $r->hadir_susulan, $r->izin, $r->belum_checkout], ';');
             }
             fclose($out);
         }, 'rekap-kehadiran-'.$bulan->format('Y-m').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -100,7 +100,8 @@ class KelolaPresensiController extends Controller
             'waktu_checkout' => $data['jam_checkout'] ? Carbon::parse("$tanggal {$data['jam_checkout']}") : null,
         ];
         $sebelum = $this->ringkas($presensi);
-        if ($sebelum === $this->ringkas((clone $presensi)->fill($sesudah))) {
+        $jam = fn (array $r) => [$r['waktu_checkin'], $r['waktu_checkout']];
+        if ($jam($sebelum) === $jam($this->ringkas((clone $presensi)->fill($sesudah)))) {          // sumber saja tidak dihitung perubahan
             return back()->withInput()->withErrors(['jam_checkin' => 'Tidak ada data yang berubah.']);
         }
 

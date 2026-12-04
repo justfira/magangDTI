@@ -19,6 +19,11 @@
         <div class="alert alert-info">{{ $alasanTidakBoleh }}</div>
     @elseif ($sudahHadir)
         <div class="alert alert-info">Kehadiran Anda hari ini sudah tercatat, presensi susulan tidak diperlukan.</div>
+    @elseif ($adaPengajuanAktif && ! $dinasLuar)
+        <div class="alert alert-info"><span>Sudah ada pengajuan izin atau presensi susulan untuk hari ini.
+            Lihat statusnya di <a href="{{ route('peserta.kehadiran.index') }}">riwayat pengajuan</a>.</span></div>
+    @elseif ($diLuarJam)
+        <div class="alert alert-info">{{ $diLuarJam }}</div>
     @elseif ($dinasLuar)
         {{-- Langkah 2: sudah melapor dinas luar, sekarang mengajukan dari kantor DTI --}}
         <h2>Laporan dinas luar hari ini</h2>
@@ -44,9 +49,6 @@
             </div>
         </form>
         @include('peserta.presensi._lokasi')
-    @elseif ($adaPengajuanAktif)
-        <div class="alert alert-info"><span>Sudah ada pengajuan izin atau presensi susulan untuk hari ini.
-            Lihat statusnya di <a href="{{ route('peserta.kehadiran.index') }}">riwayat pengajuan</a>.</span></div>
     @else
         {{-- Langkah 1: lapor dinas luar dari lokasi kegiatan --}}
         <h2>Lapor dinas luar</h2>

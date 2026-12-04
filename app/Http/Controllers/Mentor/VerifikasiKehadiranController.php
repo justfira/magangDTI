@@ -37,16 +37,21 @@ class VerifikasiKehadiranController extends Controller
 
         $query = PengajuanKehadiran::with('pesertaMagang.pengguna')
             ->whereHas('pesertaMagang', fn ($q) => $q->where('id_mentor', $idMentor));
+        $total = (clone $query)->count();
         $jumlah = (clone $query)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
+        // tab "Dinas Luar" hanya peserta yang masih dinas luar hari ini; laporan lama yang tidak diajukan tampil di "Semua"
+        $jumlah[PengajuanKehadiran::DINAS_LUAR] = (clone $query)->where('status', PengajuanKehadiran::DINAS_LUAR)
+            ->whereDate('tanggal_kegiatan', '>=', today()->toDateString())->count();
 
         $pengajuan = $query
             ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($status === PengajuanKehadiran::DINAS_LUAR, fn ($q) => $q->whereDate('tanggal_kegiatan', '>=', today()->toDateString()))
             ->when($jenis, fn ($q) => $q->where('jenis', $jenis))
             ->orderByRaw("CASE WHEN status = 'Menunggu Verifikasi' THEN 0 ELSE 1 END")
             ->latest('id_pengajuan_kehadiran')
             ->paginate(15)->withQueryString();
 
-        return view('mentor.kehadiran.index', compact('pengajuan', 'jumlah', 'status', 'jenis'));
+        return view('mentor.kehadiran.index', compact('pengajuan', 'jumlah', 'total', 'status', 'jenis'));
     }
 
     /** UC-09 langkah 13–15 / UC-11 langkah 12–15 */
@@ -64,7 +69,7 @@ class VerifikasiKehadiranController extends Controller
             return back()->withErrors(['verifikasi' => $alasan]);                                    // UC-11 E3
         }
         if ($this->kehadiran->sudahTercatat($peserta, $tanggal)) {
-            return back()->withErrors(['verifikasi' => 'Peserta sudah tercatat hadir pada tanggal tersebut, pengajuan tidak dapat disetujui.']);   // UC-09/11 E2
+            return back()->withErrors(['verifikasi' => 'Peserta sudah tercatat hadir pada tanggal tersebut, pengajuan tidak dapat disetujui. Tolak pengajuan ini dengan catatan.']);   // UC-09/11 E2
         }
 
         try {

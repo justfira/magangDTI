@@ -47,6 +47,16 @@
 .konten { min-width:0; }
 .pr-tabel { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 .pr-tabel table { min-width:560px; }
+/* Tabel bertumpuk di HP: tiap baris jadi kartu kecil, judul kolom diambil dari data-label */
+@media (max-width: 600px) {
+  .pr-tumpuk table { min-width:0; }
+  .pr-tumpuk thead { display:none; }
+  .pr-tumpuk tr { display:block; padding:10px 0; border-bottom:1px solid var(--pr-garis); }
+  .pr-tumpuk td { display:block; border:0; padding:4px 0; }
+  .pr-tumpuk td::before { content:attr(data-label); display:block; font-size:11.5px; font-weight:600; color:var(--pr-abu);
+    text-transform:uppercase; letter-spacing:.4px; margin-bottom:2px; }
+  .pr-tumpuk td[colspan]::before { content:none; }
+}
 .pr-tabel td, .pr-tabel th { vertical-align:top; }
 .pr-angka { font-variant-numeric:tabular-nums; text-align:right; }
 .pr-sorot { font-weight:700; font-size:16px; }
@@ -72,7 +82,8 @@
 .pr-langkah li { padding:6px 12px; border-radius:999px; border:1px solid var(--pr-garis); font-size:13px; color:var(--pr-abu); background:#fff; }
 .pr-langkah li.aktif { border-color:var(--pr-biru); background:var(--pr-biru-muda); color:var(--pr-biru); font-weight:600; }
 .pr-langkah li.selesai { border-color:#86efac; background:var(--pr-hijau-muda); color:var(--pr-hijau); }
-.pr-foto { display:block; max-width:260px; width:100%; border-radius:10px; border:1px solid var(--pr-garis); }
+.pr-foto { display:block; max-width:260px; width:100%; max-height:340px; object-fit:contain; background:var(--pr-abu-muda);
+  border-radius:10px; border:1px solid var(--pr-garis); }
 .pr-pratinjau:not([hidden]) { display:block; margin-top:8px; max-width:220px; border-radius:10px; border:1px solid var(--pr-garis); }
 .pr-info-foto { font-size:13px; color:var(--pr-abu); margin-top:4px; }
 
