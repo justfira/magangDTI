@@ -6,7 +6,7 @@
 <div class="judul-aksi">
     <h1>Izin &amp; Presensi Susulan</h1>
     <div class="aksi">
-        <a class="btn btn-garis" href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">+ Presensi Susulan</a>
+        <a class="btn btn-garis" href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">+ Dinas Luar / Presensi Susulan</a>
         <a class="btn" href="{{ route('peserta.kehadiran.create', ['jenis' => 'IZIN']) }}">+ Ajukan Izin</a>
     </div>
 </div>
@@ -22,12 +22,21 @@
                     <td>@include('peserta.presensi._badge', ['status' => $p->jenis === 'IZIN' ? 'Izin' : 'SUSULAN',
                         'label' => $p->jenis === 'IZIN' ? 'Izin '.strtolower($p->jenis_izin) : 'Presensi susulan'])</td>
                     <td>{{ \Illuminate\Support\Str::limit($p->alasan, 80) }}</td>
-                    <td>@include('peserta.presensi._badge', ['status' => $p->status])</td>
+                    <td>
+                        @if ($p->dinasLuarKedaluwarsa())
+                            @include('peserta.presensi._badge', ['status' => 'Kedaluwarsa', 'label' => 'Tidak diajukan'])
+                        @else
+                            @include('peserta.presensi._badge', ['status' => $p->status])
+                        @endif
+                        @if ($p->status === \App\Models\PengajuanKehadiran::DINAS_LUAR && $p->tanggal_kegiatan->isToday())
+                            <div><a href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">Sudah kembali? Ajukan presensi susulan</a></div>
+                        @endif
+                    </td>
                     <td>{{ $p->catatan_keputusan ?? '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="redup">Belum ada pengajuan. Ajukan izin jika tidak dapat hadir, atau presensi susulan
-                    jika hari ini Anda bertugas di luar kantor dan belum sempat check-in.</td></tr>
+                <tr><td colspan="5" class="redup">Belum ada pengajuan. Ajukan izin jika tidak dapat hadir. Jika hari ini Anda bertugas
+                    di luar kantor, lapor dinas luar dari lokasi kegiatan lalu ajukan presensi susulan setelah kembali ke kantor.</td></tr>
             @endforelse
             </tbody>
         </table>

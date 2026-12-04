@@ -42,6 +42,7 @@ class PresensiController extends Controller
             'riwayat' => $riwayat,
             'alasanTidakBoleh' => $this->kehadiran->alasanTidakBoleh($peserta, today())
                 ?? ($this->kehadiran->izinPenuhDisetujui($peserta, today()) ? 'Anda memiliki izin penuh yang disetujui untuk hari ini.' : null),
+            'dinasLuar' => $hariIni ? null : $this->kehadiran->laporanDinasLuar($peserta, today()),
         ]);
     }
 
@@ -57,6 +58,9 @@ class PresensiController extends Controller
         }
         if ($this->kehadiran->izinPenuhDisetujui($peserta, today())) {
             return back()->withErrors(['presensi' => 'Anda memiliki izin penuh yang disetujui untuk hari ini.']);
+        }
+        if ($this->kehadiran->laporanDinasLuar($peserta, today())) {
+            return back()->withErrors(['presensi' => 'Hari ini Anda sudah melapor dinas luar. Setelah kembali ke kantor DTI, ajukan presensi susulan.']);
         }
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {

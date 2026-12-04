@@ -12,4 +12,10 @@ return [
         'radius_meter' => env('KANTOR_RADIUS_METER', 100),
         'batas_akurasi_meter' => env('KANTOR_BATAS_AKURASI_METER', 50),
     ],
+
+    // Laporan dinas luar (tahap 1 presensi susulan): lokasi dicatat sebagai bukti, tidak dibatasi radius kantor.
+    'dinas_luar' => [
+        'batas_akurasi_meter' => env('DINAS_LUAR_BATAS_AKURASI_METER', 200),
+        'maks_foto_kb' => 5120,     // batas di server; foto dari kamera diperkecil di browser sebelum dikirim
+    ],
 ];

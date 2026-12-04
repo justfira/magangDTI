@@ -24,7 +24,7 @@ flowchart LR
         uc08a(["Check-in"])
         uc08b(["Check-out"])
         geo(["Validasi lokasi (geofence)"])
-        uc09a(["Ajukan presensi susulan"])
+        uc09a(["Lapor dinas luar &<br/>ajukan presensi susulan"])
         uc09b(["Verifikasi presensi susulan"])
         uc11a(["Ajukan izin"])
         uc11b(["Verifikasi izin"])
@@ -83,40 +83,52 @@ flowchart TD
     simpanOut --> okOut["Tampilkan: Check-out berhasil"] --> selesai
 ```
 
-### 2.2 UC-09 Presensi Susulan
+### 2.2 UC-09 Presensi Susulan (Lapor Dinas Luar → Ajukan Susulan)
+
+Dua tahap pada **hari yang sama**: tahap 1 dari lokasi kegiatan (foto + lokasi sebagai bukti), tahap 2 setelah kembali ke kantor DTI.
 
 ```mermaid
 flowchart TD
     subgraph P["Peserta Magang"]
-        p1["Buka form presensi susulan"] --> p2["Isi alasan, tekan Ajukan"]
+        p1["Di lokasi kegiatan: buka<br/>Dinas Luar / Presensi Susulan"] --> p2["Isi kegiatan + ambil foto,<br/>tekan Kirim Laporan Dinas Luar"]
+        p3["Kembali ke kantor DTI,<br/>tekan Ajukan Presensi Susulan"]
     end
     subgraph S["Sistem"]
-        s1{"Tanggal = hari ini?"}
-        s2{"Belum tercatat hadir &<br/>belum ada pengajuan aktif?"}
-        s3{"Lokasi valid di kantor?"}
-        s4["Simpan pengajuan<br/>(Menunggu Verifikasi, waktu server)"]
-        s5["Notifikasi ke mentor"]
-        s6{"Cek ulang: peserta Aktif &<br/>belum tercatat hadir?"}
-        s7["Transaksi: status Disetujui +<br/>buat presensi (sumber SUSULAN)"]
-        s8["Status Ditolak + catatan"]
-        s9["Notifikasi hasil ke peserta"]
+        k1["Perkecil foto di browser<br/>(maks. 1280 px, JPEG)"]
+        s1{"Peserta Aktif, hari kerja, belum hadir,<br/>belum ada laporan/pengajuan hari ini?"}
+        s2{"Foto gambar ≤ 5 MB, lokasi akurat<br/>dan DI LUAR radius kantor?"}
+        s3["Simpan laporan: status Dinas Luar,<br/>foto (disk privat), lokasi, waktu server"]
+        s4["Notifikasi ke mentor;<br/>check-in biasa diblokir hari ini"]
+        s5{"Ada laporan Dinas Luar<br/>hari ini?"}
+        s6{"Lokasi valid di kantor<br/>(geofence)?"}
+        s7["Ubah laporan yang sama: lokasi kantor,<br/>status Menunggu Verifikasi"]
+        s8["Notifikasi ke mentor"]
+        s9{"Cek ulang: peserta Aktif &<br/>belum tercatat hadir?"}
+        s10["Transaksi: status Disetujui +<br/>buat presensi (sumber SUSULAN)"]
+        s11["Status Ditolak + catatan"]
+        s12["Notifikasi hasil ke peserta"]
+        x["Laporan tidak diajukan sampai akhir hari:<br/>tetap Dinas Luar, tidak dihitung hadir"]
         tolak["Tampilkan pesan penolakan"]
     end
     subgraph M["Mentor DTI"]
-        m1["Buka Verifikasi Izin & Susulan"] --> m2{"Keputusan?"}
+        m1["Lihat kegiatan, foto, lokasi kegiatan<br/>& lokasi kembali"] --> m2{"Keputusan?"}
     end
 
-    p2 --> s1
+    p2 --> k1 --> s1
     s1 -- Tidak --> tolak
     s1 -- Ya --> s2
     s2 -- Tidak --> tolak
-    s2 -- Ya --> s3
-    s3 -- Tidak --> tolak
-    s3 -- Ya --> s4 --> s5 --> m1
-    m2 -- Setujui --> s6
+    s2 -- Ya --> s3 --> s4 --> p3
+    s4 -. "tidak kembali" .-> x
+    p3 --> s5
+    s5 -- Tidak --> tolak
+    s5 -- Ya --> s6
     s6 -- Tidak --> tolak
-    s6 -- Ya --> s7 --> s9
-    m2 -- "Tolak (catatan wajib)" --> s8 --> s9
+    s6 -- Ya --> s7 --> s8 --> m1
+    m2 -- Setujui --> s9
+    s9 -- Tidak --> tolak
+    s9 -- Ya --> s10 --> s12
+    m2 -- "Tolak (catatan wajib)" --> s11 --> s12
 ```
 
 ### 2.3 UC-11 Pengajuan & Persetujuan Izin
@@ -221,21 +233,37 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor P as Peserta
+    participant B as Browser
     participant PC as PengajuanKehadiranController
     actor M as Mentor
     participant VC as VerifikasiKehadiranController
     participant K as KehadiranService
     participant DB as Database
 
-    P->>PC: POST pengajuan (SUSULAN, alasan, lokasi)
-    PC->>K: alasanTidakBoleh / sudahTercatat / adaPengajuanAktif / periksaLokasi
-    K-->>PC: semua lolos
-    PC->>DB: INSERT pengajuan_kehadiran (Menunggu Verifikasi)
+    note over P,DB: Tahap 1 — dari lokasi kegiatan
+    P->>B: isi kegiatan + ambil foto
+    B->>B: perkecil foto (maks. 1280 px) + ambil GPS
+    B->>PC: POST pengajuan (DINAS_LUAR, alasan, foto, lokasi)
+    PC->>K: alasanTidakBoleh / sudahTercatat / adaPengajuanAktif
+    PC->>K: periksaLokasiDinas (akurasi, harus di luar radius kantor)
+    K-->>PC: lolos
+    PC->>DB: simpan foto (disk privat dinas-luar/)
+    PC->>DB: INSERT pengajuan_kehadiran (SUSULAN, Dinas Luar, lat/long_dinas, waktu_lapor_dinas)
+    PC->>DB: INSERT notifikasi (ke mentor)
+    PC-->>P: "Laporan dinas luar tercatat"
+
+    note over P,DB: Tahap 2 — setelah kembali ke kantor DTI (hari yang sama)
+    P->>PC: POST pengajuan (SUSULAN, keterangan, lokasi)
+    PC->>K: laporanDinasLuar(hari ini) + periksaLokasi (geofence)
+    K-->>PC: laporan ada, lokasi di kantor
+    PC->>DB: UPDATE laporan yang sama SET lokasi kantor, Menunggu Verifikasi (WHERE status = Dinas Luar)
     PC->>DB: INSERT notifikasi (ke mentor)
     PC-->>P: "Presensi susulan berhasil diajukan"
 
+    note over M,DB: Tahap 3 — verifikasi mentor
+    M->>VC: GET daftar + GET .../lampiran (foto)
     M->>VC: POST .../setujui
-    VC->>VC: pastikanBimbingan(peserta)
+    VC->>VC: pastikanBimbingan(peserta), status = Menunggu Verifikasi
     VC->>K: alasanTidakBoleh / sudahTercatat (cek ulang)
     K-->>VC: lolos
     rect rgb(235, 245, 255)

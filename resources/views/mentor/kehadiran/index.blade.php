@@ -22,34 +22,59 @@
 </nav>
 
 @forelse ($pengajuan as $p)
-    @php $garis = ['Menunggu Verifikasi' => 'pr-garis-tunggu', 'Disetujui' => 'pr-garis-sukses', 'Ditolak' => 'pr-garis-gagal'][$p->status] ?? ''; @endphp
+    @php
+        $garis = ['Menunggu Verifikasi' => 'pr-garis-tunggu', 'Disetujui' => 'pr-garis-sukses', 'Ditolak' => 'pr-garis-gagal'][$p->status] ?? '';
+        $peta = fn ($lat, $lon) => 'https://www.google.com/maps?q='.$lat.','.$lon;
+    @endphp
     <article class="kartu pr-pengajuan {{ $garis }}">
         <div class="pr-kepala">
             <h2>{{ $p->pesertaMagang->pengguna->nama_lengkap }}</h2>
             <div>
                 @include('peserta.presensi._badge', ['status' => $p->jenis === 'IZIN' ? 'Izin' : 'SUSULAN',
                     'label' => $p->jenis === 'IZIN' ? 'Izin ('.$p->jenis_izin.')' : 'Presensi susulan'])
-                @include('peserta.presensi._badge', ['status' => $p->status])
+                @if ($p->dinasLuarKedaluwarsa())
+                    @include('peserta.presensi._badge', ['status' => 'Kedaluwarsa', 'label' => 'Tidak diajukan'])
+                @else
+                    @include('peserta.presensi._badge', ['status' => $p->status])
+                @endif
             </div>
         </div>
         <dl class="pr-meta">
             <dt>Tanggal kegiatan</dt><dd>{{ $p->tanggal_kegiatan->translatedFormat('l, d F Y') }}</dd>
-            <dt>Diajukan</dt><dd>{{ $p->waktu_pengajuan->translatedFormat('d M Y, H:i') }}</dd>
-            <dt>Alasan</dt><dd>{{ $p->alasan }}</dd>
+            @if ($p->jenis === 'SUSULAN' && $p->waktu_lapor_dinas)
+                <dt>Kegiatan dinas luar</dt><dd>{{ $p->alasan }}</dd>
+                <dt>Lapor dinas luar</dt><dd>{{ $p->waktu_lapor_dinas->translatedFormat('d M Y, H:i') }}</dd>
+                <dt>Lokasi kegiatan</dt>
+                <dd><a href="{{ $peta($p->lat_dinas, $p->long_dinas) }}" target="_blank" rel="noopener">{{ $p->lat_dinas }}, {{ $p->long_dinas }}</a>
+                    <span class="redup">(akurasi ± {{ round($p->akurasi_dinas) }} m)</span></dd>
+                <dt>Foto bukti</dt>
+                <dd><a href="{{ route('mentor.kehadiran.lampiran', $p) }}" target="_blank" rel="noopener">
+                    <img class="pr-foto" src="{{ route('mentor.kehadiran.lampiran', $p) }}" alt="Foto bukti dinas luar {{ $p->pesertaMagang->pengguna->nama_lengkap }}" loading="lazy"></a></dd>
+                @if ($p->status !== \App\Models\PengajuanKehadiran::DINAS_LUAR)
+                    <dt>Kembali ke kantor</dt><dd>{{ $p->waktu_pengajuan->translatedFormat('d M Y, H:i') }}</dd>
+                @endif
+            @else
+                <dt>Diajukan</dt><dd>{{ $p->waktu_pengajuan->translatedFormat('d M Y, H:i') }}</dd>
+                <dt>Alasan</dt><dd>{{ $p->alasan }}</dd>
+            @endif
             @if ($p->keterangan)<dt>Keterangan</dt><dd>{{ $p->keterangan }}</dd>@endif
             @if ($p->jenis === 'IZIN')
                 <dt>Bukti pendukung</dt>
                 <dd>@if ($p->path_lampiran)
                         <a href="{{ route('mentor.kehadiran.lampiran', $p) }}" target="_blank" rel="noopener">Lihat lampiran</a>
                     @else <span class="redup">Tidak ada (opsional)</span> @endif</dd>
-            @else
+            @elseif ($p->latitude !== null)
                 <dt>Lokasi pengajuan</dt>
-                <dd>{{ $p->latitude }}, {{ $p->longitude }} <span class="redup">(akurasi ± {{ round($p->akurasi_meter) }} m)</span></dd>
+                <dd>{{ $p->latitude }}, {{ $p->longitude }} <span class="redup">(kantor DTI, akurasi ± {{ round($p->akurasi_meter) }} m)</span></dd>
             @endif
             @if ($p->catatan_keputusan)<dt>Catatan keputusan</dt><dd>{{ $p->catatan_keputusan }}</dd>@endif
         </dl>
 
-        @if ($p->status === 'Menunggu Verifikasi')
+        @if ($p->status === \App\Models\PengajuanKehadiran::DINAS_LUAR)
+            <p class="pr-catatan">{{ $p->dinasLuarKedaluwarsa()
+                ? 'Peserta tidak mengajukan presensi susulan pada hari itu, sehingga tidak tercatat hadir.'
+                : 'Peserta sedang dinas luar. Pengajuan dapat diverifikasi setelah peserta kembali ke kantor DTI dan mengajukan presensi susulan.' }}</p>
+        @elseif ($p->status === 'Menunggu Verifikasi')
             <div class="pr-keputusan">
                 <form class="form" method="POST" action="{{ route('mentor.kehadiran.setujui', $p) }}">@csrf
                     <label>Catatan (opsional) <textarea name="catatan_keputusan"></textarea></label>
