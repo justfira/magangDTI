@@ -163,7 +163,7 @@ class KeputusanPenyelesaianController extends Controller
                 $idPeserta,
                 'KEPUTUSAN_PENYELESAIAN',
                 $disetujui
-                    ? 'Penyelesaian magang Anda disetujui. Sertifikat akan tersedia di halaman '.route('peserta.sertifikat.index').' setelah diunggah.'
+                    ? 'Selamat, penyelesaian magang Anda telah disetujui Direktur. Sertifikat dapat diunduh melalui menu Sertifikat setelah diterbitkan.'
                     : "Penyelesaian magang Anda belum disetujui. Catatan Direktur: {$penyelesaian->catatan_keputusan}",
                 'penyelesaian_magang',
                 $id,
