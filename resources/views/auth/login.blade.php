@@ -41,7 +41,7 @@
             </label>
             <button class="btn">Login <x-ikon nama="panah-kanan" /></button>
         </form>
-        <p class="login-kaki">Belum punya akun? <a href="{{ route('informasi-program') }}">Lihat program magang yang dibuka</a></p>
+        <p class="login-kaki">Belum punya akun? <a href="{{ route('informasi-program') }}#program">Lihat program magang yang dibuka</a></p>
     </div>
 </div>
 @endsection
