@@ -13,6 +13,11 @@ return [
         'batas_akurasi_meter' => env('KANTOR_BATAS_AKURASI_METER', 50),
     ],
 
+    // Hari & jam presensi (nilai menunggu konfirmasi DTI). Hari: 1 = Senin ... 7 = Minggu (ISO).
+    'hari_kerja' => array_map('intval', explode(',', (string) env('PRESENSI_HARI_KERJA', '1,2,3,4,5'))),
+    'jam_mulai' => env('PRESENSI_JAM_MULAI', '06:00'),      // check-in, lapor dinas luar & presensi susulan paling awal
+    'jam_selesai' => env('PRESENSI_JAM_SELESAI', '18:00'),  // ... dan paling akhir; check-out tetap bisa sampai akhir hari
+
     // Laporan dinas luar (tahap 1 presensi susulan): lokasi dicatat sebagai bukti, tidak dibatasi radius kantor.
     'dinas_luar' => [
         'batas_akurasi_meter' => env('DINAS_LUAR_BATAS_AKURASI_METER', 200),

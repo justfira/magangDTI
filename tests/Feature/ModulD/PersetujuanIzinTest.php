@@ -36,10 +36,10 @@ class PersetujuanIzinTest extends TestCase
         return ['latitude' => config('presensi.kantor.latitude'), 'longitude' => config('presensi.kantor.longitude'), 'akurasi' => 10];
     }
 
-    private function ajukanIzin(string $jenisIzin = 'Penuh', ?UploadedFile $lampiran = null): PengajuanKehadiran
+    private function ajukanIzin(?UploadedFile $lampiran = null): PengajuanKehadiran
     {
         $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/pengajuan-kehadiran', array_filter([
-            'jenis' => 'IZIN', 'tanggal_kegiatan' => today()->toDateString(), 'jenis_izin' => $jenisIzin,
+            'jenis' => 'IZIN', 'tanggal_kegiatan' => today()->toDateString(),
             'alasan' => 'Sakit demam', 'lampiran' => $lampiran,
         ]))->assertSessionHas('sukses');
 
@@ -63,27 +63,25 @@ class PersetujuanIzinTest extends TestCase
             ->where('jenis', 'VERIFIKASI_KEHADIRAN')->exists());
     }
 
-    public function test_izin_penuh_disetujui_memblokir_check_in(): void
+    public function test_izin_disetujui_memblokir_check_in(): void
     {
-        $this->setujui($this->ajukanIzin('Penuh'));
+        $this->setujui($this->ajukanIzin());
 
         $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/presensi/check-in', $this->lokasi())
             ->assertSessionHasErrors('presensi');
         $this->assertSame(0, Presensi::count());
     }
 
-    public function test_izin_sebagian_disetujui_tetap_boleh_check_in(): void
+    public function test_izin_selalu_sehari_penuh(): void
     {
-        $this->setujui($this->ajukanIzin('Sebagian'));
-
-        $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/presensi/check-in', $this->lokasi())
-            ->assertSessionHas('sukses');
-        $this->assertSame(1, Presensi::count());
+        $this->assertSame('Penuh', $this->ajukanIzin()->jenis_izin);
+        $this->actingAs($this->akun('peserta@mail.test'))->get('/peserta/pengajuan-kehadiran/create?jenis=IZIN')
+            ->assertOk()->assertDontSee('Sebagian')->assertSee('tidak hadir seharian');
     }
 
     public function test_persetujuan_ditolak_jika_peserta_ternyata_hadir(): void
     {
-        $p = $this->ajukanIzin('Penuh');
+        $p = $this->ajukanIzin();
         // izin masih menunggu, peserta ternyata datang dan check-in
         $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/presensi/check-in', $this->lokasi());
 
@@ -93,7 +91,7 @@ class PersetujuanIzinTest extends TestCase
 
     public function test_mentor_bisa_melihat_lampiran_mentor_lain_tidak(): void
     {
-        $p = $this->ajukanIzin('Penuh', UploadedFile::fake()->create('surat-dokter.pdf', 100, 'application/pdf'));
+        $p = $this->ajukanIzin(UploadedFile::fake()->create('surat-dokter.pdf', 100, 'application/pdf'));
 
         $this->actingAs($this->akun('mentor@dti.test'))->get("/mentor/verifikasi-kehadiran/{$p->id_pengajuan_kehadiran}/lampiran")->assertOk();
 
@@ -105,8 +103,8 @@ class PersetujuanIzinTest extends TestCase
 
     public function test_halaman_mentor_menampilkan_izin_dan_tautan_lampiran(): void
     {
-        $this->ajukanIzin('Penuh', UploadedFile::fake()->create('surat.pdf', 50, 'application/pdf'));
+        $this->ajukanIzin(UploadedFile::fake()->create('surat.pdf', 50, 'application/pdf'));
         $this->actingAs($this->akun('mentor@dti.test'))->get('/mentor/verifikasi-kehadiran?jenis=IZIN')
-            ->assertOk()->assertSee('Izin (Penuh)')->assertSee('Lihat lampiran');
+            ->assertOk()->assertSee('Izin')->assertDontSee('Izin (Penuh)')->assertSee('Lihat lampiran');
     }
 }

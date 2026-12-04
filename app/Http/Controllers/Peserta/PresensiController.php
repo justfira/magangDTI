@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Peserta;
 
 use App\Http\Controllers\Controller;
+use App\Models\PengajuanKehadiran;
 use App\Models\Presensi;
 use App\Services\KehadiranService;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -42,7 +43,8 @@ class PresensiController extends Controller
             'riwayat' => $riwayat,
             'alasanTidakBoleh' => $this->kehadiran->alasanTidakBoleh($peserta, today())
                 ?? ($this->kehadiran->izinPenuhDisetujui($peserta, today()) ? 'Anda memiliki izin penuh yang disetujui untuk hari ini.' : null),
-            'dinasLuar' => $hariIni ? null : $this->kehadiran->laporanDinasLuar($peserta, today()),
+            'susulan' => $hariIni ? null : $this->kehadiran->susulanBerjalan($peserta, today()),
+            'diLuarJam' => $this->kehadiran->diLuarJamPresensi(),
         ]);
     }
 
@@ -59,8 +61,13 @@ class PresensiController extends Controller
         if ($this->kehadiran->izinPenuhDisetujui($peserta, today())) {
             return back()->withErrors(['presensi' => 'Anda memiliki izin penuh yang disetujui untuk hari ini.']);
         }
-        if ($this->kehadiran->laporanDinasLuar($peserta, today())) {
-            return back()->withErrors(['presensi' => 'Hari ini Anda sudah melapor dinas luar. Setelah kembali ke kantor DTI, ajukan presensi susulan.']);
+        if ($susulan = $this->kehadiran->susulanBerjalan($peserta, today())) {
+            return back()->withErrors(['presensi' => $susulan->status === PengajuanKehadiran::DINAS_LUAR
+                ? 'Hari ini Anda sudah melapor dinas luar. Setelah kembali ke kantor DTI, ajukan presensi susulan.'
+                : 'Presensi susulan Anda hari ini sedang menunggu verifikasi mentor, check-in tidak diperlukan.']);
+        }
+        if ($salahJam = $this->kehadiran->diLuarJamPresensi()) {
+            return back()->withErrors(['presensi' => $salahJam]);
         }
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
@@ -99,8 +106,8 @@ class PresensiController extends Controller
         if (! $presensi || ! $presensi->waktu_checkin) {
             return back()->withErrors(['presensi' => 'Anda belum check-in hari ini, check-out tidak dapat dilakukan.']);   // E4
         }
-        if ($presensi->sumber !== 'REGULER') {
-            return back()->withErrors(['presensi' => 'Kehadiran hari ini tercatat dari presensi susulan/koreksi, tidak perlu check-out.']);
+        if ($presensi->dariSusulan()) {
+            return back()->withErrors(['presensi' => 'Kehadiran hari ini tercatat dari presensi susulan, tidak perlu check-out.']);
         }
         if ($presensi->waktu_checkout) {
             return back()->with('info', 'Anda sudah check-out hari ini.');

@@ -18,7 +18,8 @@ class PengajuanKehadiran extends Model
 
     public $timestamps = false;
     public const JENIS = ['IZIN', 'SUSULAN'];
-    public const JENIS_IZIN = ['Penuh', 'Sebagian'];
+    /** Izin selalu sehari penuh (datang terlambat/pulang cepat cukup lewat jam check-in/check-out). 'Sebagian' hanya untuk data lama. */
+    public const JENIS_IZIN = ['Penuh'];
     /** 'Dinas Luar' = tahap 1 presensi susulan: peserta sudah melapor dari lokasi kegiatan, belum kembali ke kantor. */
     public const DINAS_LUAR = 'Dinas Luar';
     public const STATUS = ['Dinas Luar', 'Menunggu Verifikasi', 'Disetujui', 'Ditolak'];

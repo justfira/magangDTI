@@ -24,7 +24,7 @@ Diagram use case, activity, dan sequence: [diagram.md](diagram.md) (gambar SVG d
 | Menu | Fitur |
 |---|---|
 | **Presensi** | Check-in & check-out sekali sehari. Lokasi diambil dari browser dan harus berada dalam radius kantor DTI. Waktu memakai **waktu server**. |
-| **Izin & Presensi Susulan** | **Dinas luar / presensi susulan** dua tahap di hari yang sama: (1) dari lokasi kegiatan kirim **laporan dinas luar** (kegiatan + foto wajib, lokasi & waktu server dicatat; foto diperkecil otomatis di browser), (2) setelah kembali ke kantor DTI ajukan **presensi susulan** (lokasi dicek geofence). Atau ajukan **izin** (Penuh/Sebagian, lampiran opsional). Lihat status & catatan mentor. |
+| **Izin & Presensi Susulan** | **Dinas luar / presensi susulan** dua tahap di hari yang sama: (1) dari lokasi kegiatan kirim **laporan dinas luar** (kegiatan + foto wajib, lokasi & waktu server dicatat; foto diperkecil otomatis di browser), (2) setelah kembali ke kantor DTI ajukan **presensi susulan** (lokasi dicek geofence). Atau ajukan **izin** tidak hadir seharian untuk hari ini/tanggal mendatang (lampiran opsional). Datang terlambat atau pulang cepat tidak perlu izin. Lihat status & catatan mentor. |
 
 ### Mentor DTI
 | Menu | Fitur |
@@ -50,10 +50,13 @@ Diagram use case, activity, dan sequence: [diagram.md](diagram.md) (gambar SVG d
 | Laporan dinas luar yang tidak diajukan sampai akhir hari tidak dihitung hadir dan tidak bisa diverifikasi | UC-09 (revisi) | `PengajuanKehadiran::dinasLuarKedaluwarsa()` |
 | Susulan disetujui → **1 baris presensi** (sumber `SUSULAN`), dalam satu transaksi | UC-09 langkah 14–15 | `VerifikasiKehadiranController::setujui()` |
 | Izin tidak boleh pada tanggal yang sudah tercatat hadir; dicek ulang saat disetujui | UC-11 E2 | `simpanIzin()` & `setujui()` |
-| **Izin Penuh** yang disetujui memblokir check-in di tanggal itu; izin Sebagian tidak | UC-11 | `KehadiranService::izinPenuhDisetujui()` |
+| Izin selalu **sehari penuh**, hanya untuk hari ini/tanggal mendatang; izin yang disetujui memblokir check-in di tanggal itu | UC-11 | `simpanIzin()`, `KehadiranService::izinPenuhDisetujui()` |
+| Presensi hanya pada **hari kerja** dan check-in/lapor dinas luar/susulan hanya pada **jam presensi** (default Senin–Jumat, 06:00–18:00, atur di `.env`); check-out tidak dibatasi jam | usulan tim | `KehadiranService::alasanTidakBoleh()`, `diLuarJamPresensi()` |
+| Selama presensi susulan berjalan (Dinas Luar / Menunggu Verifikasi), check-in biasa ditutup | UC-09 | `KehadiranService::susulanBerjalan()` |
 | Mentor hanya memproses peserta bimbingannya (selain itu 403) | UC-09 E4, UC-11 E4 | `Controller::pastikanBimbingan()` |
 | Koreksi wajib alasan & bukti; data sebelum/sesudah disimpan | UC-10 A1, E1 | `KelolaPresensiController::simpanKoreksi()` |
-| Hari hadir = reguler lengkap + susulan + koreksi; izin **tidak** dihitung hadir | UC-10 langkah 7–10 | `KehadiranService::rekapBulanan()` |
+| Hari hadir = check-in **dan** check-out lengkap (reguler maupun hasil koreksi) + presensi susulan yang disetujui (tetap dihitung susulan walau jamnya dikoreksi); izin **tidak** dihitung hadir. Aturan yang sama dipakai Monitoring & Penyelesaian | UC-10 langkah 7–10 | `Presensi::syaratHadir()`, `KehadiranService::rekapBulanan()` |
+| Koreksi ditolak bila jam tidak berubah; presensi yang dikoreksi tanpa check-out masih bisa di-check-out peserta hari itu | UC-10 A1/E2 | `simpanKoreksi()`, `PresensiController::checkOut()` |
 | Lampiran izin, foto dinas luar & bukti koreksi disimpan **privat** (tidak bisa dibuka lewat URL publik) | keamanan | disk `local` (`storage/app/private`) |
 
 ## 4. Route
@@ -104,9 +107,12 @@ Tidak ada perubahan migrasi/tabel: Modul D memakai tabel `presensi`, `pengajuan_
    KANTOR_LONG=100.4583
    KANTOR_RADIUS_METER=100
    KANTOR_BATAS_AKURASI_METER=50
+   PRESENSI_HARI_KERJA=1,2,3,4,5
+   PRESENSI_JAM_MULAI=06:00
+   PRESENSI_JAM_SELESAI=18:00
    DINAS_LUAR_BATAS_AKURASI_METER=200
    ```
-   Nilai radius & akurasi masih **menunggu konfirmasi DTI**. Saat uji coba di luar kantor, ganti `KANTOR_LAT`/`KANTOR_LONG` dengan koordinat lokasi Anda sendiri (bisa dilihat di Google Maps), lalu jalankan `php artisan config:clear`. Untuk mencoba **lapor dinas luar**, lokasi harus di luar radius kantor: kerjakan tahap 1 dengan koordinat asli dulu, lalu ganti `KANTOR_LAT`/`KANTOR_LONG` ke lokasi Anda untuk tahap 2 (atau gunakan sensor lokasi di DevTools Chrome).
+   Nilai radius, akurasi, hari kerja, dan jam presensi masih **menunggu konfirmasi DTI**. Untuk mencoba di luar jam/hari kerja, ubah `PRESENSI_HARI_KERJA=1,2,3,4,5,6,7` dan `PRESENSI_JAM_SELESAI=23:59`. Saat uji coba di luar kantor, ganti `KANTOR_LAT`/`KANTOR_LONG` dengan koordinat lokasi Anda sendiri (bisa dilihat di Google Maps), lalu jalankan `php artisan config:clear`. Untuk mencoba **lapor dinas luar**, lokasi harus di luar radius kantor: kerjakan tahap 1 dengan koordinat asli dulu, lalu ganti `KANTOR_LAT`/`KANTOR_LONG` ke lokasi Anda untuk tahap 2 (atau gunakan sensor lokasi di DevTools Chrome).
 2. Isi ulang data contoh: `php artisan migrate:fresh --seed`
 3. Jalankan `php artisan serve`, buka **`http://127.0.0.1:8000`** (bukan `http://magang-dti.test`, lihat catatan di bawah).
 4. Akun (password `password`):
@@ -132,7 +138,8 @@ php artisan test --filter=ModulD
 | `GeolokasiPresensiTest` | tanpa lokasi, di luar radius, akurasi buruk, koordinat tersimpan, rumus haversine |
 | `PresensiSusulanTest` | lapor dinas luar (foto privat, foto/kegiatan wajib, bukan gambar ditolak, dari kantor ditolak, akurasi buruk, ganda), check-in diblokir saat dinas luar, susulan tanpa laporan / dari luar kantor / laporan kemarin ditolak, mentor belum bisa memutuskan saat Dinas Luar, foto hanya untuk mentornya, persetujuan membuat 1 presensi, tolak wajib catatan |
 | `PengajuanIzinTest` | lampiran opsional/privat, tipe berkas, periode magang, izin ganda |
-| `PersetujuanIzinTest` | izin tidak dihitung hadir, izin penuh memblokir check-in, cek ulang kehadiran, akses lampiran |
+| `PersetujuanIzinTest` | izin tidak dihitung hadir, izin memblokir check-in, izin selalu sehari penuh, cek ulang kehadiran, akses lampiran |
+| `AturanKehadiranTest` | hari Minggu ditolak, di luar jam ditolak (check-out lembur boleh), check-in ditutup saat susulan menunggu, tab Dinas Luar mentor, izin tanggal lampau ditolak, koreksi tanpa perubahan / tanpa check-out / koreksi susulan |
 | `KoreksiPresensiTest` | riwayat sebelum/sesudah, alasan & bukti wajib, hanya Superadmin |
 | `RekapKehadiranTest` | perhitungan hari hadir & izin, ekspor CSV, periode kosong |
 
@@ -145,7 +152,8 @@ check-in → check-out → lokasi di luar radius ditolak → lapor dinas luar de
 - **Format CSV** memakai pemisah `;` dan UTF-8 BOM agar langsung terbuka rapi di Excel berbahasa Indonesia.
 - **Belum termasuk (usulan lanjutan):**
   - Menambah presensi baru oleh Superadmin untuk tanggal yang sama sekali tidak tercatat. Koreksi saat ini hanya untuk presensi yang sudah ada, sesuai UC-10 A1.
-  - Hari libur nasional belum diperhitungkan di rekap.
+  - Hari libur nasional belum diperhitungkan: presensi tetap dibuka bila hari libur jatuh pada hari kerja (perlu tabel/daftar hari libur dari DTI).
+- **Aturan hari hadir** kini ada di `Presensi::syaratHadir()` dan juga dipakai `MonitoringController` & `KepalaSeksi\PenyelesaianController` (sebelumnya disalin di masing-masing), jadi angka hadir di rekap, monitoring, dan penyelesaian selalu sama.
 - **Perbedaan dengan lampiran A3:** di A3, UC-11 (izin) tercantum atas nama Ghina, sedangkan di GitHub Projects masuk ke Modul D (Zhahra). Samakan salah satunya.
 - **Perubahan alur presensi susulan (dinas luar dua tahap)** belum tercermin di dokumen A2/A3. Yang perlu direvisi:
   - A2 FR-14 dan skenario uji black-box-nya, A3 UC-09 (skenario, activity, sequence), serta kamus data `pengajuan_kehadiran`.

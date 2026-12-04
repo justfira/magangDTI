@@ -12,17 +12,17 @@
 </div>
 
 <div class="kartu">
-    <div class="pr-tabel">
+    <div class="pr-tabel pr-tumpuk">
         <table>
             <thead><tr><th>Tanggal</th><th>Jenis</th><th>Alasan</th><th>Status</th><th>Catatan Mentor</th></tr></thead>
             <tbody>
             @forelse ($pengajuan as $p)
                 <tr>
-                    <td>{{ $p->tanggal_kegiatan->translatedFormat('D, d M Y') }}</td>
-                    <td>@include('peserta.presensi._badge', ['status' => $p->jenis === 'IZIN' ? 'Izin' : 'SUSULAN',
-                        'label' => $p->jenis === 'IZIN' ? 'Izin '.strtolower($p->jenis_izin) : 'Presensi susulan'])</td>
-                    <td>{{ \Illuminate\Support\Str::limit($p->alasan, 80) }}</td>
-                    <td>
+                    <td data-label="Tanggal">{{ $p->tanggal_kegiatan->translatedFormat('D, d M Y') }}</td>
+                    <td data-label="Jenis">@include('peserta.presensi._badge', ['status' => $p->jenis === 'IZIN' ? 'Izin' : 'SUSULAN',
+                        'label' => $p->jenis === 'IZIN' ? 'Izin' : 'Presensi susulan'])</td>
+                    <td data-label="Alasan">{{ \Illuminate\Support\Str::limit($p->alasan, 80) }}</td>
+                    <td data-label="Status">
                         @if ($p->dinasLuarKedaluwarsa())
                             @include('peserta.presensi._badge', ['status' => 'Kedaluwarsa', 'label' => 'Tidak diajukan'])
                         @else
@@ -32,7 +32,7 @@
                             <div><a href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">Sudah kembali? Ajukan presensi susulan</a></div>
                         @endif
                     </td>
-                    <td>{{ $p->catatan_keputusan ?? '—' }}</td>
+                    <td data-label="Catatan mentor">{{ $p->catatan_keputusan ?? '—' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="redup">Belum ada pengajuan. Ajukan izin jika tidak dapat hadir. Jika hari ini Anda bertugas

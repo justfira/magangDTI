@@ -30,5 +30,9 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- test boleh dijalankan kapan saja; aturan hari/jam presensi diuji khusus di PresensiReguler/JamHariKerjaTest -->
+        <env name="PRESENSI_HARI_KERJA" value="1,2,3,4,5,6,7"/>
+        <env name="PRESENSI_JAM_MULAI" value="00:00"/>
+        <env name="PRESENSI_JAM_SELESAI" value="23:59"/>
     </php>
 </phpunit>

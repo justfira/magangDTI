@@ -10,7 +10,6 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -49,6 +48,7 @@ class PengajuanKehadiranController extends Controller
             'sudahHadir' => $this->kehadiran->sudahTercatat($peserta, today()),
             'dinasLuar' => $this->kehadiran->laporanDinasLuar($peserta, today()),
             'adaPengajuanAktif' => $this->kehadiran->adaPengajuanAktif($peserta, today()),
+            'diLuarJam' => $this->kehadiran->diLuarJamPresensi(),
             'maksFotoKb' => (int) config('presensi.dinas_luar.maks_foto_kb'),
         ]);
     }
@@ -93,6 +93,9 @@ class PengajuanKehadiranController extends Controller
         if ($this->kehadiran->adaPengajuanAktif($peserta, today())) {
             return back()->withInput()->withErrors(['pengajuan' => 'Sudah ada laporan dinas luar atau pengajuan izin/susulan untuk hari ini.']);
         }
+        if ($salahJam = $this->kehadiran->diLuarJamPresensi()) {
+            return back()->withInput()->withErrors(['pengajuan' => $salahJam]);
+        }
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasiDinas($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
             return back()->withInput()->withErrors(['pengajuan' => $salahLokasi]);
@@ -135,6 +138,9 @@ class PengajuanKehadiranController extends Controller
         if (! $laporan) {
             return back()->withInput()->withErrors(['pengajuan' => 'Presensi susulan hanya dapat diajukan jika hari ini Anda sudah melapor dinas luar dari lokasi kegiatan.']);   // E1
         }
+        if ($salahJam = $this->kehadiran->diLuarJamPresensi()) {
+            return back()->withInput()->withErrors(['pengajuan' => $salahJam]);
+        }
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
             return back()->withInput()->withErrors(['pengajuan' => $salahLokasi]);                  // E3: harus sudah di kantor DTI
@@ -158,17 +164,20 @@ class PengajuanKehadiranController extends Controller
         return redirect()->route('peserta.kehadiran.index')->with('sukses', 'Presensi susulan berhasil diajukan dan menunggu verifikasi mentor.');
     }
 
-    /** UC-11 langkah 1–8: pengajuan izin ketidakhadiran. */
+    /**
+     * UC-11 langkah 1–8: pengajuan izin ketidakhadiran (tidak hadir seharian) untuk hari ini atau tanggal mendatang.
+     * Datang terlambat / pulang lebih awal tidak memakai izin: cukup check-in / check-out seperti biasa.
+     */
     private function simpanIzin(Request $request): RedirectResponse
     {
         $peserta = $this->pesertaLogin();
         $data = $request->validate([
-            'tanggal_kegiatan' => ['required', 'date'],
-            'jenis_izin' => ['required', Rule::in(PengajuanKehadiran::JENIS_IZIN)],
+            'tanggal_kegiatan' => ['required', 'date', 'after_or_equal:today'],
             'alasan' => ['required', 'string', 'max:150'],
             'keterangan' => ['nullable', 'string', 'max:2000'],
             'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],      // A2: lampiran opsional
         ], [
+            'tanggal_kegiatan.after_or_equal' => 'Izin tidak dapat diajukan untuk tanggal yang sudah lewat.',
             'alasan.required' => 'Alasan izin wajib diisi.',                                     // E5
             'lampiran.mimes' => 'Lampiran harus berupa PDF, JPG, atau PNG.',
             'lampiran.max' => 'Ukuran lampiran maksimal 2 MB.',
@@ -189,7 +198,7 @@ class PengajuanKehadiranController extends Controller
             'id_peserta_magang' => $peserta->id_peserta_magang,
             'jenis' => 'IZIN',
             'tanggal_kegiatan' => $tanggal->toDateString(),
-            'jenis_izin' => $data['jenis_izin'],
+            'jenis_izin' => 'Penuh',                                                             // kolom ERD; izin selalu sehari penuh
             'alasan' => $data['alasan'],
             'keterangan' => $data['keterangan'] ?? null,
             // disk "local" = storage/app/private: tidak bisa diakses lewat URL publik
@@ -198,7 +207,7 @@ class PengajuanKehadiranController extends Controller
             'status' => 'Menunggu Verifikasi',
         ]);
 
-        $this->beriTahuMentor($pengajuan, 'izin '.strtolower($pengajuan->jenis_izin));
+        $this->beriTahuMentor($pengajuan, 'izin');
 
         return redirect()->route('peserta.kehadiran.index')->with('sukses', 'Pengajuan izin berhasil dikirim dan menunggu verifikasi mentor.');
     }

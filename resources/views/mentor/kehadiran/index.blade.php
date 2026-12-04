@@ -7,7 +7,6 @@
 
 @php
     $tautan = fn (?string $s, ?string $j) => route('mentor.kehadiran.index', array_filter(['status' => $s, 'jenis' => $j]));
-    $total = $jumlah->sum();
 @endphp
 <nav class="pr-tab" aria-label="Filter status">
     <a href="{{ $tautan(null, $jenis) }}" class="{{ $status ? '' : 'aktif' }}">Semua ({{ $total }})</a>
@@ -31,7 +30,7 @@
             <h2>{{ $p->pesertaMagang->pengguna->nama_lengkap }}</h2>
             <div>
                 @include('peserta.presensi._badge', ['status' => $p->jenis === 'IZIN' ? 'Izin' : 'SUSULAN',
-                    'label' => $p->jenis === 'IZIN' ? 'Izin ('.$p->jenis_izin.')' : 'Presensi susulan'])
+                    'label' => $p->jenis === 'IZIN' ? 'Izin' : 'Presensi susulan'])
                 @if ($p->dinasLuarKedaluwarsa())
                     @include('peserta.presensi._badge', ['status' => 'Kedaluwarsa', 'label' => 'Tidak diajukan'])
                 @else

@@ -28,7 +28,7 @@
                     <td>{{ $p->waktu_checkout?->format('H:i') ?? '—' }}</td>
                     <td>@include('peserta.presensi._badge', ['status' => $p->sumber])</td>
                     <td>
-                        @if ($p->sumber === 'REGULER' && ! $p->waktu_checkout)
+                        @if ($p->belumCheckout())
                             @include('peserta.presensi._badge', ['status' => 'Belum check-out'])
                         @endif
                         @if ($p->koreksi_presensi_count)

@@ -62,15 +62,17 @@ flowchart TD
     diberi -- Tidak --> e1["Tampilkan: lokasi diperlukan untuk presensi (E1)"] --> selesai((Selesai))
     diberi -- Ya --> kirim["Kirim koordinat & akurasi ke server"]
 
-    kirim --> aktif{"Status magang Aktif, dalam periode,<br/>sudah ditempatkan?"}
+    kirim --> aktif{"Status magang Aktif, dalam periode,<br/>sudah ditempatkan, hari kerja?"}
     aktif -- Tidak --> e3["Tolak presensi (E3)"] --> selesai
     aktif -- Ya --> jenis{"Check-in atau check-out?"}
 
     jenis -- Check-in --> sudah{"Sudah ada presensi hari ini?"}
     sudah -- Ya --> a1["Tampilkan: sudah check-in (A1)"] --> selesai
-    sudah -- Tidak --> izinPenuh{"Ada izin penuh disetujui hari ini?"}
+    sudah -- Tidak --> izinPenuh{"Ada izin disetujui atau<br/>presensi susulan berjalan hari ini?"}
     izinPenuh -- Ya --> tolakIzin["Tolak check-in"] --> selesai
-    izinPenuh -- Tidak --> cekLok1{"Dalam radius & akurasi memenuhi?"}
+    izinPenuh -- Tidak --> jam{"Dalam jam presensi<br/>(default 06:00–18:00)?"}
+    jam -- Tidak --> tolakJam["Tolak: di luar jam presensi"] --> selesai
+    jam -- Ya --> cekLok1{"Dalam radius & akurasi memenuhi?"}
     cekLok1 -- Tidak --> e2["Tolak: lokasi tidak valid (E2)"] --> selesai
     cekLok1 -- Ya --> simpanIn["Buat baris presensi (REGULER),<br/>waktu_checkin = waktu server"]
     simpanIn --> okIn["Tampilkan: Check-in berhasil"] --> selesai
@@ -136,11 +138,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph P["Peserta Magang"]
-        p1["Buka form izin"] --> p2["Pilih tanggal, jenis (Penuh/Sebagian),<br/>isi alasan, lampiran opsional"]
+        p1["Buka form izin"] --> p2["Pilih tanggal (hari ini / mendatang),<br/>isi alasan, lampiran opsional"]
     end
     subgraph S["Sistem"]
-        s1{"Alasan terisi & lampiran<br/>PDF/JPG/PNG ≤ 2 MB?"}
-        s2{"Peserta Aktif & tanggal<br/>dalam periode magang?"}
+        s1{"Alasan terisi, tanggal belum lewat,<br/>lampiran PDF/JPG/PNG ≤ 2 MB?"}
+        s2{"Peserta Aktif, tanggal dalam<br/>periode magang & hari kerja?"}
         s3{"Tanggal belum tercatat hadir &<br/>belum ada pengajuan aktif?"}
         s4["Simpan izin (Menunggu Verifikasi),<br/>lampiran di disk privat"]
         s5["Notifikasi ke mentor"]
@@ -182,7 +184,7 @@ flowchart TD
     k5 --> k6["Notifikasi ke peserta"] --> selesai
 
     pilih -- Rekap Kehadiran --> r1["Pilih periode bulan"]
-    r1 --> r2["Hitung per peserta: hadir = reguler lengkap +<br/>susulan + koreksi; izin terpisah"]
+    r1 --> r2["Hitung per peserta: hadir = check-in & check-out lengkap<br/>(reguler/koreksi) + susulan disetujui; izin terpisah"]
     r2 --> r3{"Ada data?"}
     r3 -- Tidak --> r4["Tampilkan: data rekap tidak tersedia (E3)"] --> selesai
     r3 -- Ya --> r5["Tampilkan rekap"]
@@ -211,9 +213,11 @@ sequenceDiagram
     P-->>B: Izinkan
     B->>C: POST /peserta/presensi/check-in (latitude, longitude, akurasi)
     C->>K: alasanTidakBoleh(peserta, hari ini)
-    K-->>C: null (Aktif, dalam periode, sudah ditempatkan)
-    C->>K: sudahTercatat() / izinPenuhDisetujui()
-    K-->>C: false
+    K-->>C: null (Aktif, dalam periode, sudah ditempatkan, hari kerja)
+    C->>K: sudahTercatat() / izinPenuhDisetujui() / susulanBerjalan()
+    K-->>C: false / null
+    C->>K: diLuarJamPresensi()
+    K-->>C: null (dalam jam presensi)
     C->>K: periksaLokasi(input)
     K->>G: periksa(lat, lon, akurasi)
     G-->>K: valid, jarak 35 m
@@ -286,7 +290,7 @@ sequenceDiagram
     participant VC as VerifikasiKehadiranController
     participant DB as Database
 
-    P->>PC: POST pengajuan (IZIN, tanggal, jenis_izin, alasan, lampiran?)
+    P->>PC: POST pengajuan (IZIN, tanggal ≥ hari ini, alasan, lampiran?)
     PC->>PC: validasi + cek periode & kehadiran
     opt ada lampiran
         PC->>FS: simpan izin/{id_peserta}/...

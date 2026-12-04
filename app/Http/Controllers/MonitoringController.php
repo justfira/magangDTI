@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PenyelesaianMagang;
 use App\Models\PesertaMagang;
+use App\Models\Presensi;
 use App\Models\Seksi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -127,15 +128,13 @@ class MonitoringController extends Controller
 
     /**
      * Syarat satu baris presensi dihitung hadir — disamakan dengan rekap Modul D (KehadiranService::rekapBulanan):
-     * REGULER lengkap (check-in & check-out), SUSULAN, atau KOREKSI; dibatasi pada periode magang peserta.
+     * lihat Presensi::syaratHadir() (susulan, atau check-in & check-out lengkap); dibatasi pada periode magang peserta.
      */
     private function syaratHadir(Builder $q): Builder
     {
         return $q->whereColumn('presensi.tanggal', '>=', 'peserta_magang.tanggal_mulai')
             ->whereColumn('presensi.tanggal', '<=', 'peserta_magang.tanggal_selesai')
-            ->where(fn (Builder $w) => $w
-                ->where(fn (Builder $r) => $r->where('sumber', 'REGULER')->whereNotNull('waktu_checkin')->whereNotNull('waktu_checkout'))
-                ->orWhereIn('sumber', ['SUSULAN', 'KOREKSI']));
+            ->where(fn (Builder $w) => Presensi::syaratHadir($w));
     }
 
     private function pesertaDalamCakupan(?int $seksiKasi): Builder
