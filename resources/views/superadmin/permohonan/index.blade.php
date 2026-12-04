@@ -123,12 +123,4 @@
     </div>
     {{ $permohonan->links() }}
 </div>
-
-<div class="info-kotak tautan-bagikan">
-    <x-ikon nama="info" />
-    <div>
-        <p><b>Tautan form online untuk institusi:</b> <code>{{ route('publik.permohonan.create') }}</code></p>
-        <p class="redup kecil">Bagikan tautan ini ke kampus/sekolah. Permohonan yang masuk otomatis berstatus <b>Diajukan</b> dan muncul di daftar ini.</p>
-    </div>
-</div>
 @endsection

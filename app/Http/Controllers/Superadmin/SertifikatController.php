@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PenyelesaianMagang;
 use App\Support\Notifikasi;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class SertifikatController extends Controller
      */
     public function index(Request $request): View
     {
-        $tab = array_key_exists($request->query('tab'), self::TAB) ? $request->query('tab') : 'belum';
+        $tab = in_array($request->query('tab'), array_keys(self::TAB), true) ? $request->query('tab') : 'belum';
 
         $penyelesaian = PenyelesaianMagang::query()
             ->where('keputusan', 'Disetujui')
@@ -91,45 +92,58 @@ class SertifikatController extends Controller
         ]);
 
         $disk = Storage::disk(self::DISK);
-        $pathLama = $penyelesaian->path_sertifikat;
-        $unggahUlang = $pathLama !== null;
+        $bag = 'sertifikat_'.$penyelesaian->id_penyelesaian;
 
         // Nama file dibuat sistem (bukan dari nama asli) agar aman dan unik.
         $namaFile = 'sertifikat-'.$penyelesaian->id_penyelesaian.'-'.Str::uuid().'.pdf';
         $pathBaru = $request->file('file_sertifikat')->storeAs(self::FOLDER, $namaFile, self::DISK);
         if ($pathBaru === false) {
-            return back()->withInput()->withErrors(['file_sertifikat' => 'File sertifikat gagal disimpan. Silakan coba lagi.'], 'sertifikat_'.$penyelesaian->id_penyelesaian);
+            return back()->withInput()->withErrors(['file_sertifikat' => 'File sertifikat gagal disimpan. Silakan coba lagi.'], $bag);
         }
 
         try {
-            DB::transaction(function () use ($penyelesaian, $data, $pathBaru, $pengunggah) {
-                $penyelesaian->update([
+            $pathLama = DB::transaction(function () use ($penyelesaian, $data, $pathBaru, $pengunggah) {
+                // Kunci baris agar dua unggahan bersamaan tidak meninggalkan file yatim.
+                $terkunci = PenyelesaianMagang::whereKey($penyelesaian->id_penyelesaian)->lockForUpdate()->firstOrFail();
+                $lama = $terkunci->path_sertifikat;
+
+                $terkunci->update([
                     'nomor_sertifikat' => trim($data['nomor_sertifikat']),
                     'path_sertifikat' => $pathBaru,
                     'id_pengunggah' => $pengunggah->id_pegawai,
                     'waktu_unggah' => now(),
                 ]);
+
+                // Notifikasi ikut transaksi: bila gagal, unggahan juga batal tersimpan.
+                if ($idPeserta = $terkunci->pesertaMagang?->id_pengguna) {
+                    Notifikasi::kirim(
+                        $idPeserta,
+                        'SERTIFIKAT_TERSEDIA',
+                        'Sertifikat magang Anda sudah tersedia. Unduh di halaman '.route('peserta.sertifikat.index').'.',
+                        'penyelesaian_magang',
+                        $terkunci->id_penyelesaian,
+                    );
+                }
+
+                return $lama;
             });
+        } catch (UniqueConstraintViolationException) {
+            // Nomor yang sama baru saja dipakai unggahan lain (lolos validasi, ditolak UNIQUE di database).
+            $disk->delete($pathBaru);
+
+            return back()->withInput()->withErrors(['nomor_sertifikat' => 'Nomor sertifikat sudah dipakai oleh sertifikat lain.'], $bag);
         } catch (Throwable $e) {
             $disk->delete($pathBaru);   // basis data gagal → jangan tinggalkan file yatim
             throw $e;
         }
 
         // Unggah ulang: hapus file lama setelah file baru tersimpan.
+        $unggahUlang = $pathLama !== null;
         if ($unggahUlang && $pathLama !== $pathBaru) {
             $disk->delete($pathLama);
         }
 
-        $penyelesaian->load('pesertaMagang.pengguna');
-        if ($idPeserta = $penyelesaian->pesertaMagang?->id_pengguna) {
-            Notifikasi::kirim(
-                $idPeserta,
-                'SERTIFIKAT_TERSEDIA',
-                'Sertifikat magang Anda sudah tersedia. Unduh di halaman '.route('peserta.sertifikat.index').'.',
-                'penyelesaian_magang',
-                $penyelesaian->id_penyelesaian,
-            );
-        }
+        $penyelesaian->refresh()->load('pesertaMagang.pengguna');
 
         Log::channel('aktivitas')->info($unggahUlang ? 'sertifikat_diunggah_ulang' : 'sertifikat_diunggah', [
             'id_penyelesaian' => $penyelesaian->id_penyelesaian,

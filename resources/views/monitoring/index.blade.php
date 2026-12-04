@@ -135,5 +135,5 @@
         {{ $peserta->links() }}
     @endif
 </div>
-<p class="petunjuk">Hari hadir = jumlah hari presensi tercatat dalam periode magang. Presensi hari ini hanya ditampilkan untuk peserta berstatus Aktif.</p>
+<p class="petunjuk">Hari hadir = jumlah hari dalam periode magang dengan presensi lengkap (check-in dan check-out), susulan, atau koreksi. Presensi hari ini hanya ditampilkan untuk peserta berstatus Aktif.</p>
 @endsection

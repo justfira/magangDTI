@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DokumenPengajuan;
 use App\Models\Pengajuan;
 use App\Services\AlurPenerimaanService as Alur;
 use App\Support\Notifikasi;
 use App\Support\Peran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Throwable;
@@ -76,6 +79,24 @@ class VerifikasiPengajuanController extends Controller
             'langkah' => Alur::langkahAlur($pengajuan),
             'bisaDiperiksa' => in_array($pengajuan->status_pengajuan, Alur::STATUS_BISA_DIPERIKSA, true),
         ]);
+    }
+
+    /**
+     * Unduh Dokumen — GET /superadmin/verifikasi-pengajuan/{pengajuan}/dokumen/{dokumen}
+     * Melayani berkas dari disk privat setelah memverifikasi bahwa dokumen milik pengajuan ini.
+     */
+    public function unduhDokumen(Pengajuan $pengajuan, DokumenPengajuan $dokumen): Response
+    {
+        abort_if(
+            $dokumen->id_pengajuan !== $pengajuan->id_pengajuan,
+            403,
+            'Dokumen tidak terkait dengan pengajuan ini.'
+        );
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($dokumen->path_berkas), 404, 'File dokumen tidak ditemukan.');
+
+        return $disk->response($dokumen->path_berkas, $dokumen->nama_berkas);
     }
 
     /** Langkah 4–5 (+A1): simpan hasil per dokumen dan kesimpulan kelengkapan. */
