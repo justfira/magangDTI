@@ -62,6 +62,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('info', 'Anda sudah keluar.');
+        return redirect()->route('login');
     }
 }

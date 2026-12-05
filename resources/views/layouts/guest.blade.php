@@ -24,7 +24,9 @@
                     <a class="btn btn-garis" href="{{ route('dashboard') }}">Dashboard</a>
                 @else
                     <a class="tautan" href="{{ route('informasi-program') }}">Program Magang</a>
-                    <a class="btn" href="{{ route('login') }}">Login <x-ikon nama="panah-kanan" /></a>
+                    @unless (request()->routeIs('login'))
+                        <a class="btn" href="{{ route('login') }}">Login <x-ikon nama="panah-kanan" /></a>
+                    @endunless
                 @endauth
             @endif
         </div>

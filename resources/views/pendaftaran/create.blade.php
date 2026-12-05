@@ -86,8 +86,9 @@
                 <label>Kata sandi <span class="teks-wajib" style="color:var(--gagal)">*</span>
                     <span class="input-ikon">
                         <x-ikon nama="kunci" />
-                        <input type="password" name="password" class="@error('password') salah @enderror" placeholder="Minimal 8 karakter" required>
+                        <input type="password" name="password" id="password-daftar" class="@error('password') salah @enderror" placeholder="Huruf, angka & karakter khusus" required>
                     </span>
+                    <small class="petunjuk">{{ \App\Support\AturanKataSandi::PETUNJUK }}</small>
                     @error('password') <span class="pesan-salah">{{ $message }}</span> @enderror
                 </label>
                 <label>Konfirmasi kata sandi <span class="teks-wajib" style="color:var(--gagal)">*</span>
