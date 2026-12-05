@@ -67,7 +67,7 @@ class StatusPermohonanController extends Controller
     {
         $request->session()->forget(self::SESI);
 
-        return redirect()->route('publik.permohonan.cek')->with('sukses', 'Anda sudah keluar dari halaman status permohonan.');
+        return redirect()->route('publik.permohonan.cek')->with('sukses', 'Halaman status permohonan telah ditutup.');
     }
 
     public function status(Request $request): View|RedirectResponse

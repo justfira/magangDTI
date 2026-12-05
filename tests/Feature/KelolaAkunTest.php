@@ -47,8 +47,9 @@ class KelolaAkunTest extends TestCase
     {
         return array_merge([
             'nama_lengkap' => 'Budi Mentor', 'email' => 'budi@dti.test',
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
+            'password' => 'Rahasia#123', 'password_confirmation' => 'Rahasia#123',
             'kode_peran' => 'MENTOR', 'id_seksi' => $this->seksi->id_seksi, 'nip' => '1990001', 'jabatan' => 'Staf',
+            'verifikasi_password' => 'password',
         ], $timpa);
     }
 
@@ -64,8 +65,8 @@ class KelolaAkunTest extends TestCase
             $baru = Pengguna::where('email', "u{$i}@dti.test")->first();
             $this->assertSame($kode, $baru->kodePeran());
             $this->assertSame('Aktif', $baru->status_akun);
-            $this->assertTrue(Hash::check('rahasia123', $baru->password_hash));
-            $this->assertNotSame('rahasia123', $baru->password_hash);
+            $this->assertTrue(Hash::check('Rahasia#123', $baru->password_hash));
+            $this->assertNotSame('Rahasia#123', $baru->password_hash);
             $this->assertNotNull($baru->pegawai);
         }
 
@@ -79,7 +80,7 @@ class KelolaAkunTest extends TestCase
         $this->actingAs($admin)->post('/superadmin/akun', $this->dataBaru(['kode_peran' => 'DIREKTUR']));
         auth()->logout();
 
-        $this->post('/login', ['email' => 'budi@dti.test', 'password' => 'rahasia123'])->assertRedirect(route('dashboard'));
+        $this->post('/login', ['email' => 'budi@dti.test', 'password' => 'Rahasia#123'])->assertRedirect(route('dashboard'));
         $this->get('/dashboard')->assertOk()->assertSee('Dashboard Direktur');
     }
 
@@ -134,10 +135,10 @@ class KelolaAkunTest extends TestCase
         $mentor = $this->akun('MENTOR', 'm@dti.test');
 
         $this->actingAs($admin)->put("/superadmin/akun/{$mentor->id_pengguna}", $this->dataBaru([
-            'email' => 'm@dti.test', 'password' => 'baru12345', 'password_confirmation' => 'baru12345',
+            'email' => 'm@dti.test', 'password' => 'Baru#12345', 'password_confirmation' => 'Baru#12345',
         ]));
 
-        $this->assertTrue(Hash::check('baru12345', $mentor->fresh()->password_hash));
+        $this->assertTrue(Hash::check('Baru#12345', $mentor->fresh()->password_hash));
     }
 
     public function test_tidak_bisa_mengubah_peran_sendiri_atau_superadmin_terakhir(): void
@@ -182,14 +183,14 @@ class KelolaAkunTest extends TestCase
         $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
         $mentor = $this->akun('MENTOR', 'm@dti.test');
 
-        $this->actingAs($admin)->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan")->assertSessionHas('sukses');
+        $this->actingAs($admin)->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password'])->assertSessionHas('sukses');
         $this->assertSame('Nonaktif', $mentor->fresh()->status_akun);
 
         auth()->logout();
         $this->post('/login', ['email' => 'm@dti.test', 'password' => 'password'])
             ->assertSessionHasErrors(['email' => 'Akun nonaktif, hubungi Superadmin.']);
 
-        $this->actingAs($admin)->post("/superadmin/akun/{$mentor->id_pengguna}/aktifkan")->assertSessionHas('sukses');
+        $this->actingAs($admin)->post("/superadmin/akun/{$mentor->id_pengguna}/aktifkan", ['verifikasi_password' => 'password'])->assertSessionHas('sukses');
         auth()->logout();
         $this->post('/login', ['email' => 'm@dti.test', 'password' => 'password'])->assertRedirect(route('dashboard'));
     }
@@ -199,7 +200,7 @@ class KelolaAkunTest extends TestCase
         $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
         $mentor = $this->akun('MENTOR', 'm@dti.test');
 
-        $this->actingAs($admin)->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan");
+        $this->actingAs($admin)->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password']);
         auth()->logout();
 
         $this->actingAs($mentor->fresh())->get('/dashboard')->assertRedirect(route('login'));
@@ -209,7 +210,7 @@ class KelolaAkunTest extends TestCase
     {
         $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
 
-        $this->actingAs($admin)->post("/superadmin/akun/{$admin->id_pengguna}/nonaktifkan")->assertSessionHas('gagal');
+        $this->actingAs($admin)->post("/superadmin/akun/{$admin->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password'])->assertSessionHas('gagal');
         $this->assertSame('Aktif', $admin->fresh()->status_akun);
     }
 
@@ -222,8 +223,8 @@ class KelolaAkunTest extends TestCase
         $kedua->update(['status_akun' => 'Aktif']);
 
         // Dua superadmin aktif: boleh. Setelah satu nonaktif, yang terakhir dilindungi.
-        $this->actingAs($admin)->post("/superadmin/akun/{$kedua->id_pengguna}/nonaktifkan")->assertSessionHas('sukses');
-        $this->actingAs($kedua)->post("/superadmin/akun/{$admin->id_pengguna}/nonaktifkan");
+        $this->actingAs($admin)->post("/superadmin/akun/{$kedua->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password'])->assertSessionHas('sukses');
+        $this->actingAs($kedua)->post("/superadmin/akun/{$admin->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password']);
         $this->assertSame('Aktif', $admin->fresh()->status_akun);
     }
 
@@ -248,12 +249,96 @@ class KelolaAkunTest extends TestCase
         $this->get("/superadmin/akun/{$admin->id_pengguna}/edit")->assertOk()->assertSee('tidak dapat diubah');
     }
 
-    public function test_halaman_hak_akses_menampilkan_menu_tiap_peran(): void
+    public function test_halaman_akun_menampilkan_hak_akses_tiap_peran(): void
     {
         $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
 
-        $this->actingAs($admin)->get('/superadmin/hak-akses')->assertOk()
-            ->assertSee('Manajemen Akun')->assertSee('Persetujuan Penerimaan')->assertSee('Periksa Logbook');
+        $this->actingAs($admin)->get('/superadmin/akun')->assertOk()
+            ->assertSee('<b>Akun &amp; Hak Akses</b>', false)       // breadcrumb: "&" di-escape sekali saja
+            ->assertDontSee('&amp;amp;', false)
+            ->assertSee('Persetujuan Penerimaan')->assertSee('Periksa Logbook');
+        // Alamat lama halaman Hak Akses diarahkan ke halaman gabungan.
+        $this->get('/superadmin/hak-akses')->assertRedirect(route('superadmin.akun.index'));
+    }
+
+    public function test_password_wajib_huruf_angka_dan_karakter_khusus(): void
+    {
+        $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
+        $this->actingAs($admin);
+
+        foreach (['rahasia123', 'Rahasia#Abc', '12345678#', 'Ra#1'] as $lemah) {
+            $this->post('/superadmin/akun', $this->dataBaru(['password' => $lemah, 'password_confirmation' => $lemah]))
+                ->assertSessionHasErrors('password');
+        }
+        $this->assertNull(Pengguna::where('email', 'budi@dti.test')->first());
+    }
+
+    public function test_jabatan_wajib_dan_nip_opsional(): void
+    {
+        $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
+
+        $this->actingAs($admin)->post('/superadmin/akun', $this->dataBaru(['jabatan' => '']))->assertSessionHasErrors('jabatan');
+        $this->post('/superadmin/akun', $this->dataBaru(['nip' => '']))->assertRedirect(route('superadmin.akun.index'));
+        $this->assertNull(Pengguna::where('email', 'budi@dti.test')->first()->pegawai->nip);
+    }
+
+    public function test_tambah_akun_dan_ubah_peran_wajib_verifikasi_password_superadmin(): void
+    {
+        $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
+        $mentor = $this->akun('MENTOR', 'm@dti.test');
+        $this->actingAs($admin);
+
+        $this->post('/superadmin/akun', $this->dataBaru(['verifikasi_password' => '']))->assertSessionHasErrors('verifikasi_password');
+        $this->post('/superadmin/akun', $this->dataBaru(['verifikasi_password' => 'salah']))->assertSessionHasErrors('verifikasi_password');
+        $this->assertNull(Pengguna::where('email', 'budi@dti.test')->first());
+
+        $this->put("/superadmin/akun/{$mentor->id_pengguna}", $this->dataBaru([
+            'email' => 'm@dti.test', 'kode_peran' => 'DIREKTUR', 'password' => '', 'password_confirmation' => '', 'verifikasi_password' => 'salah',
+        ]))->assertSessionHasErrors('verifikasi_password');
+        $this->assertSame('MENTOR', $mentor->fresh()->kodePeran());
+
+        // Ubah data biasa (tanpa ganti peran) juga wajib verifikasi.
+        $this->put("/superadmin/akun/{$mentor->id_pengguna}", $this->dataBaru([
+            'email' => 'm@dti.test', 'nama_lengkap' => 'Nama Baru', 'password' => '', 'password_confirmation' => '', 'verifikasi_password' => '',
+        ]))->assertSessionHasErrors('verifikasi_password');
+        $this->assertNotSame('Nama Baru', $mentor->fresh()->nama_lengkap);
+        $this->put("/superadmin/akun/{$mentor->id_pengguna}", $this->dataBaru([
+            'email' => 'm@dti.test', 'nama_lengkap' => 'Nama Baru', 'password' => '', 'password_confirmation' => '',
+        ]))->assertRedirect(route('superadmin.akun.index'));
+        $this->assertSame('Nama Baru', $mentor->fresh()->nama_lengkap);
+    }
+
+    public function test_nonaktifkan_dan_aktifkan_wajib_verifikasi_password(): void
+    {
+        $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
+        $mentor = $this->akun('MENTOR', 'm@dti.test');
+        $this->actingAs($admin);
+
+        $this->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan")->assertSessionHasErrors('verifikasi_password');
+        $this->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'salah'])->assertSessionHasErrors('verifikasi_password');
+        $this->assertSame('Aktif', $mentor->fresh()->status_akun);
+
+        $this->post("/superadmin/akun/{$mentor->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password'])->assertSessionHas('sukses');
+        $this->assertSame('Nonaktif', $mentor->fresh()->status_akun);
+
+        $this->post("/superadmin/akun/{$mentor->id_pengguna}/aktifkan", ['verifikasi_password' => 'salah'])->assertSessionHasErrors('verifikasi_password');
+        $this->assertSame('Nonaktif', $mentor->fresh()->status_akun);
+    }
+
+    public function test_pengguna_mengganti_password_sendiri(): void
+    {
+        $mentor = $this->akun('MENTOR', 'm@dti.test');
+        $this->actingAs($mentor)->get('/akun/password')->assertOk()->assertSee('Ganti Password');
+
+        $this->put('/akun/password', ['password_lama' => 'salah', 'password' => 'Baru#2026', 'password_confirmation' => 'Baru#2026'])
+            ->assertSessionHasErrors('password_lama');
+        $this->put('/akun/password', ['password_lama' => 'password', 'password' => 'barubaru', 'password_confirmation' => 'barubaru'])
+            ->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('password', $mentor->fresh()->password_hash));
+
+        $this->put('/akun/password', ['password_lama' => 'password', 'password' => 'Baru#2026', 'password_confirmation' => 'Baru#2026'])
+            ->assertRedirect(route('dashboard'))->assertSessionHas('sukses');
+        $this->assertTrue(Hash::check('Baru#2026', $mentor->fresh()->password_hash));
     }
 
     public function test_seeder_superadmin_dari_env(): void

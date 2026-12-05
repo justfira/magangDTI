@@ -8,7 +8,7 @@
             <img src="{{ asset('images/logo-unand.png') }}" alt="Lambang Universitas Andalas">
             <span>Universitas Andalas<b>DTI Magang</b></span>
         </div>
-        <h2>Satu tempat untuk seluruh perjalanan <em>magangmu</em>.</h2>
+        <h2>Sistem Pengelolaan <em>Magang</em></h2>
         <p>Direktorat Teknologi Informasi Universitas Andalas. Kelola pendaftaran, presensi, logbook, hingga sertifikat magang dalam satu sistem.</p>
         <ul class="login-fitur">
             <li><x-ikon nama="papan-centang" /> Pendaftaran online</li>

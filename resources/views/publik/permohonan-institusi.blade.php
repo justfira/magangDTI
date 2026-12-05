@@ -9,7 +9,6 @@
 @endpush
 
 @section('nav-kanan')
-    <a class="tautan" href="#alur">Alur</a>
     <a class="tautan" href="#siapkan">Persiapan</a>
     <a class="tautan" href="{{ route('publik.permohonan.cek') }}">Cek Status</a>
     <a class="btn" href="#formulir">Isi Formulir</a>
@@ -26,7 +25,6 @@
         </div>
         <nav class="publik-footer-kolom" aria-label="Jelajah halaman">
             <p class="publik-footer-judul">Jalur Institusi</p>
-            <a href="#alur">Alur permohonan</a>
             <a href="#siapkan">Yang perlu disiapkan</a>
             <a href="#formulir">Isi formulir</a>
             <a href="{{ route('publik.permohonan.cek') }}">Cek status permohonan</a>
@@ -57,7 +55,7 @@
                     <a class="btn btn-kuning" href="#formulir">Isi Formulir Permohonan <x-ikon nama="panah-kanan" /></a>
                     <a class="publik-tautan-tenang" href="{{ route('publik.permohonan.cek') }}">Sudah mengajukan? Cek status →</a>
                 </div>
-                <p class="publik-mono-baris">&gt; tanpa akun, ±5 menit pengisian<span class="publik-kursor" aria-hidden="true"></span></p>
+                <p class="publik-mono-baris">Tanpa akun · pengisian sekitar 5 menit</p>
             </div>
             <aside class="publik-panel" aria-label="Ringkasan jalur institusi" id="siapkan">
                 <div class="publik-panel-kepala">
@@ -76,21 +74,6 @@
                     <span><x-ikon nama="lonceng" />Dikabari DTI</span>
                 </div>
             </aside>
-        </div>
-    </section>
-
-    {{-- 02 · Alur --}}
-    <section class="publik-bagian publik-bagian--terang" id="alur">
-        <span class="publik-simpul" aria-hidden="true"></span>
-        <div class="publik-wadah publik-reveal">
-            <p class="publik-label">Alur permohonan</p>
-            <h2 class="publik-h2">Dari formulir sampai <em class="publik-aksen">keputusan</em>.</h2>
-            <ol class="publik-fase">
-                <li><strong>Isi formulir</strong><span>Data institusi, peserta, dan scan surat dikirim online</span></li>
-                <li><strong>Pemeriksaan</strong><span>Superadmin DTI memeriksa kelengkapan berkas</span></li>
-                <li><strong>Keputusan</strong><span>Rekomendasi Kepala Seksi dan keputusan Direktur</span></li>
-                <li><strong>Pemberitahuan</strong><span>Hasil disampaikan ke narahubung institusi</span></li>
-            </ol>
         </div>
     </section>
 
