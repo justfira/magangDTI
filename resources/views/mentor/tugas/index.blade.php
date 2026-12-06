@@ -4,7 +4,6 @@
 <div class="kepala-halaman">
     <div>
         <h1>Kelola Penugasan Peserta</h1>
-        <p class="sub-judul">Daftar proyek dan penugasan kerja untuk mahasiswa bimbingan Anda di Direktorat Teknologi Informasi.</p>
     </div>
     <div class="aksi-kepala">
         <a class="btn btn-kuning" href="{{ route('mentor.tugas.create') }}">

@@ -277,6 +277,12 @@ class VerifikasiPenerimaanTest extends TestCase
         $this->assertSame($this->direktur->pegawai->id_pegawai, $k->id_direktur);
         $this->assertNotNull($k->waktu_keputusan);
         $this->assertSame('Selesai Diputuskan', $p->fresh()->status_pengajuan);
+        $this->assertDatabaseHas('peserta_magang', [
+            'id_keputusan' => $k->id_keputusan,
+            'id_pengguna' => $this->pendaftar->id_pengguna,
+            'status_magang' => 'Belum Mulai',
+        ]);
+        $this->assertSame('Peserta Magang', $this->pendaftar->fresh()->namaPeranTampil());
         $this->assertTrue(Notifikasi::where('id_pengguna', $this->pendaftar->id_pengguna)->where('jenis', 'HASIL_PENERIMAAN')->exists());
 
         $this->actingAs($this->pendaftar)->get('/peserta/pendaftaran')->assertOk()->assertSee('Selamat, Anda diterima!');

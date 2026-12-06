@@ -37,7 +37,7 @@ class Tugas extends Model
             'tenggat' => 'datetime',
             'jumlah_progres' => 'integer',
             'judul_progres' => 'array',
-            'nilai' => 'integer',
+            'nilai' => 'float',
         ];
     }
 

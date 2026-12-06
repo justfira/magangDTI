@@ -12,7 +12,6 @@
     <div>
         <p class="kicker">Pendaftaran</p>
         <h1>Status Pendaftaran Rekrutmen</h1>
-        <p class="sub-judul">Pantau pemeriksaan berkas, alur persetujuan, dan hasil penerimaan magang Anda di Direktorat Teknologi Informasi.</p>
     </div>
 </div>
 

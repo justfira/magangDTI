@@ -7,7 +7,6 @@
     <div>
         <a class="tautan-kembali" href="{{ route('peserta.pendaftaran.index') }}"><x-ikon nama="kembali" /> Kembali ke status pendaftaran</a>
         <h1>Perbaikan Pendaftaran Magang</h1>
-        <p class="sub-judul">Periksa catatan dari tim penilai di bawah, perbarui data diri Anda, dan/atau unggah ulang dokumen yang perlu diperbaiki.</p>
     </div>
 </div>
 
@@ -149,8 +148,9 @@
                         <input type="file"
                                name="dokumen[{{ $syarat->id_syarat }}]"
                                accept="{{ $accept }}"
-                               class="@error($namaInput) salah @enderror">
+                               class="input-dokumen-syarat @error($namaInput) salah @enderror">
                         <small class="redup">Kosongkan jika tidak mengganti. Format {{ $petunjukFormat }}</small>
+                        <span class="pesan-salah pesan-ukuran-client" style="display: none;"></span>
                         @error($namaInput) <span class="pesan-salah">{{ $message }}</span> @enderror
                     </label>
                 </div>
@@ -166,4 +166,33 @@
         </button>
     </div>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const maksBytes = {{ \App\Models\DokumenPengajuan::MAKS_UKURAN_KB * 1024 }};
+    document.querySelectorAll('.input-dokumen-syarat').forEach(function (input) {
+        input.addEventListener('change', function () {
+            const label = this.closest('label');
+            const errBox = label ? label.querySelector('.pesan-ukuran-client') : null;
+            const file = this.files && this.files[0];
+
+            if (file && file.size > maksBytes) {
+                const ukuranMb = (file.size / (1024 * 1024)).toFixed(2).replace('.', ',');
+                this.classList.add('salah');
+                if (errBox) {
+                    errBox.textContent = 'Ukuran berkas melebihi 2 MB (' + ukuranMb + ' MB). Silakan pilih berkas yang lebih kecil.';
+                    errBox.style.display = 'block';
+                }
+                this.value = '';
+            } else {
+                this.classList.remove('salah');
+                if (errBox) {
+                    errBox.textContent = '';
+                    errBox.style.display = 'none';
+                }
+            }
+        });
+    });
+});
+</script>
 @endsection

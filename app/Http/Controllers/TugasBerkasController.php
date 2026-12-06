@@ -34,7 +34,13 @@ class TugasBerkasController extends Controller
             return Storage::disk('local')->download($progres->path_berkas, $namaBerkasAsli);
         }
 
-        return Storage::disk('local')->response($progres->path_berkas, $namaBerkasAsli);
+        $fullPath = Storage::disk('local')->path($progres->path_berkas);
+        $mime = Storage::disk('local')->mimeType($progres->path_berkas) ?: 'application/octet-stream';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename=' . $namaBerkasAsli,
+        ]);
     }
 
     /**
@@ -62,6 +68,12 @@ class TugasBerkasController extends Controller
             return Storage::disk('local')->download($tugas->path_dokumen, $namaBerkasAsli);
         }
 
-        return Storage::disk('local')->response($tugas->path_dokumen, $namaBerkasAsli);
+        $fullPath = Storage::disk('local')->path($tugas->path_dokumen);
+        $mime = Storage::disk('local')->mimeType($tugas->path_dokumen) ?: 'application/octet-stream';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename=' . $namaBerkasAsli,
+        ]);
     }
 }
