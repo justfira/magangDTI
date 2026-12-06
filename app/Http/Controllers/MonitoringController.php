@@ -106,10 +106,12 @@ class MonitoringController extends Controller
         return $baris;
     }
 
-    /** Tabel peserta dengan hari hadir pada periode, presensi hari ini, dan penyelesaian terakhir (tanpa N+1). */
+    /** Tabel peserta dengan rekap presensi pada periode, presensi hari ini, dan penyelesaian terakhir (tanpa N+1). */
     private function daftarPeserta(?int $seksiKasi, ?int $filterSeksi, ?string $filterStatus)
     {
-        return $this->pesertaDalamCakupan($seksiKasi)
+        $hariIni = today()->toDateString();
+
+        $halaman = $this->pesertaDalamCakupan($seksiKasi)
             ->when($filterSeksi !== null, fn (Builder $q) => $q->where('id_seksi', $filterSeksi))
             ->when($filterStatus !== null, fn (Builder $q) => $q->where('status_magang', $filterStatus))
             ->with([
@@ -118,12 +120,78 @@ class MonitoringController extends Controller
                 'mentor.pengguna',
                 'penyelesaianMagang' => fn ($q) => $q->latest('id_penyelesaian'),
             ])
-            ->withCount(['presensi as hadir_periode_count' => fn (Builder $q) => $this->syaratHadir($q)])
-            ->withExists(['presensi as hadir_hari_ini' => fn (Builder $q) => $q->whereDate('tanggal', today())])
+            ->withCount([
+                'presensi as hadir_periode_count' => fn (Builder $q) => $this->syaratHadir($q),
+                // Check-in tanpa check-out (bukan susulan) sebelum hari ini: tidak dihitung hadir, perlu dikoreksi.
+                'presensi as tanpa_checkout_count' => fn (Builder $q) => $this->dalamPeriode($q, 'presensi.tanggal')
+                    ->where('presensi.tanggal', '<', $hariIni)
+                    ->whereNull('presensi.id_pengajuan_kehadiran')->where('presensi.sumber', '<>', 'SUSULAN')
+                    ->whereNotNull('presensi.waktu_checkin')->whereNull('presensi.waktu_checkout'),
+                // Izin yang disetujui mentor, sampai hari ini (izin untuk tanggal mendatang belum dihitung).
+                'pengajuanKehadiran as izin_periode_count' => fn (Builder $q) => $this->dalamPeriode($q, 'pengajuan_kehadiran.tanggal_kegiatan')
+                    ->where('pengajuan_kehadiran.tanggal_kegiatan', '<=', $hariIni)
+                    ->where('jenis', 'IZIN')->where('status', 'Disetujui'),
+            ])
+            ->withExists([
+                'presensi as hadir_hari_ini' => fn (Builder $q) => $q->whereDate('tanggal', today()),
+                'presensi as hadir_lengkap_hari_ini' => fn (Builder $q) => $q->whereDate('tanggal', today())->where(fn (Builder $w) => Presensi::syaratHadir($w)),
+                'pengajuanKehadiran as izin_hari_ini' => fn (Builder $q) => $q->whereDate('tanggal_kegiatan', today())
+                    ->where('jenis', 'IZIN')->where('status', 'Disetujui'),
+            ])
             ->orderByRaw("CASE status_magang WHEN 'Aktif' THEN 0 WHEN 'Belum Mulai' THEN 1 WHEN 'Selesai' THEN 2 ELSE 3 END")
             ->orderBy('tanggal_selesai')
             ->paginate(10)
             ->withQueryString();
+
+        $halaman->getCollection()->each(fn (PesertaMagang $p) => $p->setAttribute('rekap_presensi', $this->rekapPresensi($p)));
+
+        return $halaman;
+    }
+
+    /**
+     * Rekap kehadiran satu peserta dari awal magang sampai hari ini (atau tanggal selesai bila sudah lewat):
+     *  - total : hari kerja (config presensi.hari_kerja; belum memperhitungkan libur nasional).
+     *            Hari ini baru dihitung bila sudah tuntas (hadir lengkap atau izin), karena hari belum berakhir.
+     *  - hadir : presensi lengkap atau susulan (Presensi::syaratHadir).  izin : izin disetujui.
+     *  - tanpa_checkout : check-in tanpa check-out.  alpa : sisa hari kerja tanpa catatan apa pun.
+     */
+    private function rekapPresensi(PesertaMagang $p): array
+    {
+        $hariIni = today();
+        $mulai = $p->tanggal_mulai?->copy()->startOfDay();
+        $akhir = $p->tanggal_selesai?->copy()->startOfDay()->min($hariIni)->copy();
+
+        $total = 0;
+        if ($mulai && $akhir && $mulai->lte($akhir)) {
+            $hariKerja = (array) config('presensi.hari_kerja', [1, 2, 3, 4, 5]);
+            for ($t = $mulai->copy(); $t->lte($akhir); $t->addDay()) {
+                $total += in_array($t->dayOfWeekIso, $hariKerja, true) ? 1 : 0;
+            }
+            if ($akhir->isSameDay($hariIni) && in_array($hariIni->dayOfWeekIso, $hariKerja, true)
+                && ! $p->hadir_lengkap_hari_ini && ! $p->izin_hari_ini) {
+                $total--;
+            }
+        }
+
+        $hadir = (int) $p->hadir_periode_count;
+        $izin = (int) $p->izin_periode_count;
+        $tanpaCheckout = (int) $p->tanpa_checkout_count;
+
+        return [
+            'total' => $total,
+            'hadir' => $hadir,
+            'izin' => $izin,
+            'tanpa_checkout' => $tanpaCheckout,
+            'alpa' => max(0, $total - $hadir - $izin - $tanpaCheckout),
+            'persen' => $total > 0 ? min(100, round($hadir / $total * 100, 1)) : null,
+        ];
+    }
+
+    /** Batasi kolom tanggal pada periode magang peserta (dipakai di subquery withCount). */
+    private function dalamPeriode(Builder $q, string $kolom): Builder
+    {
+        return $q->whereColumn($kolom, '>=', 'peserta_magang.tanggal_mulai')
+            ->whereColumn($kolom, '<=', 'peserta_magang.tanggal_selesai');
     }
 
     /**

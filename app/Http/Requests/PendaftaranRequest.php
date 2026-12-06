@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\DokumenPengajuan;
 use App\Models\ProgramMagang;
+use App\Support\AturanKataSandi;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
@@ -38,7 +39,7 @@ class PendaftaranRequest extends FormRequest
         $rules = [
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:191', 'unique:pengguna,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => AturanKataSandi::aturan(),
             'password_confirmation' => ['required', 'string'],
             'no_hp' => ['required', 'string', 'max:30'],
             'nomor_induk_pendidikan' => ['required', 'string', 'max:40'],
@@ -89,11 +90,9 @@ class PendaftaranRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
+        return AturanKataSandi::pesan() + [
             'email.unique' => 'Email sudah terdaftar atau sudah mendaftar pada program ini.',
             'email.email' => 'Format email tidak valid.',
-            'password.min' => 'Kata sandi minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'dokumen.*.mimes' => 'Format berkas tidak sesuai.',
             'dokumen.*.max' => 'Ukuran berkas melebihi 2 MB.',
             'dokumen.*.file' => 'Format berkas tidak sesuai.',
