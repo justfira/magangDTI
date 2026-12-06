@@ -37,6 +37,8 @@ Route::put('/permohonan-institusi/perbaikan', [Controllers\Publik\StatusPermohon
 Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/logout', [Controllers\Auth\LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', Controllers\DashboardController::class)->name('dashboard');
+    Route::get('/akun/password', [Controllers\Auth\KataSandiController::class, 'edit'])->name('password.edit');
+    Route::put('/akun/password', [Controllers\Auth\KataSandiController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
     Route::get('/notifikasi', [Controllers\NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::post('/notifikasi/baca-semua', [Controllers\NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('/notifikasi/{notifikasi}/baca', [Controllers\NotifikasiController::class, 'baca'])->name('notifikasi.baca');

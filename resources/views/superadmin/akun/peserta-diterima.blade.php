@@ -399,23 +399,6 @@
     border-left: 3px solid var(--gagal, #dc2626);
     border-radius: 0 4px 4px 0;
 }
-.alert {
-    padding: 12px 18px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    line-height: 1.6;
-}
-.alert-sukses {
-    background: rgba(22,101,52,.08);
-    border-left: 4px solid var(--utama, #166534);
-    color: #14532d;
-}
-.alert-gagal {
-    background: rgba(220,38,38,.07);
-    border-left: 4px solid var(--gagal, #dc2626);
-    color: #991b1b;
-}
 .status-info { background: rgba(37,99,235,.1); color: #1d4ed8; }
 .badge-tab {
     display: inline-flex;
