@@ -6,7 +6,7 @@
 
 Magang DTI Management Project merupakan aplikasi berbasis web yang dikembangkan untuk mendukung pengelolaan dan pemantauan kegiatan magang di lingkungan DTI. Sistem ini dirancang untuk mengintegrasikan proses administrasi, pendaftaran, penerimaan peserta, pengelolaan aktivitas magang, presensi, evaluasi, hingga penyelesaian program magang dalam satu platform.
 
-Pengembangan sistem dilakukan sebagai bagian dari mata kuliah Pengembangan dan Pengelolaan Sistem Informasi (PPSI) oleh Kelompok 12.
+Pengembangan sistem dilakukan sebagai bagian dari mata kuliah Proyek Pengembangan Sistem Informasi (PPSI) oleh Kelompok 12.
 
 ## 2. Latar Belakang dan Tujuan
 
@@ -28,27 +28,32 @@ Pengembangan sistem ini bertujuan untuk:
 
 ## 3. Ruang Lingkup Sistem
 
-Sistem dikembangkan ke dalam enam modul utama sebagai berikut.
+Sistem dikembangkan ke dalam enam modul utama berdasarkan dokumen kebutuhan A2 sebagai berikut.
 
-| Modul | Ruang Lingkup |
-|---|---|
-| Modul A — Vania | Autentikasi pengguna, pengelolaan program magang, permohonan magang institusi, verifikasi administrasi, rekomendasi, dan keputusan penerimaan. |
-| Modul B — Shafa | Pengelolaan akun dan peran pengguna, pendaftaran rekrutmen magang DTI, serta pengelolaan dan pemeriksaan tugas magang. |
-| Modul C — Zhahra | Pelaksanaan presensi reguler, pengajuan dan verifikasi presensi susulan, koreksi, serta rekapitulasi presensi. |
-| Modul D — Ghina | Penetapan seksi dan mentor peserta magang serta pengajuan dan verifikasi izin ketidakhadiran. |
-| Modul E — Dinda | Proses penyelesaian magang, pengelolaan dan unduh sertifikat, serta pemantauan program magang. |
-| Modul F — Fajri | Pengelolaan dan pemeriksaan logbook harian serta pencatatan dan pengelolaan evaluasi peserta. |
+| Modul | Penanggung Jawab | Ruang Lingkup | Acuan A2 |
+|---|---|---|---|
+| **Modul A — Fondasi Sistem, Akun, Program, dan Pendaftaran Rekrutmen** | Vania Zhafira Zahra *(Koordinator + Database)* | Standar UI bersama, autentikasi serta pengelolaan akun dan peran, pengelolaan program magang, pendaftaran mandiri calon peserta rekrutmen DTI, serta desain dan integrasi database terpusat bersama Ghina. | FR-01–FR-04; UC-01, UC-02, UC-03, UC-17 |
+| **Modul B — Pengajuan Institusi, Verifikasi, Penerimaan, dan Penempatan** | Ghina Tsary Ananta *(Database + Modul)* | Pencatatan permohonan magang dari institusi, pemeriksaan kelengkapan dan catatan perbaikan, rekomendasi penerimaan Kepala Seksi, keputusan Direktur, penetapan seksi dan mentor, serta perancangan migration dan integritas database bersama Vania. | FR-05–FR-09; UC-04, UC-05, UC-06 |
+| **Modul C — Pengelolaan Tugas Magang** | Shafa Salsabila | Pemberian tugas beserta deskripsi dan tenggat oleh mentor, pengiriman progres dan hasil pengerjaan oleh peserta, serta pemeriksaan tugas, catatan mentor, dan status perbaikan/selesai. | FR-10–FR-12; UC-07 |
+| **Modul D — Presensi, Izin, dan Rekap Kehadiran** | Zhahra Idhya Astwoti | Check-in dan check-out dengan validasi geolokasi, pengajuan dan verifikasi presensi susulan (termasuk laporan dinas luar), pengajuan izin ketidakhadiran beserta bukti dan persetujuan mentor, koreksi presensi oleh Superadmin, serta rekap kehadiran bulanan dan ekspor CSV. | FR-13–FR-19; UC-08, UC-09, UC-10, UC-11 |
+| **Modul E — Logbook Harian dan Evaluasi Peserta** | Muhammad Fajri | Pengisian logbook harian oleh peserta, pemeriksaan logbook dan permintaan perbaikan oleh mentor, serta evaluasi peserta untuk jalur DTI maupun institusi termasuk status penilaian dan unggah dokumen hasil evaluasi. | FR-20–FR-22; UC-12, UC-13 |
+| **Modul F — Penyelesaian Magang, Sertifikat, dan Monitoring** | Dinda Arfitri | Tinjauan penyelesaian magang oleh Kepala Seksi, persetujuan atau penolakan penyelesaian oleh Direktur, pengelolaan dan unduh sertifikat resmi PDF, serta dashboard monitoring peserta, penempatan, presensi, dan status penyelesaian sesuai hak akses. | FR-23–FR-26; UC-14, UC-15, UC-16 |
+
+### Pola Pengembangan Modular dan Database Terpusat
+
+Setiap pemilik modul bertanggung jawab penuh atas perancangan UI, logika fitur, validasi, integrasi dengan database, serta pengujian pada modulnya masing-masing. Untuk menjaga konsistensi struktur data antarmodul, **Vania Zhafira Zahra** dan **Ghina Tsary Ananta** bertugas mengelola desain database terpusat (ERD, relasi tabel, migration, dan integritas data) berdasarkan laporan kebutuhan data dari masing-masing modul.
 
 ### Pengguna Sistem
 
-Sistem melibatkan beberapa jenis pengguna dengan hak akses yang disesuaikan terhadap tanggung jawab masing-masing, antara lain:
+Berdasarkan dokumen A2 dan `PeranSeeder`, sistem memiliki lima peran pengguna utama:
 
 - Superadmin
-- Mentor
-- Kepala Seksi
-- Direktur
-- Peserta Magang
-- Calon Peserta Magang
+- Mentor DTI
+- Kepala Seksi DTI
+- Direktur DTI
+- Calon/Peserta Magang (`PESERTA` — satu peran akun yang mencakup tahap pendaftaran calon peserta hingga peserta magang aktif)
+
+Selain kelima peran tersebut, pengunjung publik (tanpa login) juga dapat melihat informasi program magang yang dibuka serta mengajukan dan mengecek status permohonan magang institusi.
 
 ## 4. Teknologi yang Digunakan
 
@@ -58,12 +63,11 @@ Teknologi yang digunakan dalam pengembangan sistem meliputi:
 |---|---|
 | Backend Framework | Laravel 12 |
 | Bahasa Pemrograman Backend | PHP 8.2 atau lebih baru |
-| Frontend | Blade Template, HTML, CSS, JavaScript |
-| CSS Framework | Tailwind CSS 4 |
-| Build Tool | Vite 6 |
-| Database | MySQL (konfigurasi database menyesuaikan lingkungan pengembangan) |
+| Frontend | Blade Template, HTML, CSS kustom (`public/css/`), JavaScript |
+| Tooling Frontend (Opsional) | Tailwind CSS 4 dan Vite 6 (terpasang di `package.json`; tampilan utama menggunakan CSS kustom di `public/css/`) |
+| Database | MySQL 8.0.16+ atau MariaDB 10.2+ (mendukung `CHECK` constraint); SQLite in-memory untuk PHPUnit |
 | Dependency Management Backend | Composer |
-| Dependency Management Frontend | NPM |
+| Dependency Management Frontend | NPM (opsional, untuk tooling Vite) |
 | Version Control | Git dan GitHub |
 | Automated Testing | PHPUnit 11 |
 
@@ -116,18 +120,23 @@ Struktur direktori utama:
 magangDTI/
 ├── app/
 │   ├── Http/
-│   │   └── Controllers/
+│   │   ├── Controllers/
+│   │   ├── Middleware/
+│   │   └── Requests/
 │   ├── Models/
-│   └── Services/
+│   ├── Services/
+│   └── Support/
 ├── bootstrap/
 ├── config/
 ├── database/
 │   ├── migrations/
 │   ├── seeders/
 │   └── sql/
+├── docs/
 ├── public/
 │   ├── css/
-│   └── js/
+│   ├── fonts/
+│   └── images/
 ├── resources/
 │   └── views/
 ├── routes/
@@ -137,6 +146,7 @@ magangDTI/
 ├── artisan
 ├── composer.json
 ├── package.json
+├── phpunit.xml
 └── README.md
 ```
 
@@ -148,9 +158,9 @@ Pastikan perangkat telah memiliki:
 
 - PHP versi 8.2 atau lebih baru.
 - Composer.
-- Node.js dan NPM.
-- MySQL atau database yang sesuai dengan konfigurasi proyek.
+- MySQL 8.0.16+ atau MariaDB 10.2+ (misalnya melalui Laragon atau XAMPP).
 - Git.
+- Node.js dan NPM (opsional, hanya bila menggunakan build Vite).
 
 ### Langkah Instalasi
 
@@ -167,13 +177,7 @@ cd magangDTI
 composer install
 ```
 
-**3. Install dependency frontend**
-
-```bash
-npm install
-```
-
-**4. Buat file konfigurasi environment**
+**3. Buat file konfigurasi environment**
 
 Windows PowerShell:
 
@@ -187,17 +191,15 @@ Linux/macOS:
 cp .env.example .env
 ```
 
-**5. Generate application key**
+**4. Generate application key**
 
 ```bash
 php artisan key:generate
 ```
 
-**6. Konfigurasi database**
+**5. Konfigurasi database dan environment**
 
-Buka file `.env`, kemudian sesuaikan konfigurasi database dengan lingkungan lokal.
-
-Contoh konfigurasi MySQL:
+Buat database `magang_dti` terlebih dahulu melalui MySQL/phpMyAdmin, lalu pastikan konfigurasi database di file `.env` sesuai dengan lingkungan lokal:
 
 ```env
 DB_CONNECTION=mysql
@@ -208,34 +210,49 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Buat database `magang_dti` melalui MySQL sebelum menjalankan migrasi.
+File `.env.example` juga sudah menyediakan pengaturan timezone (`APP_TIMEZONE=Asia/Jakarta`) serta konfigurasi geofence dan jam kerja presensi (`KANTOR_*`, `PRESENSI_*`, dan `DINAS_LUAR_BATAS_AKURASI_METER`) yang dapat disesuaikan bila diperlukan.
 
-**7. Jalankan migrasi database**
+**6. Migrasi dan seeding database**
+
+Opsi 1 (disarankan) — menjalankan migrasi sekaligus mengisi data master dan akun contoh (`PeranSeeder`, `SeksiSeeder`, dan `DemoSeeder`):
+
+```bash
+php artisan migrate --seed
+```
+
+Bila ingin menambahkan data skenario contoh khusus Modul E (logbook dan evaluasi), jalankan juga:
+
+```bash
+php artisan db:seed --class=ModulESeeder
+```
+
+Opsi 2 — menggunakan berkas SQL proyek: impor `database/sql/magang_dti.sql` melalui phpMyAdmin atau MySQL client, lalu jalankan migrasi agar perubahan skema terbaru ikut diterapkan:
 
 ```bash
 php artisan migrate
 ```
 
-Apabila tim menggunakan file SQL proyek sebagai sumber database, ikuti prosedur impor database yang telah disepakati oleh tim.
+Daftar akun contoh bawaan `DemoSeeder` (semua memakai password `password`):
 
-**8. Bersihkan cache konfigurasi**
+| Email | Peran / Status |
+|---|---|
+| `superadmin@dti.test` | Superadmin |
+| `mentor@dti.test` | Mentor DTI |
+| `kasi@dti.test` | Kepala Seksi DTI |
+| `direktur@dti.test` | Direktur DTI |
+| `peserta@mail.test` | Peserta Magang Aktif |
+| `calon@mail.test` | Calon Peserta Magang |
+
+**7. Bersihkan cache konfigurasi**
 
 ```bash
 php artisan optimize:clear
 ```
 
-**9. Jalankan aplikasi**
-
-Terminal pertama:
+**8. Jalankan server aplikasi**
 
 ```bash
 php artisan serve
-```
-
-Terminal kedua:
-
-```bash
-npm run dev
 ```
 
 Aplikasi dapat diakses melalui:
@@ -244,7 +261,16 @@ Aplikasi dapat diakses melalui:
 http://127.0.0.1:8000
 ```
 
-Untuk membuat aset frontend versi produksi:
+**9. Opsional — tooling frontend Vite**
+
+Tampilan utama aplikasi menggunakan stylesheet langsung di `public/css/`, sehingga `npm run dev` tidak wajib dijalankan untuk menggunakan aplikasi. Apabila ingin menjalankan atau membangun ulang aset Vite secara opsional:
+
+```bash
+npm install
+npm run dev
+```
+
+Atau untuk membangun aset produksi:
 
 ```bash
 npm run build
@@ -258,18 +284,20 @@ Metode pengujian yang direncanakan adalah **User Acceptance Testing (UAT)** deng
 
 Ruang lingkup pengujian meliputi:
 
-1. Pengujian autentikasi dan hak akses pengguna.
-2. Pengujian pengelolaan program dan pendaftaran magang.
-3. Pengujian administrasi dan penerimaan peserta.
-4. Pengujian presensi dan izin ketidakhadiran.
-5. Pengujian penempatan serta pengelolaan aktivitas magang.
-6. Pengujian logbook, evaluasi, dan penyelesaian magang.
+1. Autentikasi, pengelolaan akun/peran, program magang, dan pendaftaran rekrutmen DTI (Modul A).
+2. Pengajuan magang institusi, verifikasi kelengkapan, rekomendasi Kepala Seksi, keputusan Direktur, dan penempatan seksi/mentor (Modul B).
+3. Pengelolaan, pengiriman progres, dan pemeriksaan tugas magang (Modul C).
+4. Presensi reguler (geolokasi), presensi susulan/dinas luar, izin ketidakhadiran, koreksi presensi, dan rekap/ekspor CSV (Modul D).
+5. Pengisian dan pemeriksaan logbook harian serta evaluasi peserta untuk kedua jalur magang (Modul E).
+6. Tinjauan dan keputusan penyelesaian magang, pengelolaan/unduh sertifikat PDF, serta dashboard monitoring lintas peran (Modul F).
 
 Pengujian otomatis dapat dijalankan menggunakan PHPUnit:
 
 ```bash
 php artisan test
 ```
+
+Sesuai konfigurasi `phpunit.xml`, PHPUnit dijalankan menggunakan SQLite in-memory (`:memory:`) sehingga aman dan tidak mengubah isi database MySQL lokal.
 
 Hasil UAT didokumentasikan berdasarkan skenario pengujian, hasil yang diharapkan, hasil aktual, status pengujian, dan catatan dari pengguna.
 
@@ -298,15 +326,15 @@ main
   |
   +-- vania
   |
+  +-- ghina
+  |
   +-- shafa
   |
   +-- zhahra
   |
-  +-- ghina
+  +-- fajri
   |
   +-- dinda
-  |
-  +-- fajri
 ```
 
 Tahapan kontribusi:
@@ -342,7 +370,7 @@ Pull Request digunakan sebagai mekanisme pemeriksaan perubahan sebelum kode diga
 
 **Organisasi/Tim:** Kelompok 12
 
-**Mata Kuliah:** Project Pengembangam Sistem Informasi (PPSI)
+**Mata Kuliah:** Proyek Pengembangan Sistem Informasi (PPSI)
 
 **Status Proyek:** Dalam Pengembangan
 
