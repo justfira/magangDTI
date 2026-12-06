@@ -1,11 +1,10 @@
 @extends('layouts.app')
-@section('judul', 'Ubah Tugas & Tahapan Progres')
+@section('judul', 'Ubah Tugas dan Tahapan Progres')
 @section('konten')
 <div class="kepala-halaman">
     <div>
         <a class="tautan-kembali" href="{{ route('mentor.tugas.show', $tugas) }}"><x-ikon nama="kembali" /> Kembali ke detail tugas</a>
-        <h1>Ubah Tugas &amp; Tahapan Progres</h1>
-        <p class="sub-judul">Perbarui rincian tugas, tenggat waktu penyelesaian, dan tambah/hapus tahapan progres kerja.</p>
+        <h1>Ubah Tugas dan Tahapan Progres</h1>
     </div>
 </div>
 
@@ -57,7 +56,7 @@
             </label>
 
             <div class="dua-kolom">
-                <label>Tenggat Waktu &amp; Jam <span class="teks-wajib" style="color:var(--gagal)">*</span>
+                <label>Tenggat Waktu dan Jam <span class="teks-wajib" style="color:var(--gagal)">*</span>
                     <input type="datetime-local" name="tenggat" value="{{ old('tenggat', $tugas->tenggat?->format('Y-m-d\TH:i')) }}" min="{{ now()->format('Y-m-d\TH:i') }}" required class="@error('tenggat') salah @enderror">
                     @error('tenggat')<span class="pesan-salah">{{ $message }}</span>@enderror
                     <small class="redup">Ubah batas tanggal dan jam pengumpulan tugas bila diperlukan perpanjangan waktu.</small>

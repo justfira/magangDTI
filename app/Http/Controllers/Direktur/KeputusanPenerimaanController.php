@@ -99,6 +99,21 @@ class KeputusanPenerimaanController extends Controller
 
                 $calon = $terkunci->calon()->with('pengajuan')->first();
                 Alur::tutupJikaSemuaDiputuskan($calon->pengajuan);
+
+                // Jalur DTI: pendaftar sudah punya akun sejak daftar, sehingga saat Diterima langsung aktif sebagai Peserta Magang
+                // (Aktivasi manual Superadmin dikhususkan untuk jalur Institusi).
+                if ($data['keputusan'] === 'Diterima' && $calon?->pengajuan?->jalur === 'DTI' && $calon->pengajuan->diajukan_oleh) {
+                    \App\Models\PesertaMagang::firstOrCreate(
+                        ['id_keputusan' => $terkunci->id_keputusan],
+                        [
+                            'id_pengguna'     => $calon->pengajuan->diajukan_oleh,
+                            'tanggal_mulai'   => today()->toDateString(),
+                            'tanggal_selesai' => today()->addMonths(3)->toDateString(),
+                            'status_magang'   => 'Belum Mulai',
+                        ]
+                    );
+                }
+
                 $this->kirimHasil($calon, $data['keputusan']);
             });
         } catch (Throwable $e) {

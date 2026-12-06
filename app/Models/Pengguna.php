@@ -88,4 +88,16 @@ class Pengguna extends Authenticatable
     {
         return $this->pesertaMagang()->whereIn('status_magang', ['Belum Mulai', 'Aktif'])->latest('id_peserta_magang')->first();
     }
+
+    /** Label peran di antarmuka: bedakan Calon Peserta dan Peserta Magang. */
+    public function namaPeranTampil(): string
+    {
+        if ($this->kodePeran() === \App\Support\Peran::PESERTA) {
+            return ($this->pesertaMagangBerjalan() || $this->pesertaMagang()->where('status_magang', 'Selesai')->exists())
+                ? 'Peserta Magang'
+                : 'Calon Peserta';
+        }
+
+        return $this->peran?->nama_peran ?? '-';
+    }
 }

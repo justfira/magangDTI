@@ -5,7 +5,6 @@
     <div>
         <a class="tautan-kembali" href="{{ route('mentor.tugas.index') }}"><x-ikon nama="kembali" /> Kembali ke daftar tugas</a>
         <h1>Buat Tugas Baru</h1>
-        <p class="sub-judul">Berikan penugasan atau proyek kerja kepada satu atau beberapa peserta bimbingan sekaligus.</p>
     </div>
 </div>
 
@@ -69,7 +68,7 @@
             </label>
 
             <div class="dua-kolom">
-                <label>Tenggat Waktu &amp; Jam <span class="teks-wajib" style="color:var(--gagal)">*</span>
+                <label>Tenggat Waktu dan Jam <span class="teks-wajib" style="color:var(--gagal)">*</span>
                     <input type="datetime-local" name="tenggat" value="{{ old('tenggat', now()->addDays(7)->setTime(23, 59)->format('Y-m-d\TH:i')) }}" min="{{ now()->format('Y-m-d\TH:i') }}" required class="@error('tenggat') salah @enderror">
                     <small class="redup">Tentukan batas tanggal dan jam pengumpulan tugas (waktu saat ini atau setelahnya).</small>
                     @error('tenggat')<span class="pesan-salah">{{ $message }}</span>@enderror
@@ -127,7 +126,7 @@
 
     <div class="form-kaki">
         <a class="btn btn-halus" href="{{ route('mentor.tugas.index') }}">Batal</a>
-        <button class="btn btn-kuning" type="submit"><x-ikon nama="centang-saja" /> Simpan &amp; Berikan Tugas</button>
+        <button class="btn btn-kuning" type="submit"><x-ikon nama="centang-saja" /> Simpan dan Berikan Tugas</button>
     </div>
 </form>
 
