@@ -57,4 +57,27 @@ class GeolokasiPresensiTest extends TestCase
         $jarak = app(GeofenceService::class)->jarakMeter(-0.9147, 100.4583, -0.9047, 100.4583);
         $this->assertEqualsWithDelta(1112, $jarak, 5);   // 0,01 derajat lintang ≈ 1,11 km
     }
+
+    public function test_lokasi_tambahan_dari_env_bisa_untuk_presensi(): void
+    {
+        $lokasiUji = ['latitude' => -0.8715, 'longitude' => 100.3699, 'akurasi' => 15];   // ± 10,9 km dari kantor
+
+        $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHasErrors('presensi');
+
+        config(['presensi.lokasi_tambahan' => 'Lokasi Uji|-0.8715036|100.3699377|100; salah tulis|abc']);
+        $this->assertCount(2, app(GeofenceService::class)->lokasiPresensi());              // baris salah tulis diabaikan
+        $this->get('/peserta/presensi')->assertSee('100 m dari Kantor DTI atau 100 m dari Lokasi Uji');
+        $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHas('sukses');
+        $this->assertSame(1, Presensi::count());
+    }
+
+    public function test_lapor_dinas_luar_dari_lokasi_tambahan_ditolak(): void
+    {
+        config(['presensi.lokasi_tambahan' => 'Gedung DTI 2|-0.8715036|100.3699377']);
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        $this->post('/peserta/pengajuan-kehadiran', ['jenis' => 'DINAS_LUAR', 'alasan' => 'Instalasi jaringan di gedung 2',
+            'foto' => \Illuminate\Http\UploadedFile::fake()->image('f.jpg'), 'latitude' => -0.8716, 'longitude' => 100.3700, 'akurasi' => 15])
+            ->assertSessionHasErrors(['pengajuan' => 'Anda sedang berada di lokasi presensi (Gedung DTI 2). Lakukan check-in biasa di menu Presensi.']);
+    }
 }

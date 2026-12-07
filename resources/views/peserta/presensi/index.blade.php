@@ -68,8 +68,10 @@
     @else
         @include('peserta.presensi._lokasi')
     @endif
-    <div class="pr-catatan">📍 Presensi hanya dapat dilakukan dalam radius {{ config('presensi.kantor.radius_meter') }} m dari
-        {{ config('presensi.kantor.nama') }} dengan akurasi lokasi maksimal {{ config('presensi.kantor.batas_akurasi_meter') }} m.
+    @inject('geofence', 'App\Services\GeofenceService')
+    <div class="pr-catatan">📍 Presensi hanya dapat dilakukan dalam radius
+        {{ collect($geofence->lokasiPresensi())->map(fn ($l) => round($l['radius_meter']).' m dari '.$l['nama'])->join(', ', ' atau ') }}
+        dengan akurasi lokasi maksimal {{ config('presensi.kantor.batas_akurasi_meter') }} m.
         Check-in pukul {{ config('presensi.jam_mulai') }}–{{ config('presensi.jam_selesai') }} pada hari kerja. Waktu yang dicatat adalah waktu server.</div>
 </div>
 

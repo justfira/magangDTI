@@ -13,6 +13,10 @@ return [
         'batas_akurasi_meter' => env('KANTOR_BATAS_AKURASI_METER', 50),
     ],
 
+    // Lokasi presensi tambahan selain kantor DTI, format "Nama|lat|long|radius;Nama 2|lat|long" (radius opsional).
+    // Kosong = hanya kantor DTI. Isi di .env masing-masing, jangan menaruh koordinat pribadi di repo.
+    'lokasi_tambahan' => env('PRESENSI_LOKASI_TAMBAHAN', ''),
+
     // Hari & jam presensi (nilai menunggu konfirmasi DTI). Hari: 1 = Senin ... 7 = Minggu (ISO).
     'hari_kerja' => array_map('intval', explode(',', (string) env('PRESENSI_HARI_KERJA', '1,2,3,4,5'))),
     'jam_mulai' => env('PRESENSI_JAM_MULAI', '06:00'),      // check-in, lapor dinas luar & presensi susulan paling awal
