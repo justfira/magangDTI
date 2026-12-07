@@ -34,5 +34,14 @@
         <env name="PRESENSI_HARI_KERJA" value="1,2,3,4,5,6,7"/>
         <env name="PRESENSI_JAM_MULAI" value="00:00"/>
         <env name="PRESENSI_JAM_SELESAI" value="23:59"/>
+        <!-- lokasi presensi tetap, tidak terpengaruh .env pribadi pengembang (mis. lokasi uji coba) -->
+        <env name="KANTOR_NAMA" value="Kantor DTI Universitas Andalas"/>
+        <env name="KANTOR_LAT" value="-0.9134875"/>
+        <env name="KANTOR_LONG" value="100.4603281"/>
+        <env name="KANTOR_RADIUS_METER" value="100"/>
+        <env name="KANTOR_BATAS_AKURASI_METER" value="50"/>
+        <env name="KANTOR_TITIK_LAIN" value="Parkiran DTI|-0.9136875|100.4605156|100;Perpustakaan Unand|-0.9133625|100.4604219|100"/>
+        <env name="PRESENSI_LOKASI_TAMBAHAN" value=""/>
+        <env name="DINAS_LUAR_BATAS_AKURASI_METER" value="200"/>
     </php>
 </phpunit>
