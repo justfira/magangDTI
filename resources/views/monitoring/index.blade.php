@@ -38,7 +38,42 @@
     .rekap-bar > span.kurang { background: var(--gagal, #B23A3A); }
     .rekap small { font-size: 12px; color: var(--redup); }
     .rekap .hari-ini { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--redup); }
-    .legenda-rekap { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+
+    /* Tombol "i" di judul kolom Presensi + kotak penjelasan. */
+    .judul-info { display: inline-flex; align-items: center; gap: 6px; }
+    .tombol-info {
+        width: 18px; height: 18px; padding: 0; border-radius: 50%; cursor: pointer;
+        display: inline-grid; place-items: center; border: 1px solid var(--garis-kuat); background: #fff;
+        color: var(--utama-tua); font: italic 700 11.5px/1 Georgia, 'Times New Roman', serif; text-transform: none; letter-spacing: 0;
+        transition: background .15s, border-color .15s, color .15s;
+    }
+    .tombol-info:hover, .tombol-info[aria-expanded="true"] { background: var(--utama); border-color: var(--utama); color: #fff; }
+    .tombol-keterangan {
+        display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px; cursor: pointer;
+        border: 1px solid var(--garis-kuat); border-radius: 999px; background: #fff;
+        font: inherit; font-size: 13px; font-weight: 600; color: var(--utama-tua);
+        transition: background .15s, border-color .15s;
+    }
+    .tombol-keterangan:hover, .tombol-keterangan[aria-expanded="true"] { background: var(--hijau-lembut); border-color: var(--utama); }
+    .tombol-keterangan .tombol-info { pointer-events: none; }
+    .kotak-info {
+        position: fixed; z-index: 60; padding: 14px 16px 12px; border-radius: 14px;
+        background: var(--permukaan); border: 1px solid var(--garis); box-shadow: var(--bayangan-kuat);
+        font-size: 13px; line-height: 1.5; color: var(--teks); text-align: left;
+    }
+    .kotak-info[hidden] { display: none; }
+    .kotak-info-kepala { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .kotak-info-kepala b { font-size: 14px; }
+    .tutup-info { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--redup); cursor: pointer; padding: 0 2px; }
+    .tutup-info:hover { color: var(--teks); }
+    .daftar-arti { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+    .daftar-arti li { display: flex; gap: 9px; align-items: flex-start; }
+    .daftar-arti .rekap-chip span { min-width: 26px; justify-content: center; cursor: default; }
+    .contoh-info { margin: 10px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--permukaan-2); border: 1px solid var(--garis); }
+    .catatan-info { margin: 0; padding-left: 16px; color: var(--redup); font-size: 12.5px; }
+    .catatan-info b.baik { color: var(--sukses, #037A3B); }
+    .catatan-info b.cukup { color: var(--peringatan); }
+    .catatan-info b.kurang { color: var(--gagal, #B23A3A); }
 </style>
 @endpush
 @section('konten')
@@ -84,7 +119,12 @@
 </div>
 
 <div class="kartu kartu-tabel">
-    <div class="kartu-kepala"><h2>Daftar Peserta</h2></div>
+    <div class="kartu-kepala">
+        <h2>Daftar Peserta</h2>
+        <button type="button" class="tombol-keterangan" data-info="info-presensi" aria-expanded="false" aria-controls="info-presensi">
+            <span class="tombol-info" aria-hidden="true">i</span> Keterangan presensi
+        </button>
+    </div>
 
     <div class="isi-kartu">
     <div class="tab-bar">
@@ -119,7 +159,9 @@
         <div class="tabel-wadah tabel-gulir">
         <table class="tabel-rapi">
             <thead>
-                <tr><th>Peserta</th><th>Mentor</th><th>Periode</th><th>Status</th><th>Presensi</th><th>Penyelesaian</th></tr>
+                <tr><th>Peserta</th><th>Mentor</th><th>Periode</th><th>Status</th><th><span class="judul-info">Presensi
+                    <button type="button" class="tombol-info" data-info="info-presensi" aria-expanded="false" aria-controls="info-presensi" title="Apa arti H, I, T, A?">i</button>
+                </span></th><th>Penyelesaian</th></tr>
             </thead>
             <tbody>
             @foreach ($peserta as $p)
@@ -179,11 +221,68 @@
         {{ $peserta->links() }}
     @endif
 </div>
-<div class="petunjuk legenda-rekap">
-    <span class="rekap-chip"><span class="h">H</span></span> Hadir (lengkap atau susulan)
-    <span class="rekap-chip"><span class="i">I</span></span> Izin disetujui
-    <span class="rekap-chip"><span class="t">T</span></span> Tanpa check-out
-    <span class="rekap-chip"><span class="a">A</span></span> Alpa
+{{-- Penjelasan kolom Presensi: muncul saat tombol "i" diklik (bahasa sederhana). --}}
+<div class="kotak-info" id="info-presensi" role="dialog" aria-label="Penjelasan presensi" hidden>
+    <div class="kotak-info-kepala">
+        <b>Cara membaca presensi</b>
+        <button type="button" class="tutup-info" aria-label="Tutup">×</button>
+    </div>
+    <ul class="daftar-arti">
+        <li><span class="rekap-chip"><span class="h">H</span></span><span><b>Hadir.</b> Datang dan sudah absen masuk dan pulang (absen susulan yang disetujui juga dihitung hadir).</span></li>
+        <li><span class="rekap-chip"><span class="i">I</span></span><span><b>Izin.</b> Tidak datang, tapi sudah diizinkan mentor.</span></li>
+        <li><span class="rekap-chip"><span class="t">T</span></span><span><b>Lupa absen pulang.</b> Sudah absen masuk, tapi tidak absen pulang. Belum dihitung hadir.</span></li>
+        <li><span class="rekap-chip"><span class="a">A</span></span><span><b>Tidak hadir.</b> Tidak absen dan tidak izin.</span></li>
+    </ul>
+    <div class="contoh-info">
+        <b>Angka persen</b> = berapa kali hadir dari semua hari kerja.<br>
+        Contoh: hadir 18 dari 20 hari kerja = <b>90%</b>.
+    </div>
+    <ul class="catatan-info">
+        <li>Hari kerja = Senin sampai Jumat. Tanggal merah belum dihitung libur.</li>
+        <li>Hari ini baru ikut dihitung setelah peserta absen pulang atau izin.</li>
+        <li>Warna persen: <b class="baik">hijau</b> 80% ke atas, <b class="cukup">kuning</b> 60–79%, <b class="kurang">merah</b> di bawah 60%.</li>
+    </ul>
 </div>
-<p class="petunjuk">Persentase = hadir ÷ hari kerja sejak tanggal mulai sampai hari ini (atau tanggal selesai). Hari kerja mengikuti pengaturan presensi dan belum memperhitungkan libur nasional; hari ini baru dihitung setelah peserta hadir lengkap atau izin.</p>
+
+<script>
+// Tombol "i": buka/tutup kotak penjelasan. Posisi mengikuti tombol (kotak diletakkan di luar tabel agar tidak terpotong).
+(function () {
+    var kotak = document.getElementById('info-presensi');
+    if (!kotak) { return; }
+    var tombolSemua = document.querySelectorAll('[data-info="info-presensi"]');
+    var pembuka = null;   // tombol yang terakhir membuka kotak; posisi kotak selalu mengikuti tombol ini
+
+    function tutup() {
+        kotak.hidden = true;
+        pembuka = null;
+        tombolSemua.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+    function letakkan() {
+        if (!pembuka) { return; }
+        var r = pembuka.getBoundingClientRect();
+        var lebar = Math.min(340, window.innerWidth - 32);
+        kotak.style.width = lebar + 'px';
+        kotak.style.left = Math.max(16, Math.min(r.left + r.width / 2 - lebar / 2, window.innerWidth - lebar - 16)) + 'px';
+        var bawah = r.bottom + 8;
+        kotak.style.top = (bawah + kotak.offsetHeight > window.innerHeight - 8 ? Math.max(8, r.top - kotak.offsetHeight - 8) : bawah) + 'px';
+    }
+
+    tombolSemua.forEach(function (tombol) {
+        tombol.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (!kotak.hidden && pembuka === tombol) { tutup(); return; }
+            tombolSemua.forEach(function (b) { b.setAttribute('aria-expanded', b === tombol ? 'true' : 'false'); });
+            pembuka = tombol;
+            kotak.hidden = false;
+            letakkan();
+        });
+    });
+    kotak.querySelector('.tutup-info').addEventListener('click', tutup);
+    kotak.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', tutup);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { tutup(); } });
+    window.addEventListener('resize', letakkan);
+    window.addEventListener('scroll', letakkan, true);
+})();
+</script>
 @endsection
