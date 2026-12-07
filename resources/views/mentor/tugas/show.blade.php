@@ -1,11 +1,10 @@
 @extends('layouts.app')
-@section('judul', 'Detail Tugas & Progres')
+@section('judul', 'Detail Tugas dan Progres')
 @section('konten')
 <div class="kepala-halaman">
     <div>
         <a class="tautan-kembali" href="{{ route('mentor.tugas.index') }}"><x-ikon nama="kembali" /> Kembali ke daftar tugas</a>
         <h1>{{ $tugas->judul }}</h1>
-        <p class="sub-judul">Proyek penugasan peserta bimbingan dan riwayat penyerahan progres.</p>
     </div>
 </div>
 
@@ -33,7 +32,7 @@
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             @if ($tugas->status !== 'Selesai')
                 <a href="{{ route('mentor.tugas.edit', $tugas) }}" class="btn btn-garis btn-kecil">
-                    <x-ikon nama="ubah" /> Ubah Tugas &amp; Progres
+                    <x-ikon nama="ubah" /> Ubah Tugas dan Progres
                 </a>
                 <form method="POST" action="{{ route('mentor.tugas.destroy', $tugas) }}" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus tugas ini secara permanen?')">
                     @csrf
@@ -289,7 +288,7 @@
                 @csrf
                 <div class="tata-form" style="grid-template-columns: 180px 1fr; gap: 16px; margin-top: 12px;">
                     <label>Nilai (0 - 100) <span class="wajib">*</span>
-                        <input type="number" name="nilai" min="0" max="100" value="{{ old('nilai', $tugas->nilai) }}" placeholder="Contoh: 90" required>
+                        <input type="number" name="nilai" min="0" max="100" step="0.01" value="{{ old('nilai', $tugas->nilai) }}" placeholder="Contoh: 90 atau 85.5" required>
                         @error('nilai')<span class="pesan-salah">{{ $message }}</span>@enderror
                     </label>
                     <label>Catatan / Feedback Penilaian (Opsional)

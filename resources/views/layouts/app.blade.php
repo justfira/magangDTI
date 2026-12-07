@@ -120,7 +120,7 @@ $judulHalaman = html_entity_decode(trim($__env->yieldContent('judul', 'Dashboard
             <details class="profil">
                 <summary>
                     <span class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->nama_lengkap ?? '?', 0, 1)) }}</span>
-                    <span class="nama">{{ auth()->user()->nama_lengkap }} <small>{{ auth()->user()->peran->nama_peran }}</small></span>
+                    <span class="nama">{{ auth()->user()->nama_lengkap }} <small>{{ auth()->user()->namaPeranTampil() }}</small></span>
                     <x-ikon nama="chevron-bawah" />
                 </summary>
                 <div class="profil-menu">
@@ -128,7 +128,7 @@ $judulHalaman = html_entity_decode(trim($__env->yieldContent('judul', 'Dashboard
                         <span class="avatar avatar-besar">{{ mb_strtoupper(mb_substr(auth()->user()->nama_lengkap ?? '?', 0, 1)) }}</span>
                         <div>
                             <p class="profil-nama">{{ auth()->user()->nama_lengkap }}</p>
-                            <p class="redup peran">{{ auth()->user()->peran->nama_peran }}</p>
+                            <p class="redup peran">{{ auth()->user()->namaPeranTampil() }}</p>
                         </div>
                     </div>
                     <a class="tombol-menu tombol-menu-netral" href="{{ route('password.edit') }}"><x-ikon nama="kunci" /> Ganti Password</a>
