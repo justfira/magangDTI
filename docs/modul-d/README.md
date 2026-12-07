@@ -42,7 +42,7 @@ Diagram use case, activity, dan sequence: [diagram.md](diagram.md) (gambar SVG d
 | Aturan | Sumber | Tempat di kode |
 |---|---|---|
 | Hanya peserta berstatus **Aktif**, dalam **periode magang**, dan **sudah ditempatkan** yang boleh presensi/mengajukan | UC-08 E3, UC-11 E1/E3 | `KehadiranService::alasanTidakBoleh()` |
-| Lokasi wajib; di luar radius atau akurasi buruk ditolak | UC-08 E1/E2, UC-09 E3 | `KehadiranService::periksaLokasi()` + `GeofenceService` |
+| Lokasi wajib; di luar radius kantor DTI **dan** lokasi tambahan (`PRESENSI_LOKASI_TAMBAHAN`), atau akurasi buruk, ditolak | UC-08 E1/E2, UC-09 E3 | `KehadiranService::periksaLokasi()` + `GeofenceService` |
 | **Satu baris presensi per peserta per tanggal**; check-out mengisi baris yang sama | UC-08, NFR-07 | UNIQUE `(id_peserta_magang, tanggal)` |
 | Check-out tanpa check-in ditolak | UC-08 E4 | `PresensiController::checkOut()` |
 | Lapor dinas luar: kegiatan & foto (jpg/png/webp ≤ 5 MB) wajib, lokasi akurat (≤ 200 m) dan **di luar** radius kantor, belum hadir, satu laporan per hari; check-in biasa diblokir setelah melapor | UC-09 (revisi) | `simpanDinasLuar()`, `KehadiranService::periksaLokasiDinas()` |
@@ -103,16 +103,18 @@ Tidak ada perubahan migrasi/tabel: Modul D memakai tabel `presensi`, `pengajuan_
 
 1. Pastikan `.env` memakai MySQL dan berisi pengaturan kantor (lihat `.env.example`):
    ```
-   KANTOR_LAT=-0.9147
-   KANTOR_LONG=100.4583
+   KANTOR_LAT=-0.9134875
+   KANTOR_LONG=100.4603281
    KANTOR_RADIUS_METER=100
    KANTOR_BATAS_AKURASI_METER=50
+   KANTOR_TITIK_LAIN="Parkiran DTI|-0.9136875|100.4605156|100;Perpustakaan Unand|-0.9133625|100.4604219|100"
+   PRESENSI_LOKASI_TAMBAHAN=
    PRESENSI_HARI_KERJA=1,2,3,4,5
    PRESENSI_JAM_MULAI=06:00
    PRESENSI_JAM_SELESAI=18:00
    DINAS_LUAR_BATAS_AKURASI_METER=200
    ```
-   Nilai radius, akurasi, hari kerja, dan jam presensi masih **menunggu konfirmasi DTI**. Untuk mencoba di luar jam/hari kerja, ubah `PRESENSI_HARI_KERJA=1,2,3,4,5,6,7` dan `PRESENSI_JAM_SELESAI=23:59`. Saat uji coba di luar kantor, ganti `KANTOR_LAT`/`KANTOR_LONG` dengan koordinat lokasi Anda sendiri (bisa dilihat di Google Maps), lalu jalankan `php artisan config:clear`. Untuk mencoba **lapor dinas luar**, lokasi harus di luar radius kantor: kerjakan tahap 1 dengan koordinat asli dulu, lalu ganti `KANTOR_LAT`/`KANTOR_LONG` ke lokasi Anda untuk tahap 2 (atau gunakan sensor lokasi di DevTools Chrome).
+   Area kantor DTI terdiri dari 3 titik (gedung DTI bergabung dengan perpustakaan), masing-masing radius 100 m: **Gedung DTI** (Plus Code `3FP6+J44`, titik utama), **Parkiran DTI** (`3FP6+G6C`), dan **Perpustakaan Unand** (`3FP6+M53`). Titik lama `-0.9147, 100.4583` meleset ± 265 m dan sudah diganti. Nilai radius, akurasi, hari kerja, dan jam presensi masih **menunggu konfirmasi DTI**. Untuk presensi dari lokasi lain tanpa mengganti titik kantor (mis. lokasi uji coba), isi `PRESENSI_LOKASI_TAMBAHAN="Nama|lat|long|radius"` (pisahkan beberapa lokasi dengan `;`, radius opsional). Koordinat pribadi cukup di `.env` laptop sendiri, jangan di `.env.example`. Untuk mencoba di luar jam/hari kerja, ubah `PRESENSI_HARI_KERJA=1,2,3,4,5,6,7` dan `PRESENSI_JAM_SELESAI=23:59`. Saat uji coba di luar kantor, ganti `KANTOR_LAT`/`KANTOR_LONG` dengan koordinat lokasi Anda sendiri (bisa dilihat di Google Maps), lalu jalankan `php artisan config:clear`. Untuk mencoba **lapor dinas luar**, lokasi harus di luar radius kantor: kerjakan tahap 1 dengan koordinat asli dulu, lalu ganti `KANTOR_LAT`/`KANTOR_LONG` ke lokasi Anda untuk tahap 2 (atau gunakan sensor lokasi di DevTools Chrome).
 2. Isi ulang data contoh: `php artisan migrate:fresh --seed`
 3. Jalankan `php artisan serve`, buka **`http://127.0.0.1:8000`** (bukan `http://magang-dti.test`, lihat catatan di bawah).
 4. Akun (password `password`):

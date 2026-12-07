@@ -42,7 +42,7 @@
                 <textarea name="keterangan" rows="2" placeholder="Contoh: instalasi selesai, kembali ke kantor pukul 14.00.">{{ old('keterangan') }}</textarea>
             </label>
             <p class="redup">Tekan tombol di bawah <b>setelah Anda berada di kantor DTI</b>. Lokasi Anda akan diperiksa
-                (radius {{ config('presensi.kantor.radius_meter') }} m dari kantor).</p>
+                (radius {{ config('presensi.kantor.radius_meter') }} m dari kantor atau lokasi presensi lain yang ditetapkan).</p>
             <div class="aksi">
                 <a href="{{ route('peserta.kehadiran.index') }}">Batal</a>
                 <button class="btn">Ajukan Presensi Susulan</button>
