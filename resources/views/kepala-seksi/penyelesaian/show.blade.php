@@ -35,7 +35,7 @@
             <p><span class="redup">Seksi / Mentor</span><br><b>{{ $peserta->seksi?->nama_seksi ?? '-' }}</b> · {{ $peserta->mentor?->pengguna?->nama_lengkap ?? 'Mentor belum ditetapkan' }}</p>
             <p><span class="redup">Tanggal mulai magang</span><br><b>{{ $peserta->tanggal_mulai?->format('d/m/Y') ?? '-' }}</b></p>
             <p><span class="redup">Tanggal selesai magang</span><br><b>{{ $peserta->tanggal_selesai?->format('d/m/Y') ?? '-' }}</b></p>
-            <p><span class="redup">Status magang</span><br><span class="status {{ $peserta->status_magang === 'Selesai' ? 'status-sukses' : 'status-info' }}">{{ $peserta->status_magang }}</span></p>
+            <p><span class="redup">Status magang</span><br><span class="status {{ $peserta->kelasStatusTampilan() }}">{{ $peserta->statusBerdasarkanTanggal() }}</span></p>
         </div>
     </div>
 </div>

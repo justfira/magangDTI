@@ -68,8 +68,9 @@
         @foreach ($teks as $label => $nilai)
             @php
                 $kelasStatus = match (true) {
-                    in_array($nilai, ['Aktif', 'Sudah', 'Selesai']) => 'status-sukses',
-                    in_array($nilai, ['Belum', 'Menunggu']) => 'status-peringatan',
+                    in_array($nilai, ['Aktif', 'Sudah', 'Selesai', 'Sedang Berlangsung']) => 'status-sukses',
+                    in_array($nilai, ['Belum', 'Menunggu', 'Belum Mulai', 'Belum Dimulai']) => 'status-peringatan',
+                    $nilai === 'Dihentikan' => 'status-gagal',
                     default => 'status-netral',
                 };
             @endphp

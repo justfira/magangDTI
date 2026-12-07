@@ -42,6 +42,10 @@
                     <dt>Kode</dt><dd class="inst-mono">{{ $pengajuan->kode_pengajuan }}</dd>
                     <dt>Nomor surat</dt><dd>{{ $pengajuan->nomor_surat }} · {{ $pengajuan->tanggal_surat?->translatedFormat('d F Y') }}</dd>
                     <dt>Narahubung</dt><dd>{{ $kontak['nama'] ?: '—' }}</dd>
+                    <dt>Email narahubung</dt><dd>{{ $kontak['email'] ?: '-' }}</dd>
+                    @if ($kontak['telepon'])
+                        <dt>No. HP/WA</dt><dd>{{ $kontak['telepon'] }}</dd>
+                    @endif
                     <dt>Diajukan</dt><dd>{{ $pengajuan->tanggal_pengajuan?->translatedFormat('d F Y, H:i') }}</dd>
                 </dl>
             </header>

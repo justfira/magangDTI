@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +20,7 @@ class PesertaMagang extends Model
 
     const UPDATED_AT = null;
     public const STATUS = ['Belum Mulai', 'Aktif', 'Selesai', 'Dihentikan'];
+    public const ZONA_WAKTU = 'Asia/Jakarta';
 
     protected $fillable = [
         'id_keputusan',
@@ -110,5 +113,67 @@ class PesertaMagang extends Model
     public function dibimbingOleh(?Pegawai $pegawai): bool
     {
         return $pegawai !== null && $this->id_mentor === $pegawai->id_pegawai;
+    }
+
+    /**
+     * Tentukan status tampilan magang secara otomatis berdasarkan tanggal mulai & selesai
+     * menggunakan zona waktu Indonesia (WIB / Asia/Jakarta).
+     *
+     * - Dihentikan tetap "Dihentikan"
+     * - Selesai (final) tetap "Selesai"
+     * - Sebelum tanggal_mulai -> "Belum Dimulai"
+     * - Dari tanggal_mulai sampai tanggal_selesai -> "Sedang Berlangsung"
+     * - Setelah tanggal_selesai -> "Selesai"
+     */
+    public function statusBerdasarkanTanggal(?CarbonInterface $referensi = null): string
+    {
+        if ($this->status_magang === 'Dihentikan') {
+            return 'Dihentikan';
+        }
+
+        if ($this->status_magang === 'Selesai') {
+            return 'Selesai';
+        }
+
+        $hariIni = ($referensi
+            ? Carbon::instance($referensi)->timezone(self::ZONA_WAKTU)
+            : Carbon::today(self::ZONA_WAKTU))->startOfDay();
+
+        $mulai = $this->tanggal_mulai
+            ? Carbon::parse($this->tanggal_mulai->toDateString(), self::ZONA_WAKTU)->startOfDay()
+            : null;
+        $selesai = $this->tanggal_selesai
+            ? Carbon::parse($this->tanggal_selesai->toDateString(), self::ZONA_WAKTU)->startOfDay()
+            : null;
+
+        if ($mulai !== null && $hariIni->lt($mulai)) {
+            return 'Belum Dimulai';
+        }
+
+        if ($selesai !== null && $hariIni->gt($selesai)) {
+            return 'Selesai';
+        }
+
+        if ($mulai !== null && $selesai !== null && $hariIni->gte($mulai) && $hariIni->lte($selesai)) {
+            return 'Sedang Berlangsung';
+        }
+
+        return match ($this->status_magang) {
+            'Belum Mulai' => 'Belum Dimulai',
+            'Aktif'       => 'Sedang Berlangsung',
+            default       => (string) $this->status_magang,
+        };
+    }
+
+    /** Kelas badge CSS yang sesuai dengan status tampilan berbasis tanggal. */
+    public function kelasStatusTampilan(?CarbonInterface $referensi = null): string
+    {
+        return match ($this->statusBerdasarkanTanggal($referensi)) {
+            'Sedang Berlangsung' => 'status-sukses',
+            'Belum Dimulai'      => 'status-peringatan',
+            'Selesai'            => 'status-info',
+            'Dihentikan'         => 'status-gagal',
+            default              => 'status-netral',
+        };
     }
 }

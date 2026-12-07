@@ -133,13 +133,8 @@
 
                     $modalId = 'modal-aktivasi-' . $k->id_keputusan;
 
-                    $kelasStatus = match ($pm?->status_magang) {
-                        'Belum Mulai' => 'status-netral',
-                        'Aktif'       => 'status-sukses',
-                        'Selesai'     => 'status-sukses',
-                        'Dihentikan'  => 'status-gagal',
-                        default       => 'status-netral',
-                    };
+                    $statusTampil = $pm?->statusBerdasarkanTanggal();
+                    $kelasStatus  = $pm?->kelasStatusTampilan() ?? 'status-netral';
                 @endphp
 
                 {{-- ── Baris utama ── --}}
@@ -199,7 +194,7 @@
                         {{-- Status Magang --}}
                         <td>
                             <span class="status {{ $kelasStatus }}">
-                                {{ $pm?->status_magang ?? '—' }}
+                                {{ $statusTampil ?? '—' }}
                             </span>
                         </td>
 
