@@ -23,6 +23,8 @@ class ProgramMagang extends Model
         'nama_program',
         'tanggal_buka',
         'tanggal_tutup',
+        'tanggal_mulai_magang',
+        'tanggal_selesai_magang',
         'informasi',
         'persyaratan',
         'status_publikasi',
@@ -32,7 +34,9 @@ class ProgramMagang extends Model
     {
         return [
             'tanggal_buka' => 'date',
-            'tanggal_tutup' => 'date'
+            'tanggal_tutup' => 'date',
+            'tanggal_mulai_magang' => 'date',
+            'tanggal_selesai_magang' => 'date',
         ];
     }
 

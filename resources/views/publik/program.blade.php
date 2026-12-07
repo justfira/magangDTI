@@ -105,6 +105,9 @@
                         </div>
                         <h3>{{ $p->nama_program }}</h3>
                         <p class="publik-kartu-waktu"><x-ikon nama="kalender" /><span><b>Pendaftaran:</b> {{ $p->tanggal_buka->translatedFormat('d M Y') }} – {{ $p->tanggal_tutup->translatedFormat('d M Y') }}</span></p>
+                        @if ($p->tanggal_mulai_magang && $p->tanggal_selesai_magang)
+                            <p class="publik-kartu-waktu"><x-ikon nama="koper" /><span><b>Pelaksanaan magang:</b> {{ $p->tanggal_mulai_magang->translatedFormat('d M Y') }} – {{ $p->tanggal_selesai_magang->translatedFormat('d M Y') }}</span></p>
+                        @endif
                         @if ($p->informasi)<p class="publik-kartu-info">{{ $p->informasi }}</p>@endif
                         <details class="publik-syarat">
                             <summary>Lihat persyaratan</summary>

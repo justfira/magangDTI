@@ -52,6 +52,11 @@
                     <input type="text" value="Sedang Dibuka" disabled>
                 </label>
             </div>
+            @if ($program->tanggal_mulai_magang && $program->tanggal_selesai_magang)
+                <label>Periode magang
+                    <input type="text" value="{{ $program->tanggal_mulai_magang->translatedFormat('d M Y') }} s.d. {{ $program->tanggal_selesai_magang->translatedFormat('d M Y') }}" disabled>
+                </label>
+            @endif
             @if ($program->informasi)
                 <label>Deskripsi program
                     <textarea rows="2" disabled>{{ $program->informasi }}</textarea>

@@ -1016,3 +1016,6 @@ body.guest-masuk .footer { padding-block: 12px; }
   .login-form form { margin-top: 16px; }
   .login-kaki { margin-top: 16px; padding-top: 14px; }
 }
+
+/* Judul kecil pengelompok isian dalam satu bagian form (mis. Periode pendaftaran / Periode magang) */
+.label-kelompok { margin: 6px 0 -4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--peru, var(--redup)); }
