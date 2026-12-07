@@ -134,7 +134,7 @@
                         <span class="tanggal">{{ $p->tanggal_selesai?->format('d/m/Y') ?? '-' }}</span>
                     </td>
                     <td>
-                        <span class="status {{ match ($p->status_magang) { 'Aktif' => 'status-info', 'Selesai' => 'status-sukses', 'Dihentikan' => 'status-gagal', default => 'status-netral' } }}">{{ $p->status_magang }}</span>
+                        <span class="status {{ $p->kelasStatusTampilan() }}">{{ $p->statusBerdasarkanTanggal() }}</span>
                     </td>
                     <td>
                         @php

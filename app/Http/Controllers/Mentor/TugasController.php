@@ -273,17 +273,24 @@ class TugasController extends Controller
 
         abort_unless($tugas->status === 'Selesai', 403, 'Hanya tugas yang sudah selesai yang dapat dinilai.');
 
+        if ($request->filled('nilai')) {
+            $request->merge([
+                'nilai' => str_replace(',', '.', (string) $request->input('nilai')),
+            ]);
+        }
+
         $request->validate([
-            'nilai' => 'required|integer|min:0|max:100',
+            'nilai' => 'required|numeric|min:0|max:100',
             'catatan_nilai' => 'nullable|string|max:500',
         ], [
             'nilai.required' => 'Nilai akhir tugas wajib diisi.',
+            'nilai.numeric'  => 'Nilai harus berupa angka (boleh desimal).',
             'nilai.min'      => 'Nilai minimal 0.',
             'nilai.max'      => 'Nilai maksimal 100.',
         ]);
 
         $tugas->update([
-            'nilai' => $request->nilai,
+            'nilai' => round((float) $request->nilai, 2),
             'catatan_nilai' => $request->catatan_nilai,
         ]);
 

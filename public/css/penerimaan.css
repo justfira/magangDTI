@@ -5,14 +5,20 @@
    ========================================================================== */
 
 /* ---------- Tata letak daftar + panel kanan (mockup A3: Rekomendasi & Persetujuan) ---------- */
-.pn-dua { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+.pn-dua { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
 .pn-dua > * { min-width: 0; }
 .pn-dua > .kartu { margin-bottom: 0; }
+.pn-dua .kartu-tabel th,
+.pn-dua .kartu-tabel td { padding: 11px 12px; }
+.pn-dua .kartu-tabel th:first-child,
+.pn-dua .kartu-tabel td:first-child { padding-left: 18px; }
+.pn-dua .kartu-tabel th:last-child,
+.pn-dua .kartu-tabel td:last-child { padding-right: 18px; }
 .pn-dua--rinci { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); }
 .pn-kolom { display: grid; gap: 18px; min-width: 0; }
 .pn-kolom > .kartu { margin-bottom: 0; }
 .pn-lengket { position: sticky; top: 84px; }
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .pn-dua, .pn-dua--rinci { grid-template-columns: 1fr; }
   .pn-lengket { position: static; }
 }

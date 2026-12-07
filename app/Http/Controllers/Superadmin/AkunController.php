@@ -207,7 +207,8 @@ class AkunController extends Controller
 
         $keputusan = KeputusanPenerimaan::with([
                 'calon:id_calon,id_pengajuan,nama_lengkap,email,nomor_induk_pendidikan,institusi_asal,jurusan_prodi',
-                'calon.pengajuan:id_pengajuan,kode_pengajuan,jalur,nama_institusi,diajukan_oleh,waktu_pemeriksaan',
+                'calon.pengajuan:id_pengajuan,id_program,kode_pengajuan,jalur,nama_institusi,diajukan_oleh,waktu_pemeriksaan',
+                'calon.pengajuan.program:id_program,nama_program,tanggal_mulai_magang,tanggal_selesai_magang',
                 'calon.pengajuan.diajukanOleh:id_pengguna,nama_lengkap,email',
                 'pesertaMagang:id_peserta_magang,id_keputusan,id_pengguna,tanggal_mulai,tanggal_selesai,status_magang,created_at',
                 'pesertaMagang.pengguna:id_pengguna,nama_lengkap,email,status_akun',

@@ -17,7 +17,7 @@
     <div class="kartu">
         <div class="kartu-kepala">
             <h2>Magang {{ $peserta->seksi?->nama_seksi ? 'di '.$peserta->seksi->nama_seksi : '' }}</h2>
-            <span class="status {{ $peserta->status_magang === 'Selesai' ? 'status-sukses' : 'status-info' }}">{{ $peserta->status_magang }}</span>
+            <span class="status {{ $peserta->kelasStatusTampilan() }}">{{ $peserta->statusBerdasarkanTanggal() }}</span>
         </div>
         <p class="redup">Periode: {{ $peserta->tanggal_mulai?->format('d/m/Y') ?? '-' }} – {{ $peserta->tanggal_selesai?->format('d/m/Y') ?? '-' }}</p>
 

@@ -7,9 +7,14 @@
     <dt>Kode</dt><dd>{{ $pengajuan->kode_pengajuan }}</dd>
     <dt>Jalur</dt><dd>{{ \App\Services\AlurPenerimaanService::labelJalur($pengajuan->jalur) }}</dd>
     @if ($pengajuan->jalur === 'INSTITUSI')
+        @php $kontakInstitusi = app(\App\Services\PermohonanInstitusiService::class)->pecahKontak($pengajuan->kontak_institusi); @endphp
         <dt>Institusi</dt><dd>{{ $pengajuan->nama_institusi }}</dd>
         <dt>Nomor surat</dt><dd>{{ $pengajuan->nomor_surat }} · {{ $pengajuan->tanggal_surat?->translatedFormat('d M Y') }}</dd>
-        <dt>Kontak</dt><dd>{{ $pengajuan->kontak_institusi ?: '—' }}</dd>
+        <dt>Narahubung</dt><dd>{{ $kontakInstitusi['nama'] ?: ($pengajuan->kontak_institusi ?: '-') }}</dd>
+        <dt>Email narahubung</dt><dd>{{ $kontakInstitusi['email'] ?: '-' }}</dd>
+        @if ($kontakInstitusi['telepon'])
+            <dt>No. HP/WA</dt><dd>{{ $kontakInstitusi['telepon'] }}</dd>
+        @endif
         @isset($calon)
             <dt>Nama calon</dt><dd>{{ $c->nama_lengkap }}</dd>
             <dt>NIM/NIS</dt><dd>{{ $c->nomor_induk_pendidikan ?? '—' }}</dd>

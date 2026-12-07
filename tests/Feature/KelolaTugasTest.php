@@ -407,7 +407,7 @@ class KelolaTugasTest extends TestCase
         // 1. Halaman edit dapat diakses mentor
         $responseEdit = $this->actingAs($this->mentorUser)->get(route('mentor.tugas.edit', $tugas));
         $responseEdit->assertOk()
-            ->assertSee('Ubah Tugas &amp; Tahapan Progres', false)
+            ->assertSee('Ubah Tugas dan Tahapan Progres')
             ->assertSee('Tugas Lama');
 
         // 2. Mentor memperbarui judul, tenggat waktu, dan menambah tahapan progres menjadi 2
@@ -505,9 +505,9 @@ class KelolaTugasTest extends TestCase
         $this->assertEquals(95, $tugas->nilai);
         $this->assertEquals('Hasil pekerjaan sangat baik dan rapi.', $tugas->catatan_nilai);
 
-        // Koreksi nilai (Ubah Nilai)
+        // Koreksi nilai (Ubah Nilai) termasuk nilai desimal (koma)
         $responseKoreksi = $this->actingAs($this->mentorUser)->post(route('mentor.tugas.nilai', $tugas), [
-            'nilai'         => 98,
+            'nilai'         => '92,5',
             'catatan_nilai' => 'Revisi nilai setelah evaluasi tambahan: sangat memuaskan.',
         ]);
 
@@ -515,7 +515,7 @@ class KelolaTugasTest extends TestCase
             ->assertSessionHas('sukses', 'Penilaian tugas berhasil disimpan.');
 
         $tugas->refresh();
-        $this->assertEquals(98, $tugas->nilai);
+        $this->assertEquals(92.5, $tugas->nilai);
         $this->assertEquals('Revisi nilai setelah evaluasi tambahan: sangat memuaskan.', $tugas->catatan_nilai);
     }
 

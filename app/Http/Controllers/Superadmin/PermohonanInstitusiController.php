@@ -109,8 +109,9 @@ class PermohonanInstitusiController extends Controller
     {
         abort_unless($pengajuan->jalur === 'INSTITUSI', 404);
         $pengajuan->load(['calonPeserta', 'dokumenPengajuan', 'dicatatOleh.pengguna', 'pemeriksa.pengguna']);
+        $kontak = $this->layanan->pecahKontak($pengajuan->kontak_institusi);
 
-        return view('superadmin.permohonan.show', compact('pengajuan'));
+        return view('superadmin.permohonan.show', compact('pengajuan', 'kontak'));
     }
 
     /** Buka scan surat pengajuan (berkas disimpan di disk privat, hanya Superadmin yang bisa membuka). */

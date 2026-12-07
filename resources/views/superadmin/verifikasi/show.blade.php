@@ -67,8 +67,15 @@
                 <p class="redup kecil" style="margin-top:0">Buka setiap berkas, lalu tandai <b>Sesuai</b> atau <b>Tidak Sesuai</b>. Berkas Tidak Sesuai wajib diberi catatan.</p>
                 <ul class="pn-dok">
                     @foreach ($checklist as $baris)
-                        @php $d = $baris['dokumen']; $id = $d?->id_dokumen; $lama = $id ? old("dokumen.$id.hasil", $d->hasil_pemeriksaan) : null; @endphp
-                        <li class="pn-dok-baris">
+                        @php
+                            $d = $baris['dokumen'];
+                            $id = $d?->id_dokumen;
+                            $lama = $id ? old("dokumen.$id.hasil", $d->hasil_pemeriksaan) : null;
+                            $belumDiperiksa = $d && ! in_array($lama, ['Sesuai', 'Tidak Sesuai'], true);
+                        @endphp
+                        <li class="pn-dok-baris {{ $belumDiperiksa ? 'belum-diperiksa' : '' }}"
+                            @if ($d) data-dok-id="{{ $id }}" @endif
+                            style="{{ $belumDiperiksa ? 'border: 1.5px solid #dc2626; background: rgba(239, 68, 68, 0.05); border-radius: 10px; padding: 12px;' : '' }}">
                             <div class="pn-dok-atas">
                                 <span class="pn-dok-ikon {{ $d ? '' : 'kosong' }}">{{ $d ? strtoupper(pathinfo($d->nama_berkas, PATHINFO_EXTENSION) ?: 'DOK') : '—' }}</span>
                                 <div class="pn-dok-nama">
@@ -76,6 +83,7 @@
                                     <small>{{ $d ? $d->nama_berkas.($ukuran($d->ukuran_bytes) ? ' · '.$ukuran($d->ukuran_bytes) : '') : 'Belum diunggah oleh pendaftar' }}</small>
                                 </div>
                                 @if ($d)
+                                    <span class="status status-gagal badge-belum-periksa" style="{{ $belumDiperiksa ? '' : 'display: none;' }}">Belum diperiksa</span>
                                     <a class="btn btn-garis btn-kecil" href="{{ route('pengajuan.dokumen', $d) }}" target="_blank" rel="noopener"><x-ikon nama="mata" /> Lihat</a>
                                     @if ($d->path_berkas)
                                         <a class="btn btn-garis btn-kecil" href="{{ route('superadmin.verifikasi.dokumen', [$pengajuan, $d]) }}" download title="Unduh dokumen">Unduh</a>
@@ -86,8 +94,8 @@
                             </div>
                             @if ($d)
                                 <div class="pn-dok-hasil">
-                                    <label><input type="radio" form="form-periksa" name="dokumen[{{ $id }}][hasil]" value="Sesuai" @checked($lama === 'Sesuai')> Sesuai</label>
-                                    <label><input type="radio" form="form-periksa" name="dokumen[{{ $id }}][hasil]" value="Tidak Sesuai" @checked($lama === 'Tidak Sesuai')> Tidak Sesuai</label>
+                                    <label><input type="radio" class="radio-hasil-dok" form="form-periksa" name="dokumen[{{ $id }}][hasil]" value="Sesuai" @checked($lama === 'Sesuai')> Sesuai</label>
+                                    <label><input type="radio" class="radio-hasil-dok" form="form-periksa" name="dokumen[{{ $id }}][hasil]" value="Tidak Sesuai" @checked($lama === 'Tidak Sesuai')> Tidak Sesuai</label>
                                     <input type="text" form="form-periksa" name="dokumen[{{ $id }}][catatan]" maxlength="500"
                                            value="{{ old("dokumen.$id.catatan", $d->catatan_pemeriksaan) }}" placeholder="Catatan dokumen (wajib jika Tidak Sesuai)"
                                            aria-label="Catatan {{ $baris['nama'] }}" @class(['salah' => $errors->has("dokumen.$id.catatan")])>
@@ -126,10 +134,55 @@
                     </label>
                     <p class="petunjuk">{{ $pengajuan->jalur === 'DTI' ? 'Catatan perbaikan akan terlihat oleh pendaftar.' : 'Catatan perbaikan akan terlihat oleh institusi di halaman Cek Status Permohonan (kode + email narahubung).' }}</p>
                     <div class="pn-tombol">
-                        <button class="btn" name="status" value="Lengkap"><x-ikon nama="centang-saja" /> Lengkap</button>
+                        <button class="btn" name="status" value="Lengkap" id="btn-status-lengkap"><x-ikon nama="centang-saja" /> Lengkap</button>
                         <button class="btn btn-garis-merah" name="status" value="Perlu Perbaikan"><x-ikon nama="peringatan" /> Perlu Perbaikan</button>
                     </div>
                 </form>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const btnLengkap = document.getElementById('btn-status-lengkap');
+                    const barisDokumen = document.querySelectorAll('.pn-dok-baris[data-dok-id]');
+
+                    function perbaruiStatusPemeriksaan() {
+                        let semuaDiperiksa = true;
+
+                        barisDokumen.forEach(function (baris) {
+                            const id = baris.getAttribute('data-dok-id');
+                            const terpilih = document.querySelector('input[name="dokumen[' + id + '][hasil]"]:checked');
+                            const badge = baris.querySelector('.badge-belum-periksa');
+
+                            if (!terpilih) {
+                                semuaDiperiksa = false;
+                                baris.style.border = '1.5px solid #dc2626';
+                                baris.style.background = 'rgba(239, 68, 68, 0.05)';
+                                baris.style.borderRadius = '10px';
+                                baris.style.padding = '12px';
+                                if (badge) badge.style.display = 'inline-flex';
+                            } else {
+                                baris.style.border = '';
+                                baris.style.background = '';
+                                baris.style.borderRadius = '';
+                                baris.style.padding = '';
+                                if (badge) badge.style.display = 'none';
+                            }
+                        });
+
+                        if (btnLengkap) {
+                            btnLengkap.disabled = !semuaDiperiksa;
+                            btnLengkap.style.opacity = semuaDiperiksa ? '' : '0.5';
+                            btnLengkap.style.cursor = semuaDiperiksa ? '' : 'not-allowed';
+                            btnLengkap.title = semuaDiperiksa ? '' : 'Pilih Sesuai atau Tidak Sesuai pada seluruh dokumen terlebih dahulu';
+                        }
+                    }
+
+                    document.querySelectorAll('.radio-hasil-dok').forEach(function (radio) {
+                        radio.addEventListener('change', perbaruiStatusPemeriksaan);
+                    });
+
+                    perbaruiStatusPemeriksaan();
+                });
+                </script>
             @else
                 <div class="pn-terkunci">
                     <x-ikon nama="perisai" />

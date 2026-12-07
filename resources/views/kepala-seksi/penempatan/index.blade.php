@@ -5,18 +5,13 @@
 {{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
-        <p class="kicker">UC-07 &mdash; Seksi {{ $seksiKasi?->nama_seksi ?? '—' }}</p>
+        <p class="kicker">Seksi {{ $seksiKasi?->nama_seksi ?? '—' }}</p>
         <h1>
             Penempatan Peserta Magang
             @if ($jumlahMenunggu > 0)
                 <span class="angka-pil" title="{{ $jumlahMenunggu }} peserta menunggu penempatan">{{ $jumlahMenunggu }}</span>
             @endif
         </h1>
-        <p class="sub-judul">
-            Tempatkan peserta magang yang sudah diaktifkan ke
-            <b>{{ $seksiKasi?->nama_seksi ?? 'seksi Anda' }}</b>
-            dan pilih mentor pembimbing dari seksi yang sama.
-        </p>
     </div>
 </div>
 
@@ -110,13 +105,8 @@
                         ? ($pengaj?->nama_institusi ?? $calon?->institusi_asal ?? '—')
                         : ($pengaj?->diajukanOleh?->nama_lengkap ?? '—');
 
-                    $kelasStatus = match ($pm->status_magang) {
-                        'Belum Mulai' => 'status-netral',
-                        'Aktif'       => 'status-sukses',
-                        'Selesai'     => 'status-sukses',
-                        'Dihentikan'  => 'status-gagal',
-                        default       => 'status-netral',
-                    };
+                    $statusTampil = $pm->statusBerdasarkanTanggal();
+                    $kelasStatus  = $pm->kelasStatusTampilan();
                 @endphp
 
                 <tr>
@@ -187,7 +177,7 @@
 
                         {{-- Status --}}
                         <td>
-                            <span class="status {{ $kelasStatus }}">{{ $pm->status_magang }}</span>
+                            <span class="status {{ $kelasStatus }}">{{ $statusTampil }}</span>
                         </td>
 
                     @else

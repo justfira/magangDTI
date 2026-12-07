@@ -16,14 +16,27 @@
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat"><x-ikon nama="koper" /></span> Informasi program</h2>
-            <p>Nama dan periode pendaftaran yang akan dilihat calon peserta.</p>
+            <p>Nama, periode pendaftaran, dan periode pelaksanaan magang yang akan dilihat calon peserta.</p>
         </div>
         <div class="form-bagian-isi">
             <label>Nama program <input name="nama_program" value="{{ old('nama_program', $program->nama_program) }}" maxlength="150" placeholder="mis. Magang Reguler Semester Genap"></label>
+            <p class="label-kelompok">Periode pendaftaran</p>
             <div class="dua-kolom">
-                <label>Tanggal buka <input type="date" name="tanggal_buka" value="{{ old('tanggal_buka', $program->tanggal_buka?->format('Y-m-d')) }}"></label>
-                <label>Tanggal tutup <input type="date" name="tanggal_tutup" value="{{ old('tanggal_tutup', $program->tanggal_tutup?->format('Y-m-d')) }}"></label>
+                <label>Tanggal buka <input type="date" name="tanggal_buka" id="tanggal_buka" value="{{ old('tanggal_buka', $program->tanggal_buka?->format('Y-m-d')) }}"></label>
+                <label>Tanggal tutup <input type="date" name="tanggal_tutup" id="tanggal_tutup" value="{{ old('tanggal_tutup', $program->tanggal_tutup?->format('Y-m-d')) }}"></label>
             </div>
+            <p class="label-kelompok">Periode magang</p>
+            <div class="dua-kolom">
+                <label>Tanggal mulai magang <span class="wajib">*</span>
+                    <input type="date" name="tanggal_mulai_magang" id="tanggal_mulai_magang" value="{{ old('tanggal_mulai_magang', $program->tanggal_mulai_magang?->format('Y-m-d')) }}" @class(['salah' => $errors->has('tanggal_mulai_magang')])>
+                    @error('tanggal_mulai_magang')<span class="pesan-salah">{{ $message }}</span>@enderror
+                </label>
+                <label>Tanggal selesai magang <span class="wajib">*</span>
+                    <input type="date" name="tanggal_selesai_magang" id="tanggal_selesai_magang" value="{{ old('tanggal_selesai_magang', $program->tanggal_selesai_magang?->format('Y-m-d')) }}" @class(['salah' => $errors->has('tanggal_selesai_magang')])>
+                    @error('tanggal_selesai_magang')<span class="pesan-salah">{{ $message }}</span>@enderror
+                </label>
+            </div>
+            <small class="petunjuk" id="info-durasi">Magang dimulai setelah pendaftaran ditutup. Tanggal ini dipakai sebagai isian awal saat mengaktifkan peserta.</small>
             <label>Informasi <textarea name="informasi" rows="3" placeholder="Deskripsi singkat program">{{ old('informasi', $program->informasi) }}</textarea></label>
         </div>
     </div>
@@ -76,4 +89,27 @@
         <button class="btn"><x-ikon nama="centang-saja" /> Simpan</button>
     </div>
 </form>
+
+<script>
+// Batas tanggal mengikuti urutan: buka ≤ tutup ≤ mulai magang < selesai magang; tampilkan lama magang.
+(function () {
+    var buka = document.getElementById('tanggal_buka'), tutup = document.getElementById('tanggal_tutup');
+    var mulai = document.getElementById('tanggal_mulai_magang'), selesai = document.getElementById('tanggal_selesai_magang');
+    var info = document.getElementById('info-durasi'), teksAwal = info.textContent;
+    function atur() {
+        tutup.min = buka.value || '';
+        mulai.min = tutup.value || buka.value || '';
+        selesai.min = mulai.value || mulai.min;
+        if (mulai.value && selesai.value && selesai.value > mulai.value) {
+            var hari = Math.round((new Date(selesai.value) - new Date(mulai.value)) / 86400000) + 1;
+            var bulan = Math.round(hari / 30.4 * 10) / 10;
+            info.textContent = 'Lama magang: ' + hari + ' hari (± ' + String(bulan).replace('.', ',') + ' bulan).';
+        } else {
+            info.textContent = teksAwal;
+        }
+    }
+    [buka, tutup, mulai, selesai].forEach(function (el) { el.addEventListener('change', atur); });
+    atur();
+})();
+</script>
 @endsection

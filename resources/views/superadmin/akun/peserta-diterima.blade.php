@@ -133,13 +133,15 @@
 
                     $modalId = 'modal-aktivasi-' . $k->id_keputusan;
 
-                    $kelasStatus = match ($pm?->status_magang) {
-                        'Belum Mulai' => 'status-netral',
-                        'Aktif'       => 'status-sukses',
-                        'Selesai'     => 'status-sukses',
-                        'Dihentikan'  => 'status-gagal',
-                        default       => 'status-netral',
-                    };
+                    // Isian awal tanggal aktivasi dari periode magang program (jalur DTI), bila belum lewat.
+                    $prog = $p?->program;
+                    $awalMulai = $prog?->tanggal_mulai_magang && ! $prog->tanggal_mulai_magang->isPast()
+                        ? $prog->tanggal_mulai_magang->format('Y-m-d') : null;
+                    $awalSelesai = $awalMulai && $prog?->tanggal_selesai_magang
+                        ? $prog->tanggal_selesai_magang->format('Y-m-d') : null;
+
+                    $statusTampil = $pm?->statusBerdasarkanTanggal();
+                    $kelasStatus  = $pm?->kelasStatusTampilan() ?? 'status-netral';
                 @endphp
 
                 {{-- ── Baris utama ── --}}
@@ -199,7 +201,7 @@
                         {{-- Status Magang --}}
                         <td>
                             <span class="status {{ $kelasStatus }}">
-                                {{ $pm?->status_magang ?? '—' }}
+                                {{ $statusTampil ?? '—' }}
                             </span>
                         </td>
 
@@ -267,7 +269,7 @@
                                         Tanggal Mulai Magang <span style="color:var(--gagal)">*</span>
                                         <input type="date"
                                                name="tanggal_mulai"
-                                               value="{{ old('tanggal_mulai') }}"
+                                               value="{{ old('tanggal_mulai', $awalMulai) }}"
                                                min="{{ date('Y-m-d') }}"
                                                onchange="updateMinSelesai('{{ $modalId }}', this.value)"
                                                required>
@@ -281,7 +283,7 @@
                                         <input type="date"
                                                name="tanggal_selesai"
                                                id="selesai-{{ $modalId }}"
-                                               value="{{ old('tanggal_selesai') }}"
+                                               value="{{ old('tanggal_selesai', $awalSelesai) }}"
                                                min="{{ date('Y-m-d') }}"
                                                required>
                                         @error('tanggal_selesai')
@@ -289,6 +291,9 @@
                                         @enderror
                                     </label>
                                 </div>
+                                @if ($awalMulai)
+                                    <p class="redup" style="margin:8px 20px 0;font-size:12.5px">Tanggal terisi otomatis dari periode magang program <b>{{ $prog->nama_program }}</b>. Ubah bila perlu.</p>
+                                @endif
 
                                 <div class="panel-rek-kaki">
                                     <button type="button"

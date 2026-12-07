@@ -67,7 +67,7 @@ class DashboardController extends Controller
                 if ($peserta) {
                     $judul = 'Dashboard Peserta Magang';
                     $kartu = [
-                        'Status magang' => $peserta->status_magang,
+                        'Status magang' => $peserta->statusBerdasarkanTanggal(),
                         'Tugas belum selesai' => $peserta->tugas()->where('status', '!=', 'Selesai')->count(),
                         'Hadir bulan ini' => $peserta->presensi()->whereYear('tanggal', now()->year)->whereMonth('tanggal', now()->month)->count(),
                         'Presensi hari ini' => $peserta->presensi()->whereDate('tanggal', today())->exists() ? 'Sudah' : 'Belum',

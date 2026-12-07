@@ -50,7 +50,7 @@
         <h1>{{ $salam }}, {{ $namaDepan }}</h1>
         <p>Berikut ringkasan aktivitas dan statistik terbaru Sistem Pengelolaan Magang DTI.</p>
         <div class="sambutan-meta">
-            <span><x-ikon nama="perisai" />{{ auth()->user()->peran->nama_peran }}</span>
+            <span><x-ikon nama="perisai" />{{ auth()->user()->namaPeranTampil() }}</span>
             <span><x-ikon nama="kalender" />{{ now()->translatedFormat('l, d F Y') }}</span>
         </div>
     </div>
@@ -68,8 +68,9 @@
         @foreach ($teks as $label => $nilai)
             @php
                 $kelasStatus = match (true) {
-                    in_array($nilai, ['Aktif', 'Sudah', 'Selesai']) => 'status-sukses',
-                    in_array($nilai, ['Belum', 'Menunggu']) => 'status-peringatan',
+                    in_array($nilai, ['Aktif', 'Sudah', 'Selesai', 'Sedang Berlangsung']) => 'status-sukses',
+                    in_array($nilai, ['Belum', 'Menunggu', 'Belum Mulai', 'Belum Dimulai']) => 'status-peringatan',
+                    $nilai === 'Dihentikan' => 'status-gagal',
                     default => 'status-netral',
                 };
             @endphp

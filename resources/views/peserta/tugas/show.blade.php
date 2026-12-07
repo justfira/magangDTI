@@ -5,7 +5,6 @@
     <div>
         <a class="tautan-kembali" href="{{ route('peserta.tugas.index') }}"><x-ikon nama="kembali" /> Kembali ke daftar tugas</a>
         <h1>{{ $tugas->judul }}</h1>
-        <p class="sub-judul">Instruksi penugasan mentor dan pengiriman progres pekerjaan Anda.</p>
     </div>
 </div>
 
@@ -107,7 +106,7 @@
         <div class="kartu-judul">
             <span class="ikon-bulat olive"><x-ikon nama="jam" /></span>
             <div>
-                <h2>Riwayat Progres & Hasil Pemeriksaan</h2>
+                <h2>Riwayat Progres dan Hasil Pemeriksaan</h2>
                 <p>Perkembangan tahapan yang telah Anda serahkan beserta evaluasi dari mentor.</p>
             </div>
         </div>

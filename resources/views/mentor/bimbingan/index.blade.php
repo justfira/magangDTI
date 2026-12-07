@@ -213,8 +213,8 @@
 
                         {{-- Status --}}
                         <td>
-                            <span class="status {{ $statusMagangKelas[$p->status_magang] ?? 'status-netral' }}">
-                                {{ $p->status_magang }}
+                            <span class="status {{ $p->kelasStatusTampilan() }}">
+                                {{ $p->statusBerdasarkanTanggal() }}
                             </span>
                         </td>
 

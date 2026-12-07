@@ -277,6 +277,16 @@ class VerifikasiPenerimaanTest extends TestCase
         $this->assertSame($this->direktur->pegawai->id_pegawai, $k->id_direktur);
         $this->assertNotNull($k->waktu_keputusan);
         $this->assertSame('Selesai Diputuskan', $p->fresh()->status_pengajuan);
+        $this->assertDatabaseHas('peserta_magang', [
+            'id_keputusan' => $k->id_keputusan,
+            'id_pengguna' => $this->pendaftar->id_pengguna,
+            'status_magang' => 'Belum Mulai',
+        ]);
+        // Program belum mengatur periode magang: pakai hari ini s.d. 3 bulan.
+        $pm = \App\Models\PesertaMagang::where('id_keputusan', $k->id_keputusan)->first();
+        $this->assertSame(today()->toDateString(), $pm->tanggal_mulai->toDateString());
+        $this->assertSame(today()->addMonths(3)->toDateString(), $pm->tanggal_selesai->toDateString());
+        $this->assertSame('Peserta Magang', $this->pendaftar->fresh()->namaPeranTampil());
         $this->assertTrue(Notifikasi::where('id_pengguna', $this->pendaftar->id_pengguna)->where('jenis', 'HASIL_PENERIMAAN')->exists());
 
         $this->actingAs($this->pendaftar)->get('/peserta/pendaftaran')->assertOk()->assertSee('Selamat, Anda diterima!');
@@ -322,5 +332,25 @@ class VerifikasiPenerimaanTest extends TestCase
 
         $this->assertSame('Diajukan', $p->fresh()->status_pengajuan);
         $this->assertSame(0, KeputusanPenerimaan::count());
+    }
+
+    public function test_peserta_dti_diterima_memakai_periode_magang_program(): void
+    {
+        $this->program->update([
+            'tanggal_mulai_magang' => now()->addDays(30)->toDateString(),
+            'tanggal_selesai_magang' => now()->addDays(120)->toDateString(),
+        ]);
+        $p = $this->pengajuanDti('Lengkap');
+        $k = KeputusanPenerimaan::create([
+            'id_calon' => $p->calonPeserta()->first()->id_calon, 'id_kepala_seksi' => $this->kasi->pegawai->id_pegawai,
+            'rekomendasi' => 'Terima', 'waktu_rekomendasi' => now(),
+        ]);
+
+        $this->actingAs($this->direktur)->put(route('direktur.penerimaan.update', $k), ['keputusan' => 'Diterima'])
+            ->assertSessionHas('sukses');
+
+        $pm = \App\Models\PesertaMagang::where('id_keputusan', $k->id_keputusan)->first();
+        $this->assertSame(now()->addDays(30)->toDateString(), $pm->tanggal_mulai->toDateString());
+        $this->assertSame(now()->addDays(120)->toDateString(), $pm->tanggal_selesai->toDateString());
     }
 }

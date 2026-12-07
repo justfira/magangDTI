@@ -36,13 +36,8 @@
             $adaSeksi  = $pm->id_seksi !== null;
             $adaMentor = $pm->id_mentor !== null;
 
-            $kelasStatus = match ($pm->status_magang) {
-                'Belum Mulai' => 'status-netral',
-                'Aktif'       => 'status-sukses',
-                'Selesai'     => 'status-sukses',
-                'Dihentikan'  => 'status-gagal',
-                default       => 'status-netral',
-            };
+            $statusTampil = $pm->statusBerdasarkanTanggal();
+            $kelasStatus  = $pm->kelasStatusTampilan();
         @endphp
 
         <div class="kartu kartu-penempatan" style="margin-bottom: 20px">
@@ -62,7 +57,7 @@
                         @endif
                     </div>
                 </div>
-                <span class="status {{ $kelasStatus }}">{{ $pm->status_magang }}</span>
+                <span class="status {{ $kelasStatus }}">{{ $statusTampil }}</span>
             </div>
 
             <div class="kartu-isi">
@@ -215,8 +210,7 @@
                                 Menunggu Penempatan
                             </div>
                             <div style="font-size:13px;color:var(--redup)">
-                                Kepala Seksi akan menetapkan seksi dan mentor pembimbing Anda.
-                                Pastikan status magang Anda sudah <b>Belum Mulai</b>.
+                                Kepala Seksi akan segera menetapkan seksi dan mentor pembimbing untuk Anda.
                             </div>
                         </div>
                     </div>

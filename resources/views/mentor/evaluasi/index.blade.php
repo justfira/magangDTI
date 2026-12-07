@@ -125,7 +125,7 @@
                         </span>
                         <div class="redup kecil" style="margin-top:4px">{{ $institusi }}</div>
                     </td>
-                    <td><span class="status {{ $statusMagangKelas[$p->status_magang] ?? 'status-netral' }}">{{ $p->status_magang }}</span></td>
+                    <td><span class="status {{ $p->kelasStatusTampilan() }}">{{ $p->statusBerdasarkanTanggal() }}</span></td>
                     <td><span class="angka-pil">{{ $p->tugas_selesai_count }}/{{ $p->tugas_count }} selesai</span></td>
                     <td>
                         @if ($evaluasi)
