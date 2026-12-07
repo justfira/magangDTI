@@ -5,8 +5,8 @@ namespace App\Services;
 /**
  * Validasi lokasi presensi (UC-08, UC-09). Titik, radius, dan batas akurasi kantor DTI
  * diambil dari config/presensi.php (.env), bukan dari tabel.
- * Selain kantor DTI, bisa ditambah lokasi presensi lain lewat PRESENSI_LOKASI_TAMBAHAN
- * (mis. gedung DTI kedua, atau lokasi uji coba di laptop pengembang).
+ * Area kantor DTI bisa terdiri dari beberapa titik (KANTOR_TITIK_LAIN), dan bisa ditambah lokasi lain lewat PRESENSI_LOKASI_TAMBAHAN
+ * (mis. lokasi uji coba di laptop pengembang).
  */
 class GeofenceService
 {
@@ -22,8 +22,8 @@ class GeofenceService
     }
 
     /**
-     * Semua lokasi yang sah untuk presensi: kantor DTI + lokasi tambahan.
-     * Format PRESENSI_LOKASI_TAMBAHAN: "Nama|lat|long|radius;Nama 2|lat|long" (radius opsional, bawaan = radius kantor).
+     * Semua lokasi yang sah untuk presensi: titik utama kantor DTI, titik lain di area kantor (KANTOR_TITIK_LAIN),
+     * dan lokasi tambahan (PRESENSI_LOKASI_TAMBAHAN). Format keduanya: "Nama|lat|long|radius;Nama 2|lat|long" (radius opsional, bawaan = radius kantor).
      *
      * @return list<array{nama: string, latitude: float, longitude: float, radius_meter: float}>
      */
@@ -37,7 +37,8 @@ class GeofenceService
             'radius_meter' => (float) $kantor['radius_meter'],
         ]];
 
-        foreach (explode(';', (string) config('presensi.lokasi_tambahan')) as $baris) {
+        $semuaBaris = explode(';', config('presensi.kantor.titik_lain').';'.config('presensi.lokasi_tambahan'));
+        foreach ($semuaBaris as $baris) {
             $bagian = array_map('trim', explode('|', $baris));
             if (count($bagian) < 3 || ! is_numeric($bagian[1]) || ! is_numeric($bagian[2])) {
                 continue;                                                    // baris kosong / salah tulis diabaikan

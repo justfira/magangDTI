@@ -7,13 +7,16 @@
 return [
     'kantor' => [
         'nama' => env('KANTOR_NAMA', 'Kantor DTI Universitas Andalas'),
-        'latitude' => env('KANTOR_LAT', -0.9147),
-        'longitude' => env('KANTOR_LONG', 100.4583),
+        // titik utama: Gedung DTI Unand (Plus Code 3FP6+J44), Limau Manis
+        'latitude' => env('KANTOR_LAT', -0.9134875),
+        'longitude' => env('KANTOR_LONG', 100.4603281),
         'radius_meter' => env('KANTOR_RADIUS_METER', 100),
         'batas_akurasi_meter' => env('KANTOR_BATAS_AKURASI_METER', 50),
+        // titik lain di area kantor DTI (gedung DTI bergabung dengan perpustakaan), format "Nama|lat|long|radius;..."
+        'titik_lain' => env('KANTOR_TITIK_LAIN', 'Parkiran DTI|-0.9136875|100.4605156|100;Perpustakaan Unand|-0.9133625|100.4604219|100'),
     ],
 
-    // Lokasi presensi tambahan selain kantor DTI, format "Nama|lat|long|radius;Nama 2|lat|long" (radius opsional).
+    // Lokasi presensi tambahan di luar area kantor DTI (mis. lokasi uji coba), format "Nama|lat|long|radius;Nama 2|lat|long" (radius opsional).
     // Kosong = hanya kantor DTI. Isi di .env masing-masing, jangan menaruh koordinat pribadi di repo.
     'lokasi_tambahan' => env('PRESENSI_LOKASI_TAMBAHAN', ''),
 

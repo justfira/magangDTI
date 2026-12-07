@@ -66,7 +66,7 @@ class GeolokasiPresensiTest extends TestCase
 
         config(['presensi.lokasi_tambahan' => 'Lokasi Uji|-0.8715036|100.3699377|100; salah tulis|abc']);
         $this->assertCount(2, app(GeofenceService::class)->lokasiPresensi());              // baris salah tulis diabaikan
-        $this->get('/peserta/presensi')->assertSee('100 m dari Kantor DTI atau 100 m dari Lokasi Uji');
+        $this->get('/peserta/presensi')->assertSee('Kantor DTI (100 m) atau Lokasi Uji (100 m)');
         $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHas('sukses');
         $this->assertSame(1, Presensi::count());
     }
@@ -79,5 +79,18 @@ class GeolokasiPresensiTest extends TestCase
         $this->post('/peserta/pengajuan-kehadiran', ['jenis' => 'DINAS_LUAR', 'alasan' => 'Instalasi jaringan di gedung 2',
             'foto' => \Illuminate\Http\UploadedFile::fake()->image('f.jpg'), 'latitude' => -0.8716, 'longitude' => 100.3700, 'akurasi' => 15])
             ->assertSessionHasErrors(['pengajuan' => 'Anda sedang berada di lokasi presensi (Gedung DTI 2). Lakukan check-in biasa di menu Presensi.']);
+    }
+
+    public function test_titik_lain_area_kantor_dti(): void
+    {
+        // titik bawaan: Gedung DTI (utama), Parkiran DTI, Perpustakaan Unand — masing-masing radius 100 m
+        config(['presensi.kantor' => array_merge(config('presensi.kantor'), ['latitude' => -0.9134875, 'longitude' => 100.4603281,
+            'titik_lain' => 'Parkiran DTI|-0.9136875|100.4605156|100;Perpustakaan Unand|-0.9133625|100.4604219|100'])]);
+        $geofence = app(GeofenceService::class);
+
+        $this->assertSame(['Kantor DTI', 'Parkiran DTI', 'Perpustakaan Unand'], array_column($geofence->lokasiPresensi(), 'nama'));
+        $this->assertTrue($geofence->periksa(-0.9145, 100.4605, 10)['valid']);    // ± 90 m ke selatan parkiran, ± 114 m dari gedung DTI
+        $this->assertFalse($geofence->periksa(-0.9147, 100.4583, 10)['valid']);   // titik lama yang meleset ± 265 m
+        $this->assertSame('Parkiran DTI', $geofence->terdekat(-0.9145, 100.4605)['lokasi']['nama']);
     }
 }
