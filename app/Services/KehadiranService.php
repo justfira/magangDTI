@@ -154,7 +154,7 @@ class KehadiranService
     }
 
     /**
-     * Lokasi saat melapor dinas luar: wajib ada dan cukup akurat, tetapi justru TIDAK boleh di kantor DTI
+     * Lokasi saat melapor dinas luar: wajib ada dan cukup akurat, tetapi justru TIDAK boleh di kantor DTI / lokasi presensi lain
      * (kalau sudah di kantor, peserta cukup check-in biasa). Mengembalikan [lokasi|null, pesan galat|null].
      */
     public function periksaLokasiDinas(array $input): array
@@ -172,13 +172,12 @@ class KehadiranService
         if ((float) $akurasi > (float) config('presensi.dinas_luar.batas_akurasi_meter')) {
             return [null, 'Akurasi lokasi terlalu rendah, coba lagi di area terbuka.'];
         }
-        $kantor = config('presensi.kantor');
-        $jarak = $this->geofence->jarakMeter((float) $lat, (float) $lon, (float) $kantor['latitude'], (float) $kantor['longitude']);
-        if ($jarak <= (float) $kantor['radius_meter']) {
-            return [null, 'Anda sedang berada di kantor DTI. Lakukan check-in biasa di menu Presensi.'];
+        $terdekat = $this->geofence->terdekat((float) $lat, (float) $lon);
+        if ($terdekat['di_dalam']) {
+            return [null, 'Anda sedang berada di lokasi presensi ('.$terdekat['lokasi']['nama'].'). Lakukan check-in biasa di menu Presensi.'];
         }
 
-        return [['latitude' => (float) $lat, 'longitude' => (float) $lon, 'akurasi' => (float) $akurasi, 'jarak' => $jarak], null];
+        return [['latitude' => (float) $lat, 'longitude' => (float) $lon, 'akurasi' => (float) $akurasi, 'jarak' => $terdekat['jarak']], null];
     }
 
     /** Izin yang sudah disetujui mentor pada tanggal tersebut (UC-11: tidak boleh sekaligus hadir). */

@@ -319,25 +319,6 @@
     .kolom-kanan { order: 1; }
 }
 
-/* Alert */
-.alert {
-    padding: 12px 18px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    line-height: 1.6;
-}
-.alert-sukses {
-    background: rgba(22,101,52,.08);
-    border-left: 4px solid var(--utama, #029A4C);
-    color: #14532d;
-}
-.alert-gagal {
-    background: rgba(178,58,58,.08);
-    border-left: 4px solid var(--gagal, #B23A3A);
-    color: #991b1b;
-}
-
 /* Profil ringkas */
 .profil-ringkas {
     display: flex;

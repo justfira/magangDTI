@@ -90,7 +90,7 @@ class DemoSeeder extends Seeder
             'Berkas zip bukti hasil pengerjaan tahapan form tambah & list peserta magang oleh Dimas Pratama.'
         );
 
-        $tugas = $pm->tugas()->firstOrCreate(['judul' => 'Fitur tambah & list data'], [
+        $tugas = $pm->tugas()->firstOrCreate(['judul' => 'Fitur tambah dan list data'], [
             'deskripsi' => 'Buat halaman tambah dan daftar data peserta.',
             'tenggat' => now()->addDays(10)->toDateString(),
             'status' => 'Diserahkan',
@@ -107,7 +107,7 @@ class DemoSeeder extends Seeder
 
         if ($peserta->notifikasi()->doesntExist()) {
             Notifikasi::kirim($peserta->id_pengguna, 'PENEMPATAN', 'Anda ditempatkan di seksi '.$seksi->nama_seksi.' dengan mentor Budi Santoso.', 'peserta_magang', $pm->id_peserta_magang);
-            Notifikasi::kirim($mentor->id_pengguna, 'PROGRES_BARU', 'Dimas Pratama mengirim progres 1 tugas "Fitur tambah & list data".', 'tugas', $tugas->id_tugas);
+            Notifikasi::kirim($mentor->id_pengguna, 'PROGRES_BARU', 'Dimas Pratama mengirim progres 1 tugas "Fitur tambah dan list data".', 'tugas', $tugas->id_tugas);
             Notifikasi::kirim($superadmin->id_pengguna, 'PENGAJUAN_BARU', 'Pengajuan baru DTI-2026-0001 dari Rani Putri.', 'pengajuan', $pengajuanCalon->id_pengajuan);
         }
     }

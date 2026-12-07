@@ -31,7 +31,7 @@
         <nav class="publik-footer-kolom" aria-label="Jelajah halaman">
             <p class="publik-footer-judul">Jelajah</p>
             <a href="#program">Program dibuka</a>
-            <a href="#bidang">Tiga bidang</a>
+            <a href="#bidang">Bidang magang</a>
             <a href="#alur">Alur magang</a>
             <a href="{{ route('publik.permohonan.create') }}">Permohonan institusi</a>
         </nav>
@@ -65,7 +65,6 @@
                     @endauth
                     <a class="publik-tautan-tenang" href="#program">Lihat program yang dibuka ↓</a>
                 </div>
-                <p class="publik-mono-baris">&gt; tiga bidang menanti kontribusimu<span class="publik-kursor" aria-hidden="true"></span></p>
             </div>
             <aside class="publik-panel" aria-label="Ringkasan program">
                 <div class="publik-panel-kepala">
@@ -106,6 +105,9 @@
                         </div>
                         <h3>{{ $p->nama_program }}</h3>
                         <p class="publik-kartu-waktu"><x-ikon nama="kalender" /><span><b>Pendaftaran:</b> {{ $p->tanggal_buka->translatedFormat('d M Y') }} – {{ $p->tanggal_tutup->translatedFormat('d M Y') }}</span></p>
+                        @if ($p->tanggal_mulai_magang && $p->tanggal_selesai_magang)
+                            <p class="publik-kartu-waktu"><x-ikon nama="koper" /><span><b>Pelaksanaan magang:</b> {{ $p->tanggal_mulai_magang->translatedFormat('d M Y') }} – {{ $p->tanggal_selesai_magang->translatedFormat('d M Y') }}</span></p>
+                        @endif
                         @if ($p->informasi)<p class="publik-kartu-info">{{ $p->informasi }}</p>@endif
                         <details class="publik-syarat">
                             <summary>Lihat persyaratan</summary>
@@ -145,7 +147,7 @@
         </div>
     </section>
 
-    {{-- 03 · Tiga bidang --}}
+    {{-- 03 · Bidang magang --}}
     <section class="publik-bagian publik-bagian--gelap" id="bidang">
         <svg class="publik-gelombang" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" fill="none">
             <path d="M0 180 C 240 118, 480 212, 720 160 C 960 108, 1200 192, 1440 128" stroke="var(--kuning)" stroke-opacity=".16" stroke-width="1.5"/>
@@ -153,7 +155,7 @@
         </svg>
         <div class="publik-wadah publik-reveal">
             <p class="publik-label">Bidang magang</p>
-            <h2 class="publik-pernyataan">Tiga bidang, <em class="publik-aksen">satu</em> pengalaman magang.</h2>
+            <h2 class="publik-pernyataan">Programming, Multimedia, dan Jaringan</h2>
 
             <ol class="publik-stasiun">
                 <li>

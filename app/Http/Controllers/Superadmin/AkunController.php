@@ -9,6 +9,7 @@ use App\Models\Pengguna;
 use App\Models\Peran;
 use App\Models\PesertaMagang;
 use App\Models\Seksi;
+use App\Support\AturanKataSandi;
 use App\Support\Notifikasi;
 use App\Support\Peran as KodePeran;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +29,7 @@ use Illuminate\View\View;
  *
  * Hak akses ditentukan oleh PERAN akun (RBAC): Superadmin, Mentor, Kepala Seksi, Direktur, Peserta.
  * Hanya Superadmin yang boleh membuat akun pegawai, mengubah peran (hak akses), dan menonaktifkan akun.
+ * Semua perubahan akun wajib diverifikasi dengan password Superadmin yang sedang login.
  *
  * Status : akun pegawai SELESAI. Aktivasi peserta diterima (pesertaDiterima & aktivasiPeserta) masih kerangka.
  */
@@ -49,22 +51,38 @@ class AkunController extends Controller
             ->orderBy('id_peran')->orderBy('nama_lengkap')
             ->paginate(15)->withQueryString();
 
+        // Ringkasan hak akses: menu yang didapat tiap peran + jumlah akunnya.
+        $daftarPeran = Peran::withCount([
+            'pengguna as jumlah_aktif' => fn ($q) => $q->where('status_akun', 'Aktif'),
+            'pengguna as jumlah_nonaktif' => fn ($q) => $q->where('status_akun', '!=', 'Aktif'),
+        ])->orderBy('id_peran')->get();
+        $menuPeran = $daftarPeran->mapWithKeys(fn (Peran $p) => [
+            $p->kode_peran => collect(config('menu.'.$p->kode_peran, []))->pluck('label')->all(),
+        ]);
+
         return view('superadmin.akun.index', [
             'akun' => $akun,
-            'daftarPeran' => Peran::orderBy('id_peran')->get(),
+            'daftarPeran' => $daftarPeran,
+            'menuPeran' => $menuPeran,
         ]);
     }
 
     /** Form tambah akun pegawai. */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('superadmin.akun.form', $this->dataForm(new Pengguna(['status_akun' => 'Aktif'])));
+        $data = $this->dataForm(new Pengguna(['status_akun' => 'Aktif']));
+        $data['peranAwal'] = in_array($request->query('peran'), KodePeran::PEGAWAI, true) ? $request->query('peran') : null;
+
+        return view('superadmin.akun.form', $data);
     }
 
     /** Validasi, cek email unik, simpan pengguna (password di-hash) + pegawai dalam satu transaksi. */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->aturan($request), $this->pesan());
+        if ($gagal = $this->gagalVerifikasi($request)) {
+            return $gagal;
+        }
 
         $pengguna = DB::transaction(function () use ($data) {
             $pengguna = Pengguna::create([
@@ -100,16 +118,11 @@ class AkunController extends Controller
         $kodeLama = $pengguna->kodePeran();
         $kodeBaru = $data['kode_peran'];
 
-        if ($kodeLama !== $kodeBaru) {
-            if ($pengguna->is(auth()->user())) {
-                return back()->withInput()->withErrors(['kode_peran' => 'Anda tidak dapat mengubah peran akun Anda sendiri.']);
-            }
-            if ($kodeLama === KodePeran::SUPERADMIN && $this->superadminAktifLain($pengguna) === 0) {
-                return back()->withInput()->withErrors(['kode_peran' => 'Peran tidak dapat diubah: ini satu-satunya Superadmin aktif.']);
-            }
-            if ($kodeLama === KodePeran::MENTOR && $pengguna->pegawai?->pesertaBimbingan()->exists()) {
-                return back()->withInput()->withErrors(['kode_peran' => 'Peran tidak dapat diubah: mentor ini masih membimbing peserta. Pindahkan bimbingannya lebih dulu.']);
-            }
+        if ($kodeLama !== $kodeBaru && ($alasan = $this->alasanTolakUbahPeran($pengguna))) {
+            return back()->withInput()->withErrors(['kode_peran' => $alasan]);
+        }
+        if ($gagal = $this->gagalVerifikasi($request)) {
+            return $gagal;
         }
 
         DB::transaction(function () use ($data, $pengguna) {
@@ -133,13 +146,16 @@ class AkunController extends Controller
     }
 
     /** status_akun = Nonaktif. Akun nonaktif tidak bisa login, dan sesi yang sedang berjalan diakhiri (PastikanAkunAktif). */
-    public function nonaktifkan(Pengguna $pengguna): RedirectResponse
+    public function nonaktifkan(Request $request, Pengguna $pengguna): RedirectResponse
     {
         if ($pengguna->is(auth()->user())) {
             return back()->with('gagal', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
         }
         if ($pengguna->punyaPeran(KodePeran::SUPERADMIN) && $pengguna->isAktif() && $this->superadminAktifLain($pengguna) === 0) {
             return back()->with('gagal', 'Tidak dapat menonaktifkan satu-satunya Superadmin aktif.');
+        }
+        if ($gagal = $this->gagalVerifikasi($request)) {
+            return $gagal;
         }
 
         $pengguna->update(['status_akun' => 'Nonaktif']);
@@ -149,28 +165,21 @@ class AkunController extends Controller
     }
 
     /** Aktifkan kembali akun yang dinonaktifkan. */
-    public function aktifkan(Pengguna $pengguna): RedirectResponse
+    public function aktifkan(Request $request, Pengguna $pengguna): RedirectResponse
     {
+        if ($gagal = $this->gagalVerifikasi($request)) {
+            return $gagal;
+        }
         $pengguna->update(['status_akun' => 'Aktif']);
         Log::channel('aktivitas')->info('akun_diaktifkan', ['id_pengguna' => $pengguna->id_pengguna, 'oleh' => auth()->id()]);
 
         return back()->with('sukses', 'Akun berhasil diaktifkan kembali.');
     }
 
-    /** Matriks hak akses: menu/fitur yang didapat tiap peran (hanya baca; peran diubah lewat Ubah Akun). */
-    public function hakAkses(): View
+    /** Halaman Hak Akses sudah digabung ke Manajemen Akun; alamat lama diarahkan ke sana. */
+    public function hakAkses(): RedirectResponse
     {
-        $peran = Peran::withCount([
-            'pengguna as jumlah_aktif' => fn ($q) => $q->where('status_akun', 'Aktif'),
-            'pengguna as jumlah_nonaktif' => fn ($q) => $q->where('status_akun', '!=', 'Aktif'),
-        ])->orderBy('id_peran')->get();
-
-        $menuPeran = [];
-        foreach ($peran as $p) {
-            $menuPeran[$p->kode_peran] = collect(config('menu.'.$p->kode_peran, []))->pluck('label')->all();
-        }
-
-        return view('superadmin.akun.hak-akses', compact('peran', 'menuPeran'));
+        return redirect()->route('superadmin.akun.index');
     }
 
     // =========================================================================
@@ -198,7 +207,8 @@ class AkunController extends Controller
 
         $keputusan = KeputusanPenerimaan::with([
                 'calon:id_calon,id_pengajuan,nama_lengkap,email,nomor_induk_pendidikan,institusi_asal,jurusan_prodi',
-                'calon.pengajuan:id_pengajuan,kode_pengajuan,jalur,nama_institusi,diajukan_oleh,waktu_pemeriksaan',
+                'calon.pengajuan:id_pengajuan,id_program,kode_pengajuan,jalur,nama_institusi,diajukan_oleh,waktu_pemeriksaan',
+                'calon.pengajuan.program:id_program,nama_program,tanggal_mulai_magang,tanggal_selesai_magang',
                 'calon.pengajuan.diajukanOleh:id_pengguna,nama_lengkap,email',
                 'pesertaMagang:id_peserta_magang,id_keputusan,id_pengguna,tanggal_mulai,tanggal_selesai,status_magang,created_at',
                 'pesertaMagang.pengguna:id_pengguna,nama_lengkap,email,status_akun',
@@ -476,23 +486,22 @@ class AkunController extends Controller
         return [
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:191', Rule::unique('pengguna', 'email')->ignore($pengguna?->id_pengguna, 'id_pengguna')],
-            'password' => [$pengguna ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
+            'password' => AturanKataSandi::aturan(wajib: $pengguna === null),
             'kode_peran' => ['required', Rule::in(KodePeran::PEGAWAI)],
             'id_seksi' => [$perluSeksi ? 'required' : 'nullable', 'exists:seksi,id_seksi'],
             'nip' => ['nullable', 'string', 'max:30', Rule::unique('pegawai', 'nip')->ignore($pengguna?->pegawai?->id_pegawai, 'id_pegawai')],
-            'jabatan' => ['nullable', 'string', 'max:60'],
+            'jabatan' => ['required', 'string', 'max:60'],
         ];
     }
 
     private function pesan(): array
     {
-        return [
+        return AturanKataSandi::pesan() + [
             'required' => ':attribute wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
             'nip.unique' => 'NIP sudah terdaftar.',
-            'password.min' => 'Kata sandi minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
+            'jabatan.required' => 'Jabatan wajib diisi.',
             'kode_peran.in' => 'Peran tidak valid.',
             'id_seksi.required' => 'Seksi wajib dipilih untuk Mentor dan Kepala Seksi.',
         ];
@@ -506,6 +515,38 @@ class AkunController extends Controller
             'nip' => $data['nip'] ?? null,
             'jabatan' => $data['jabatan'] ?? null,
         ];
+    }
+
+    /** Alasan peran akun ini tidak boleh diganti (null = boleh). */
+    private function alasanTolakUbahPeran(Pengguna $pengguna): ?string
+    {
+        return match (true) {
+            $pengguna->is(auth()->user()) => 'Anda tidak dapat mengubah peran akun Anda sendiri.',
+            $pengguna->kodePeran() === KodePeran::SUPERADMIN && $this->superadminAktifLain($pengguna) === 0
+                => 'Peran tidak dapat diubah: ini satu-satunya Superadmin aktif.',
+            $pengguna->kodePeran() === KodePeran::MENTOR && (bool) $pengguna->pegawai?->pesertaBimbingan()->exists()
+                => 'Peran tidak dapat diubah: mentor ini masih membimbing peserta. Pindahkan bimbingannya lebih dulu.',
+            default => null,
+        };
+    }
+
+    /**
+     * Verifikasi password Superadmin yang sedang login sebelum menambah, mengubah, menonaktifkan, atau mengaktifkan akun.
+     * Mengembalikan redirect berisi pesan bila gagal, atau null bila lolos.
+     */
+    private function gagalVerifikasi(Request $request): ?RedirectResponse
+    {
+        $sandi = (string) $request->input('verifikasi_password', '');
+        if ($sandi === '' || ! Hash::check($sandi, $request->user()->password_hash)) {
+            Log::channel('aktivitas')->warning('verifikasi_kelola_akun_gagal', ['oleh' => auth()->id(), 'ip' => $request->ip()]);
+
+            return back()->withInput($request->except('password', 'password_confirmation', 'verifikasi_password'))
+                ->withErrors(['verifikasi_password' => $sandi === ''
+                    ? 'Masukkan password Anda untuk memverifikasi perubahan akun.'
+                    : 'Verifikasi gagal: password Anda salah. Perubahan tidak disimpan.']);
+        }
+
+        return null;
     }
 
     private function idPeran(string $kode): int

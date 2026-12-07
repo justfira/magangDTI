@@ -4,8 +4,7 @@
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Kegiatan Magang</p>
-        <h1>Tugas & Proyek Saya</h1>
-        <p class="sub-judul">Daftar penugasan dari mentor pembimbing. Serahkan progres dan periksa hasil evaluasi mentor.</p>
+        <h1>Tugas dan Proyek Saya</h1>
     </div>
 </div>
 
@@ -103,7 +102,7 @@
                     </td>
                     <td class="aksi-tabel">
                         <a class="btn btn-garis btn-kecil" href="{{ route('peserta.tugas.show', $tugas) }}">
-                            <x-ikon nama="mata" /> Detail & Progres
+                            <x-ikon nama="mata" /> Detail dan Progres
                         </a>
                     </td>
                 </tr>

@@ -86,13 +86,15 @@ class ProgramMagangController extends Controller
         return redirect()->route('superadmin.program-magang.index')->with('sukses', self::PESAN_SUKSES);
     }
 
-    /** UC-02 langkah 6 / A1: data wajib & tanggal tutup tidak lebih awal dari tanggal buka. */
+    /** UC-02 langkah 6 / A1: data wajib, periode pendaftaran valid, dan periode magang dimulai setelah pendaftaran ditutup. */
     private function validasi(Request $request): array
     {
         return $request->validate([
             'nama_program' => ['required', 'string', 'max:150'],
             'tanggal_buka' => ['required', 'date'],
             'tanggal_tutup' => ['required', 'date', 'after_or_equal:tanggal_buka'],
+            'tanggal_mulai_magang' => ['required', 'date', 'after_or_equal:tanggal_tutup'],
+            'tanggal_selesai_magang' => ['required', 'date', 'after:tanggal_mulai_magang'],
             'informasi' => ['nullable', 'string'],
             'persyaratan' => ['nullable', 'string'],
             'status_publikasi' => ['required', Rule::in(ProgramMagang::STATUS)],
@@ -102,6 +104,10 @@ class ProgramMagangController extends Controller
             'in' => self::PESAN_TIDAK_VALID,
             'max' => self::PESAN_TIDAK_VALID,
             'tanggal_tutup.after_or_equal' => 'Data belum lengkap atau periode tidak valid: tanggal tutup tidak boleh lebih awal dari tanggal buka.',
+            'tanggal_mulai_magang.required' => 'Tanggal mulai magang wajib diisi.',
+            'tanggal_mulai_magang.after_or_equal' => 'Tanggal mulai magang tidak boleh sebelum pendaftaran ditutup.',
+            'tanggal_selesai_magang.required' => 'Tanggal selesai magang wajib diisi.',
+            'tanggal_selesai_magang.after' => 'Tanggal selesai magang harus setelah tanggal mulai magang.',
         ]);
     }
 

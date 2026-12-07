@@ -43,6 +43,8 @@ class ProgramMagangTest extends TestCase
             'nama_program' => 'Magang DTI Periode 1',
             'tanggal_buka' => now()->subDay()->toDateString(),
             'tanggal_tutup' => now()->addDays(10)->toDateString(),
+            'tanggal_mulai_magang' => now()->addDays(20)->toDateString(),
+            'tanggal_selesai_magang' => now()->addDays(110)->toDateString(),
             'informasi' => 'Program magang DTI.',
             'persyaratan' => 'Mahasiswa aktif semester 5 ke atas.',
             'status_publikasi' => 'Dipublikasikan',
@@ -245,5 +247,25 @@ class ProgramMagangTest extends TestCase
     {
         $this->assertGuest();
         $this->get('/')->assertOk();
+    }
+
+    public function test_periode_magang_wajib_dan_setelah_pendaftaran_ditutup(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->post(route('superadmin.program-magang.store'), $this->data(['tanggal_mulai_magang' => '', 'tanggal_selesai_magang' => '']))
+            ->assertSessionHasErrors(['tanggal_mulai_magang', 'tanggal_selesai_magang']);
+        $this->post(route('superadmin.program-magang.store'), $this->data(['tanggal_mulai_magang' => now()->addDays(5)->toDateString()]))
+            ->assertSessionHasErrors('tanggal_mulai_magang');
+        $this->post(route('superadmin.program-magang.store'), $this->data(['tanggal_selesai_magang' => now()->addDays(20)->toDateString()]))
+            ->assertSessionHasErrors('tanggal_selesai_magang');
+        $this->assertSame(0, ProgramMagang::count());
+
+        $this->post(route('superadmin.program-magang.store'), $this->data())->assertRedirect(route('superadmin.program-magang.index'));
+        $program = ProgramMagang::first();
+        $this->assertSame(now()->addDays(20)->toDateString(), $program->tanggal_mulai_magang->toDateString());
+        $this->assertSame(now()->addDays(110)->toDateString(), $program->tanggal_selesai_magang->toDateString());
+
+        $this->get(route('superadmin.program-magang.index'))->assertSee($program->tanggal_mulai_magang->format('d/m/Y'));
     }
 }

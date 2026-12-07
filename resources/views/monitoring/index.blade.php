@@ -15,6 +15,30 @@
     .isi-kartu { padding: 0 22px; }
     .isi-kartu .form label { max-width: 320px; }
     @media (max-width: 1000px) { .ringkasan-monitoring { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+
+    /* Rekap presensi per peserta: chip H/I/T/A + persentase + bar. */
+    .rekap { display: grid; gap: 8px; min-width: 200px; }
+    .rekap-chip { display: flex; flex-wrap: wrap; gap: 5px; }
+    .rekap-chip span {
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px;
+        font-size: 11.5px; font-weight: 600; border: 1px solid; white-space: nowrap; cursor: help;
+    }
+    .rekap-chip .h { background: #E3F4E9; color: var(--sukses, #037A3B); border-color: rgba(3, 122, 59, .25); }
+    .rekap-chip .i { background: #E4F0EF; color: var(--info, #0E6E63); border-color: rgba(14, 110, 99, .25); }
+    .rekap-chip .t { background: #FBF3CD; color: var(--peringatan); border-color: rgba(205, 175, 20, .45); }
+    .rekap-chip .a { background: #FBEAEA; color: var(--gagal, #B23A3A); border-color: rgba(178, 58, 58, .25); }
+    .rekap-persen { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .rekap-persen b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .rekap-persen b.baik { color: var(--sukses, #037A3B); }
+    .rekap-persen b.cukup { color: var(--peringatan); }
+    .rekap-persen b.kurang { color: var(--gagal, #B23A3A); }
+    .rekap-bar { height: 6px; border-radius: 999px; background: var(--olive-muda); overflow: hidden; }
+    .rekap-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--utama); }
+    .rekap-bar > span.cukup { background: #D9B51F; }
+    .rekap-bar > span.kurang { background: var(--gagal, #B23A3A); }
+    .rekap small { font-size: 12px; color: var(--redup); }
+    .rekap .hari-ini { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--redup); }
+    .legenda-rekap { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 </style>
 @endpush
 @section('konten')
@@ -22,7 +46,7 @@
     <h1>Monitoring Program Magang</h1>
     <p class="sub-judul">
         {{ now()->translatedFormat('l, d F Y') }} ·
-        {{ $cakupanKasi ? 'Seksi '.($daftarSeksi->first()?->nama_seksi ?? '-') : 'Semua seksi' }} · hanya-baca
+        {{ $cakupanKasi ? 'Seksi '.($daftarSeksi->first()?->nama_seksi ?? '-') : 'Semua seksi' }}
     </p>
 </div>
 
@@ -113,17 +137,37 @@
                         <span class="status {{ $p->kelasStatusTampilan() }}">{{ $p->statusBerdasarkanTanggal() }}</span>
                     </td>
                     <td>
-                        <div class="tumpuk">
-                            <span class="tanggal"><span class="redup">Hari hadir</span> {{ $p->hadir_periode_count }} hari</span>
-                            <span class="tanggal"><span class="redup">Hari ini</span>
-                                @if ($p->status_magang !== 'Aktif')
-                                    <span class="redup">-</span>
-                                @elseif ($p->hadir_hari_ini)
-                                    <span class="status status-sukses">Sudah</span>
-                                @else
-                                    <span class="status status-peringatan">Belum</span>
-                                @endif
-                            </span>
+                        @php
+                            $r = $p->rekap_presensi;
+                            $tingkat = $r['persen'] === null ? '' : ($r['persen'] >= 80 ? 'baik' : ($r['persen'] >= 60 ? 'cukup' : 'kurang'));
+                        @endphp
+                        <div class="rekap">
+                            <div class="rekap-chip">
+                                <span class="h" title="Hadir (presensi lengkap atau susulan)">H {{ $r['hadir'] }}</span>
+                                <span class="i" title="Izin disetujui mentor">I {{ $r['izin'] }}</span>
+                                <span class="t" title="Check-in tanpa check-out (belum dikoreksi)">T {{ $r['tanpa_checkout'] }}</span>
+                                <span class="a" title="Alpa: hari kerja tanpa catatan presensi atau izin">A {{ $r['alpa'] }}</span>
+                            </div>
+                            @if ($r['persen'] === null)
+                                <small>Belum ada hari kerja yang berjalan</small>
+                            @else
+                                <div class="rekap-persen">
+                                    <b class="{{ $tingkat }}">{{ number_format($r['persen'], 1, ',', '.') }}%</b>
+                                    <small>Hadir {{ $r['hadir'] }} dari {{ $r['total'] }} hari kerja</small>
+                                </div>
+                                <div class="rekap-bar" role="img" aria-label="Kehadiran {{ $r['persen'] }} persen">
+                                    <span class="{{ $tingkat }}" style="width: {{ $r['persen'] }}%"></span>
+                                </div>
+                            @endif
+                            @if ($p->status_magang === 'Aktif')
+                                <span class="hari-ini">Hari ini
+                                    @if ($p->hadir_hari_ini)
+                                        <span class="status status-sukses">Sudah presensi</span>
+                                    @else
+                                        <span class="status status-peringatan">Belum presensi</span>
+                                    @endif
+                                </span>
+                            @endif
                         </div>
                     </td>
                     <td>@include('kepala-seksi.penyelesaian._status', ['penyelesaian' => $p->penyelesaianMagang->first()])</td>
@@ -135,5 +179,11 @@
         {{ $peserta->links() }}
     @endif
 </div>
-<p class="petunjuk">Hari hadir = jumlah hari dalam periode magang dengan presensi lengkap (check-in dan check-out), susulan, atau koreksi. Presensi hari ini hanya ditampilkan untuk peserta berstatus Aktif.</p>
+<div class="petunjuk legenda-rekap">
+    <span class="rekap-chip"><span class="h">H</span></span> Hadir (lengkap atau susulan)
+    <span class="rekap-chip"><span class="i">I</span></span> Izin disetujui
+    <span class="rekap-chip"><span class="t">T</span></span> Tanpa check-out
+    <span class="rekap-chip"><span class="a">A</span></span> Alpa
+</div>
+<p class="petunjuk">Persentase = hadir ÷ hari kerja sejak tanggal mulai sampai hari ini (atau tanggal selesai). Hari kerja mengikuti pengaturan presensi dan belum memperhitungkan libur nasional; hari ini baru dihitung setelah peserta hadir lengkap atau izin.</p>
 @endsection

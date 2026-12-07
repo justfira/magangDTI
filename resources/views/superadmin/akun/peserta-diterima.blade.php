@@ -133,6 +133,13 @@
 
                     $modalId = 'modal-aktivasi-' . $k->id_keputusan;
 
+                    // Isian awal tanggal aktivasi dari periode magang program (jalur DTI), bila belum lewat.
+                    $prog = $p?->program;
+                    $awalMulai = $prog?->tanggal_mulai_magang && ! $prog->tanggal_mulai_magang->isPast()
+                        ? $prog->tanggal_mulai_magang->format('Y-m-d') : null;
+                    $awalSelesai = $awalMulai && $prog?->tanggal_selesai_magang
+                        ? $prog->tanggal_selesai_magang->format('Y-m-d') : null;
+
                     $statusTampil = $pm?->statusBerdasarkanTanggal();
                     $kelasStatus  = $pm?->kelasStatusTampilan() ?? 'status-netral';
                 @endphp
@@ -262,7 +269,7 @@
                                         Tanggal Mulai Magang <span style="color:var(--gagal)">*</span>
                                         <input type="date"
                                                name="tanggal_mulai"
-                                               value="{{ old('tanggal_mulai') }}"
+                                               value="{{ old('tanggal_mulai', $awalMulai) }}"
                                                min="{{ date('Y-m-d') }}"
                                                onchange="updateMinSelesai('{{ $modalId }}', this.value)"
                                                required>
@@ -276,7 +283,7 @@
                                         <input type="date"
                                                name="tanggal_selesai"
                                                id="selesai-{{ $modalId }}"
-                                               value="{{ old('tanggal_selesai') }}"
+                                               value="{{ old('tanggal_selesai', $awalSelesai) }}"
                                                min="{{ date('Y-m-d') }}"
                                                required>
                                         @error('tanggal_selesai')
@@ -284,6 +291,9 @@
                                         @enderror
                                     </label>
                                 </div>
+                                @if ($awalMulai)
+                                    <p class="redup" style="margin:8px 20px 0;font-size:12.5px">Tanggal terisi otomatis dari periode magang program <b>{{ $prog->nama_program }}</b>. Ubah bila perlu.</p>
+                                @endif
 
                                 <div class="panel-rek-kaki">
                                     <button type="button"
@@ -393,23 +403,6 @@
     background: rgba(220,38,38,.07);
     border-left: 3px solid var(--gagal, #dc2626);
     border-radius: 0 4px 4px 0;
-}
-.alert {
-    padding: 12px 18px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    line-height: 1.6;
-}
-.alert-sukses {
-    background: rgba(22,101,52,.08);
-    border-left: 4px solid var(--utama, #166534);
-    color: #14532d;
-}
-.alert-gagal {
-    background: rgba(220,38,38,.07);
-    border-left: 4px solid var(--gagal, #dc2626);
-    color: #991b1b;
 }
 .status-info { background: rgba(37,99,235,.1); color: #1d4ed8; }
 .badge-tab {

@@ -248,8 +248,11 @@ body.guest .kolom-utama { margin-left: 0; }
 .burger:hover { background: var(--hijau-lembut); }
 .burger .ikon { width: 20px; height: 20px; }
 .breadcrumb { margin: 0; font-size: 13px; color: var(--redup); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
-.breadcrumb b { color: var(--teks); font-weight: 600; font-size: 14.5px; }
-.breadcrumb .pemisah { opacity: .5; display: inline-flex; }
+.breadcrumb b { color: var(--teks); font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; }
+.breadcrumb a.asal { color: inherit; text-decoration: none; flex-shrink: 0; }
+.breadcrumb a.asal:hover { color: var(--teks); text-decoration: underline; }
+/* Dikunci di dalam breadcrumb agar gaya .pemisah milik halaman (garis <hr>) tidak ikut mengubah navbar. */
+.breadcrumb .pemisah { opacity: .5; display: inline-flex; border: 0; margin: 0; padding: 0; background: none; flex-shrink: 0; }
 .breadcrumb .pemisah .ikon { width: 14px; height: 14px; }
 .topbar-kanan { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .topbar-kanan form { margin: 0; }
@@ -323,6 +326,8 @@ body.guest .kolom-utama { margin-left: 0; }
   font: inherit; font-size: 14px; font-weight: 500; color: var(--gagal); cursor: pointer; text-decoration: none;
 }
 .profil-menu .tombol-menu:hover { background: #fbeeee; }
+.profil-menu .tombol-menu-netral { margin-top: 6px; color: var(--teks); }
+.profil-menu .tombol-menu-netral:hover { background: var(--hijau-lembut); }
 @keyframes muncul-turun { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 .konten { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 30px 34px 52px; }
@@ -445,9 +450,9 @@ body.guest .kolom-utama { margin-left: 0; }
   background-size: 34px 34px;
   mask-image: linear-gradient(100deg, transparent 20%, #000 75%);
 }
-.sambutan::after {
+.sambutan::after {            /* watermark logo, utuh di sisi kanan (tidak terpotong) */
   content: ''; position: absolute; z-index: -1;
-  right: 180px; bottom: -70px; width: 220px; height: 220px;
+  right: 320px; top: 50%; width: 150px; height: 150px; transform: translateY(-50%);
   background: url('../images/logo-unand.png') center/contain no-repeat;
   opacity: .09;
 }
@@ -801,11 +806,14 @@ body.guest .topbar { padding-inline: clamp(16px, 4vw, 44px); }
 
 /* Login */
 body.guest-masuk { background: var(--latar); }
-body.guest-masuk .guest-konten { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 66px - 60px); }
+/* Halaman login pas satu layar: topbar + kartu login + footer tanpa perlu digeser. */
+body.guest-masuk .kolom-utama { min-height: 100vh; min-height: 100dvh; }
+body.guest-masuk .guest-konten { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 16px 22px; min-width: 0; }
+body.guest-masuk .footer { padding-block: 12px; }
 .login {
   position: relative;
-  display: grid; grid-template-columns: 1.1fr 1fr;
-  width: 100%; max-width: 1040px; margin: 18px auto;
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  width: 100%; max-width: 1040px; margin: 0 auto;
   background: #fff; border-radius: 28px; overflow: hidden;
   box-shadow: 0 40px 90px -30px rgba(4, 48, 26, .35), 0 0 0 1px rgba(72, 70, 46, .06);
 }
@@ -825,11 +833,12 @@ body.guest-masuk .guest-konten { display: flex; align-items: center; justify-con
   background-size: 20px 20px;
   mask-image: linear-gradient(160deg, #000 10%, transparent 70%);
 }
-.login-hero::after {
+.login-hero::after {          /* watermark logo, utuh di tengah panel */
   content: ''; position: absolute; z-index: -1;
-  right: -70px; bottom: -70px; width: 300px; height: 300px;
+  left: 50%; top: 50%; width: 300px; height: 300px;
+  transform: translate(-50%, -50%);
   background: url('../images/logo-unand.png') center/contain no-repeat;
-  opacity: .1;
+  opacity: .07;
 }
 .login-hero-logo { display: flex; align-items: center; gap: 12px; }
 .login-hero-logo img { width: 52px; height: 52px; padding: 5px; border-radius: 14px; background: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, .25); }
@@ -899,7 +908,7 @@ body.guest-masuk .guest-konten { display: flex; align-items: center; justify-con
 }
 @media (max-width: 900px) {
   .form-bagian { grid-template-columns: 1fr; gap: 16px; }
-  .sambutan::after { right: -40px; }
+  .sambutan::after { display: none; }
 }
 @media (max-width: 800px) {
   .burger { display: inline-flex; }
@@ -927,11 +936,17 @@ body.guest-masuk .guest-konten { display: flex; align-items: center; justify-con
   .form-bagian { padding: 20px 18px; }
   .form-kaki { padding: 14px 18px; }
   .filter-bar { grid-template-columns: 1fr; padding: 16px; }
-  .login { grid-template-columns: 1fr; border-radius: 22px; margin: 6px auto; }
-  .login-hero { padding: 30px 26px; }
-  .login-hero h2 { font-size: 26px; margin-top: 12px; }
+  .login { grid-template-columns: minmax(0, 1fr); border-radius: 22px; margin: 0 auto; }
+  .login-hero { padding: 20px 22px; gap: 10px; }
+  .login-hero h2 { font-size: 22px; margin-top: 4px; }
+  .login-hero p { display: none; }
+  body.guest-masuk .guest-konten { padding: 12px; }
   .login-fitur { display: none; }
-  .login-form { padding: 30px 24px 26px; }
+  .login-form { padding: 24px 22px 20px; }
+  .login-form .salam-ikon { display: none; }
+  .login-form h1 { font-size: 24px; }
+  .login-form form { margin-top: 16px; }
+  .login-kaki { margin-top: 16px; padding-top: 14px; }
   .footer { padding: 14px 16px; }
   .kepala-aksi { width: 100%; }
   .kepala-aksi .btn { flex: 1; }
@@ -943,3 +958,64 @@ body.guest-masuk .guest-konten { display: flex; align-items: center; justify-con
   * { transition: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Daftar syarat password (ganti password, akun pegawai, pendaftaran) */
+.syarat-sandi { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; font-size: 13px; color: var(--redup); }
+.syarat-sandi li { display: flex; align-items: center; gap: 8px; }
+.syarat-sandi li::before { content: ''; width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid currentColor; opacity: .6; }
+.syarat-sandi li.terpenuhi { color: var(--utama-tua); }
+.syarat-sandi li.terpenuhi::before { opacity: 1; border-color: var(--utama); background: var(--utama) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/10px no-repeat; }
+.form .wajib, label .wajib { color: var(--gagal); font-weight: 600; }
+
+/* Dialog konfirmasi aksi (nonaktifkan akun, ubah hak akses, dll.) — partials/dialog-aksi */
+.dialog-aksi {
+  border: 0; padding: 0; border-radius: var(--radius);
+  width: min(480px, calc(100vw - 32px));
+  background: var(--permukaan); color: var(--teks);
+  box-shadow: 0 24px 60px -12px rgba(4, 48, 26, .35);
+}
+.dialog-aksi::backdrop { background: rgba(4, 48, 26, .38); backdrop-filter: blur(3px); }
+.dialog-aksi[open] { animation: dialog-aksi-muncul .18s ease-out; }
+@keyframes dialog-aksi-muncul { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.dialog-aksi form { margin: 0; }
+.dialog-aksi .isi { display: flex; gap: 16px; padding: 24px 24px 18px; }
+.dialog-aksi .dialog-ikon {
+  flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px;
+  display: grid; place-items: center; background: var(--hijau-lembut); color: var(--utama-tua);
+}
+.dialog-aksi.bahaya .dialog-ikon { background: #fbeeee; color: var(--gagal); }
+.dialog-aksi .dialog-ikon .ikon { width: 22px; height: 22px; }
+.dialog-aksi .dialog-badan { min-width: 0; flex: 1; }
+.dialog-aksi h2 { margin: 2px 0 6px; font-size: 17px; }
+.dialog-aksi p { margin: 0; font-size: 14px; color: var(--redup); line-height: 1.55; }
+.dialog-aksi .rincian {
+  margin: 14px 0 0; padding: 12px 14px; border-radius: 12px;
+  background: var(--permukaan-2); border: 1px solid var(--garis); font-size: 13.5px;
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px;
+}
+.dialog-aksi .rincian:empty { display: none; }
+.dialog-aksi .rincian dt { color: var(--redup); }
+.dialog-aksi .rincian dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.dialog-aksi .dialog-sandi { display: block; margin-top: 14px; font-size: 13.5px; font-weight: 600; }
+.dialog-aksi .dialog-sandi[hidden] { display: none; }
+.dialog-aksi .dialog-sandi input { margin-top: 6px; }
+.dialog-aksi .dialog-sandi .pesan-salah { display: block; margin-top: 6px; }
+.dialog-aksi .kaki {
+  display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+  padding: 14px 24px 20px; border-top: 1px solid var(--garis); background: var(--permukaan-2);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+@media (max-width: 480px) { .dialog-aksi .kaki .btn { flex: 1; } .dialog-aksi .isi { flex-direction: column; gap: 12px; } }
+
+/* Layar laptop yang pendek: rapatkan kartu login supaya tetap muat satu layar. */
+@media (min-width: 801px) and (max-height: 760px) {
+  .login-hero { padding: 30px 34px; gap: 12px; }
+  .login-hero h2 { font-size: 28px; }
+  .login-form { padding: 30px 40px; }
+  .login-form .salam-ikon { display: none; }
+  .login-form form { margin-top: 16px; }
+  .login-kaki { margin-top: 16px; padding-top: 14px; }
+}
+
+/* Judul kecil pengelompok isian dalam satu bagian form (mis. Periode pendaftaran / Periode magang) */
+.label-kelompok { margin: 6px 0 -4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--peru, var(--redup)); }

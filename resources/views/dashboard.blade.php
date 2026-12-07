@@ -50,7 +50,7 @@
         <h1>{{ $salam }}, {{ $namaDepan }}</h1>
         <p>Berikut ringkasan aktivitas dan statistik terbaru Sistem Pengelolaan Magang DTI.</p>
         <div class="sambutan-meta">
-            <span><x-ikon nama="perisai" />{{ auth()->user()->peran->nama_peran }}</span>
+            <span><x-ikon nama="perisai" />{{ auth()->user()->namaPeranTampil() }}</span>
             <span><x-ikon nama="kalender" />{{ now()->translatedFormat('l, d F Y') }}</span>
         </div>
     </div>
