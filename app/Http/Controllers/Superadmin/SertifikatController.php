@@ -31,8 +31,8 @@ use Throwable;
  *  - Cadangan: unggah PDF manual (maks. 5 MB) dengan nomor diketik sendiri.
  *  - File disimpan di disk privat 'local' (storage/app/private/sertifikat); file lama dihapus setelah file baru tersimpan.
  *
- * Template PDF saat ini SEMENTARA (dibuat langsung oleh PHP, tanpa pustaka tambahan), menunggu desain resmi DTI.
- * Saat desain final datang, cukup ganti buatPdf(); data yang dicetak disusun di satu tempat: dataSertifikat().
+ * Template PDF dibuat langsung oleh PHP (tanpa pustaka tambahan) dengan logo Unand. Bila desain resmi DTI datang,
+ * cukup ganti buatPdf(); data yang dicetak disusun di satu tempat: dataSertifikat().
  */
 class SertifikatController extends Controller
 {
@@ -108,13 +108,13 @@ class SertifikatController extends Controller
 
         // Error bag per baris agar pesan & isian lama hanya muncul di baris yang dikirim.
         $data = $request->validateWithBag('sertifikat_'.$penyelesaian->id_penyelesaian, [
+            // Boleh dikosongkan: nomor dibuat otomatis (format sama dengan tombol Cetak).
             'nomor_sertifikat' => [
-                'required', 'string', 'max:100',
+                'nullable', 'string', 'max:100',
                 Rule::unique('penyelesaian_magang', 'nomor_sertifikat')->ignore($penyelesaian->id_penyelesaian, 'id_penyelesaian'),
             ],
             'file_sertifikat' => ['required', 'file', 'mimes:pdf', 'max:5120'],
         ], [
-            'nomor_sertifikat.required' => 'Nomor sertifikat wajib diisi.',
             'nomor_sertifikat.max' => 'Nomor sertifikat maksimal 100 karakter.',
             'nomor_sertifikat.unique' => 'Nomor sertifikat sudah dipakai oleh sertifikat lain.',
             'file_sertifikat.required' => 'File sertifikat (PDF) wajib dipilih.',
@@ -138,8 +138,12 @@ class SertifikatController extends Controller
                 $terkunci = PenyelesaianMagang::whereKey($penyelesaian->id_penyelesaian)->lockForUpdate()->firstOrFail();
                 $lama = $terkunci->path_sertifikat;
 
+                // Nomor: yang diketik, atau nomor lama, atau dibuat otomatis bila keduanya kosong.
+                $nomor = trim((string) ($data['nomor_sertifikat'] ?? ''))
+                    ?: ($terkunci->nomor_sertifikat ?: $this->nomorBerikutnya($this->tahunNomor($terkunci)));
+
                 $terkunci->update([
-                    'nomor_sertifikat' => trim($data['nomor_sertifikat']),
+                    'nomor_sertifikat' => $nomor,
                     'path_sertifikat' => $pathBaru,
                     'id_pengunggah' => $pengunggah->id_pegawai,
                     'waktu_unggah' => now(),
@@ -338,56 +342,93 @@ class SertifikatController extends Controller
     }
 
     /**
-     * TEMPLATE SEMENTARA: PDF A4 lanskap dibuat langsung (huruf standar Helvetica, tanpa pustaka tambahan).
-     * Ganti method ini dengan desain resmi DTI (mis. Blade + dompdf) setelah template dikonfirmasi.
+     * Template sertifikat: PDF A4 lanskap dibuat langsung oleh PHP (tanpa pustaka tambahan).
+     * Bingkai hijau-emas, logo Universitas Andalas (kepala + watermark samar), huruf standar Times & Helvetica.
+     * Bila nanti memakai desain resmi DTI (mis. Blade + dompdf), cukup ganti method ini; datanya dari dataSertifikat().
      */
     private function buatPdf(array $d): string
     {
-        $lebar = 842;   // A4 lanskap dalam satuan point
-        $tinggi = 595;
-        $tengah = $lebar / 2;
-        $isi = '';
+        $W = 842;   // A4 lanskap dalam satuan point
+        $H = 595;
+        $cx = $W / 2;
+        $krem = '0.992 0.988 0.965';
+        $hijau = '0.039 0.302 0.157';
+        $emas = '0.725 0.588 0.231';
+        $tinta = '0.13 0.13 0.11';
+        $abu = '0.40 0.40 0.35';
+        $s = '';
 
-        // Bingkai ganda hijau.
-        $isi .= "0.008 0.478 0.231 RG 3 w 20 20 802 555 re S\n";
-        $isi .= "0.8 w 30 30 782 535 re S\n";
-
-        $isi .= $this->teks('F2', 34, 'SERTIFIKAT', $tengah, 478, 'tengah', '0.008 0.478 0.231');
-        $isi .= $this->teks('F1', 13, 'Magang '.$d['instansi'], $tengah, 452, 'tengah');
-        $isi .= $this->teks('F1', 11, 'Nomor: '.$d['nomor'], $tengah, 430, 'tengah', '0.35 0.35 0.3');
-
-        $isi .= $this->teks('F1', 13, 'Diberikan kepada:', $tengah, 392, 'tengah');
-        $isi .= $this->teks('F2', 28, $d['nama'], $tengah, 352, 'tengah', '0.1 0.1 0.08', 700);
-        $isi .= "0.6 0.6 0.55 RG 0.8 w ".($tengah - 220)." 342 m ".($tengah + 220)." 342 l S\n";
-        $isi .= $this->teks('F1', 12, $d['nomor_induk'].'  ·  '.$d['jurusan'].', '.$d['institusi'], $tengah, 320, 'tengah', '0.3 0.3 0.25', 740);
-
-        $kalimat = 'telah menyelesaikan '.($d['program'] ? 'program '.$d['program'] : 'program magang').' di Seksi '.$d['seksi'];
-        $isi .= $this->teks('F1', 13, $kalimat, $tengah, 285, 'tengah', '0.1 0.1 0.08', 740);
-        $isi .= $this->teks('F1', 13, 'pada periode '.$d['periode'].'.', $tengah, 266, 'tengah', '0.1 0.1 0.08', 740);
-
-        // Blok tanda tangan (kanan bawah).
-        $ttd = 640;
-        $isi .= $this->teks('F1', 11, $d['tempat_tanggal'], $ttd, 205, 'tengah');
-        $isi .= $this->teks('F1', 11, $d['jabatan'].',', $ttd, 189, 'tengah');
-        $isi .= $this->teks('F2', 11, $d['penandatangan'], $ttd, 118, 'tengah', '0.1 0.1 0.08', 300);
-        if ($d['nip']) {
-            $isi .= $this->teks('F1', 10, 'NIP. '.$d['nip'], $ttd, 103, 'tengah');
+        // ---- Latar & bingkai: pita hijau, garis emas ganda, ornamen sudut.
+        $s .= "{$krem} rg 0 0 {$W} {$H} re f\n";
+        $s .= "{$hijau} rg 14 14 ".($W - 28).' '.($H - 28)." re f\n";
+        $s .= "{$krem} rg 26 26 ".($W - 52).' '.($H - 52)." re f\n";
+        $s .= "{$emas} RG 1.2 w 34 34 ".($W - 68).' '.($H - 68)." re S\n";
+        $s .= "0.5 w 39 39 ".($W - 78).' '.($H - 78)." re S\n";
+        foreach ([[34, 34], [$W - 34, 34], [34, $H - 34], [$W - 34, $H - 34]] as [$x, $y]) {
+            $s .= "{$emas} rg ".$this->belahKetupat($x, $y, 7)." f\n";
         }
 
-        $isi .= $this->teks('F3', 8, 'Dibuat otomatis oleh Sistem Pengelolaan Magang DTI. Template sementara, menunggu desain resmi DTI.', $tengah, 42, 'tengah', '0.55 0.55 0.5');
+        // ---- Logo: watermark samar di tengah, lalu logo kepala.
+        $logo = $this->logoUnand();
+        if ($logo) {
+            $s .= sprintf("q /GSw gs %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", 300, 300, $cx - 150, 150);
+            $s .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", 66, 66, $cx - 33, 476);
+        }
 
+        // ---- Kepala.
+        $s .= $this->teks('F2', 12.5, 'UNIVERSITAS ANDALAS', $cx, 457, 'tengah', $hijau, null, 2.4);
+        $s .= $this->teks('F1', 9, 'DIREKTORAT TEKNOLOGI INFORMASI', $cx, 443, 'tengah', $abu, null, 1.8);
+        $s .= $this->garisHias($cx, 430, 95, $emas);
+
+        $s .= $this->teks('F4', 42, 'SERTIFIKAT', $cx, 386, 'tengah', $hijau, null, 7);
+        $s .= $this->teks('F2', 10.5, 'PENYELESAIAN MAGANG', $cx, 365, 'tengah', $emas, null, 4);
+        $s .= $this->teks('F1', 10, 'Nomor: '.$d['nomor'], $cx, 346, 'tengah', $abu);
+
+        // ---- Penerima.
+        $s .= $this->teks('F3', 14, 'Diberikan kepada', $cx, 314, 'tengah', $tinta);
+        $s .= $this->teks('F4', 30, $d['nama'], $cx, 276, 'tengah', $hijau, 640);
+        $s .= "{$emas} RG 0.9 w ".($cx - 210).' 264 m '.($cx + 210)." 264 l S\n";
+        $s .= $this->teks('F1', 10.5, $d['nomor_induk'].'  ·  '.$d['jurusan'].'  ·  '.$d['institusi'], $cx, 247, 'tengah', $abu, 620);
+
+        $program = $d['program'] ? 'program '.$d['program'] : 'program magang';
+        $s .= $this->teks('F3', 13.5, 'atas keberhasilannya menyelesaikan '.$program.' di Seksi '.$d['seksi'].',', $cx, 216, 'tengah', $tinta, 680);
+        $s .= $this->teks('F3', 13.5, $d['instansi'].', pada periode '.$d['periode'].'.', $cx, 197, 'tengah', $tinta, 680);
+
+        // ---- Tanda tangan (kanan bawah).
+        $tx = 618;
+        $s .= $this->teks('F3', 12, $d['tempat_tanggal'], $tx, 154, 'tengah', $tinta);
+        $s .= $this->teks('F3', 12, $d['jabatan'].',', $tx, 139, 'tengah', $tinta);
+        $s .= $this->teks('F3', 12, 'Universitas Andalas', $tx, 125, 'tengah', $tinta);
+        $s .= $this->teks('F4', 12.5, $d['penandatangan'], $tx, 76, 'tengah', $tinta, 300);
+        $lebarNama = min(300, $this->lebarTeks('F4', $this->keWinAnsi($d['penandatangan']), 12.5));
+        $s .= "{$tinta} RG 0.6 w ".($tx - $lebarNama / 2).' 72 m '.($tx + $lebarNama / 2)." 72 l S\n";
+        if ($d['nip']) {
+            $s .= $this->teks('F1', 9.5, 'NIP. '.$d['nip'], $tx, 59, 'tengah', $abu);
+        }
+
+        // ---- Susun berkas PDF.
         $font = fn (string $nama) => "<< /Type /Font /Subtype /Type1 /BaseFont /{$nama} /Encoding /WinAnsiEncoding >>";
+        $sumberGambar = $logo ? ' /XObject << /Im1 10 0 R >> /ExtGState << /GSw 12 0 R >>' : '';
         $objek = [
             1 => '<< /Type /Catalog /Pages 2 0 R >>',
             2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            3 => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$lebar} {$tinggi}] /Contents 4 0 R"
-                .' /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>',
-            4 => '<< /Length '.strlen($isi)." >>\nstream\n{$isi}endstream",
+            3 => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$W} {$H}] /Contents 4 0 R"
+                .' /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >>'.$sumberGambar.' >> >>',
+            4 => '<< /Length '.strlen($s)." >>\nstream\n{$s}endstream",
             5 => $font('Helvetica'),
             6 => $font('Helvetica-Bold'),
-            7 => $font('Helvetica-Oblique'),
-            8 => '<< /Title ('.$this->pdfString('Sertifikat Magang '.$d['nomor']).') /Producer (Sistem Pengelolaan Magang DTI) >>',
+            7 => $font('Times-Roman'),
+            8 => $font('Times-Bold'),
+            9 => '<< /Title ('.$this->pdfString('Sertifikat Magang '.$d['nomor']).') /Producer (Sistem Pengelolaan Magang DTI) >>',
         ];
+        if ($logo) {
+            [$rgb, $alfa, $lg, $tg] = $logo;
+            $objek[10] = "<< /Type /XObject /Subtype /Image /Width {$lg} /Height {$tg} /ColorSpace /DeviceRGB /BitsPerComponent 8"
+                .' /Filter /FlateDecode /SMask 11 0 R /Length '.strlen($rgb)." >>\nstream\n{$rgb}\nendstream";
+            $objek[11] = "<< /Type /XObject /Subtype /Image /Width {$lg} /Height {$tg} /ColorSpace /DeviceGray /BitsPerComponent 8"
+                .' /Filter /FlateDecode /Length '.strlen($alfa)." >>\nstream\n{$alfa}\nendstream";
+            $objek[12] = '<< /Type /ExtGState /ca 0.055 /CA 0.055 >>';
+        }
 
         $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
         $posisi = [];
@@ -401,21 +442,81 @@ class SertifikatController extends Controller
             $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
 
-        return $pdf.'trailer'."\n".'<< /Size '.(count($objek) + 1).' /Root 1 0 R /Info 8 0 R >>'."\nstartxref\n{$xref}\n%%EOF\n";
+        return $pdf.'trailer'."\n".'<< /Size '.(count($objek) + 1).' /Root 1 0 R /Info 9 0 R >>'."\nstartxref\n{$xref}\n%%EOF\n";
     }
 
-    /** Satu baris teks; ukuran huruf diperkecil otomatis bila lebih lebar dari $maks point. */
-    private function teks(string $font, float $ukuran, string $teks, float $x, float $y, string $rata = 'kiri', string $warna = '0.15 0.15 0.12', ?float $maks = null): string
+    /**
+     * Logo Unand (public/images/logo-unand.png) diubah menjadi data gambar PDF: [RGB terkompresi, alfa terkompresi, lebar, tinggi].
+     * Hasilnya disimpan sementara di memori proses agar cetak berikutnya tidak memproses ulang. Null bila logo/GD tidak tersedia.
+     */
+    private function logoUnand(): ?array
+    {
+        static $hasil = false;
+        if ($hasil !== false) {
+            return $hasil;
+        }
+        $hasil = null;
+
+        $file = public_path('images/logo-unand.png');
+        if (! is_file($file) || ! function_exists('imagecreatefrompng')) {
+            return null;
+        }
+        $asli = @imagecreatefrompng($file);
+        if (! $asli) {
+            return null;
+        }
+
+        $sisi = 420;   // cukup tajam untuk dicetak, ukuran PDF tetap kecil
+        $gambar = imagecreatetruecolor($sisi, $sisi);
+        imagealphablending($gambar, false);
+        imagesavealpha($gambar, true);
+        imagefill($gambar, 0, 0, imagecolorallocatealpha($gambar, 0, 0, 0, 127));
+        imagecopyresampled($gambar, $asli, 0, 0, 0, 0, $sisi, $sisi, imagesx($asli), imagesy($asli));
+
+        $rgb = '';
+        $alfa = '';
+        for ($y = 0; $y < $sisi; $y++) {
+            for ($x = 0; $x < $sisi; $x++) {
+                $c = imagecolorat($gambar, $x, $y);
+                $rgb .= chr(($c >> 16) & 0xFF).chr(($c >> 8) & 0xFF).chr($c & 0xFF);
+                $alfa .= chr(255 - (int) round((($c >> 24) & 0x7F) * 255 / 127));
+            }
+        }
+        imagedestroy($asli);
+        imagedestroy($gambar);
+
+        return $hasil = [gzcompress($rgb, 9), gzcompress($alfa, 9), $sisi, $sisi];
+    }
+
+    /** Garis hias: garis emas – belah ketupat – garis emas, berpusat di (x, y). */
+    private function garisHias(float $x, float $y, float $panjang, string $warna): string
+    {
+        return "{$warna} RG {$warna} rg 0.8 w ".($x - $panjang).' '.$y.' m '.($x - 10).' '.$y.' l S '
+            .($x + 10).' '.$y.' m '.($x + $panjang).' '.$y." l S\n".$this->belahKetupat($x, $y, 4)." f\n";
+    }
+
+    private function belahKetupat(float $x, float $y, float $r): string
+    {
+        return sprintf('%.2F %.2F m %.2F %.2F l %.2F %.2F l %.2F %.2F l h', $x, $y + $r, $x + $r, $y, $x, $y - $r, $x - $r, $y);
+    }
+
+    /**
+     * Satu baris teks; ukuran huruf diperkecil otomatis bila lebih lebar dari $maks point.
+     * $spasi = jarak antarhuruf (point), untuk judul berhuruf kapital yang direnggangkan.
+     */
+    private function teks(string $font, float $ukuran, string $teks, float $x, float $y, string $rata = 'kiri', string $warna = '0.15 0.15 0.12', ?float $maks = null, float $spasi = 0): string
     {
         $mentah = $this->keWinAnsi($teks);
-        $lebar = $this->lebarTeks($font, $mentah, $ukuran);
+        $lebar = $this->lebarTeks($font, $mentah, $ukuran) + $spasi * max(0, strlen($mentah) - 1);
         if ($maks !== null && $lebar > $maks) {
-            $ukuran = max(7, $ukuran * $maks / $lebar);
-            $lebar = $this->lebarTeks($font, $mentah, $ukuran);
+            $skala = $maks / $lebar;
+            $ukuran = max(7, $ukuran * $skala);
+            $spasi *= $skala;
+            $lebar = $this->lebarTeks($font, $mentah, $ukuran) + $spasi * max(0, strlen($mentah) - 1);
         }
         $x = $rata === 'tengah' ? $x - $lebar / 2 : $x;
 
-        return sprintf("BT %s rg /%s %.2F Tf %.2F %.2F Td (%s) Tj ET\n", $warna, $font, $ukuran, $x, $y, $this->escape($mentah));
+        return sprintf("BT %s rg /%s %.2F Tf %.2F Tc %.2F %.2F Td (%s) Tj ET\n", $warna, $font, $ukuran, $spasi, $x, $y, $this->escape($mentah));
     }
 
     private function pdfString(string $teks): string
@@ -435,18 +536,24 @@ class SertifikatController extends Controller
         return strtr($teks, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)', "\r" => ' ', "\n" => ' ']);
     }
 
-    /** Lebar teks (point) memakai metrik standar Helvetica (AFM) untuk karakter 32–126; karakter lain dianggap 556. */
+    /**
+     * Lebar teks (point) memakai metrik standar AFM untuk karakter 32–126:
+     * F1 Helvetica, F2 Helvetica-Bold, F3 Times-Roman, F4 Times-Bold. Karakter lain memakai lebar rata-rata.
+     */
     private function lebarTeks(string $font, string $teks, float $ukuran): float
     {
         static $tabel = [];
         $tabel['F1'] ??= array_map('intval', explode(' ', '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'));
         $tabel['F2'] ??= array_map('intval', explode(' ', '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'));
-        $metrik = $tabel[$font === 'F2' ? 'F2' : 'F1'];
+        $tabel['F3'] ??= array_map('intval', explode(' ', '250 333 408 500 500 833 778 180 333 333 500 564 250 333 250 278 500 500 500 500 500 500 500 500 500 500 278 278 564 564 564 444 921 722 667 667 722 611 556 722 722 333 389 722 611 889 722 722 556 722 667 556 611 722 722 944 722 722 611 333 278 333 469 500 333 444 500 444 500 444 333 500 500 278 278 500 278 778 500 500 500 500 333 389 278 500 500 722 500 500 444 480 200 480 541'));
+        $tabel['F4'] ??= array_map('intval', explode(' ', '250 333 555 500 500 1000 833 278 333 333 500 570 250 333 250 278 500 500 500 500 500 500 500 500 500 500 333 333 570 570 570 500 930 722 667 722 722 667 611 778 778 389 500 778 667 944 722 778 611 778 722 556 667 722 722 1000 722 722 667 333 278 333 581 500 333 500 556 444 556 444 333 500 556 278 333 556 278 833 556 500 556 556 444 389 333 556 500 722 500 500 444 394 220 394 520'));
+        $metrik = $tabel[$font] ?? $tabel['F1'];
+        $lain = in_array($font, ['F3', 'F4'], true) ? 500 : 556;
 
         $total = 0;
         foreach (str_split($teks) as $c) {
             $kode = ord($c);
-            $total += ($kode >= 32 && $kode <= 126) ? $metrik[$kode - 32] : 556;
+            $total += ($kode >= 32 && $kode <= 126) ? $metrik[$kode - 32] : $lain;
         }
 
         return $total * $ukuran / 1000;

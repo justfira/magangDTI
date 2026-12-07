@@ -84,6 +84,11 @@
     .aksi-file { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
     .aksi-file .ikon { width: 15px; height: 15px; }
     .pesan-file { margin: 8px 0 0; font-size: 13px; color: var(--gagal, #B23A3A); }
+    .catatan-nomor {
+        display: flex; gap: 8px; align-items: flex-start; margin: -6px 0 14px; padding: 9px 11px;
+        border-radius: 10px; background: #E4F0EF; color: #0E6E63; font-size: 12.5px; line-height: 1.5;
+    }
+    .catatan-nomor .ikon { flex-shrink: 0; width: 16px; height: 16px; margin-top: 1px; }
     .lihat-tersimpan { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .lihat-tersimpan .ikon { width: 15px; height: 15px; }
     .dialog-pratinjau .kaki a[hidden] { display: none; }
@@ -179,11 +184,18 @@
                     <summary>Unggah manual (cadangan)</summary>
                     <form class="form form-unggah" method="POST" action="{{ route('superadmin.sertifikat.unggah', $p) }}" enctype="multipart/form-data">
                         @csrf
-                        <label>Nomor sertifikat
-                            <input name="nomor_sertifikat" maxlength="100" required
+                        <label>Nomor sertifikat <small class="redup">{{ $p->nomor_sertifikat ? '(nomor saat ini)' : '(boleh dikosongkan)' }}</small>
+                            <input name="nomor_sertifikat" maxlength="100"
                                    value="{{ $pakaiOld ? old('nomor_sertifikat') : $p->nomor_sertifikat }}"
+                                   placeholder="Kosongkan agar dibuat otomatis"
                                    class="{{ $bag->has('nomor_sertifikat') ? 'salah' : '' }}">
                         </label>
+                        <p class="catatan-nomor">
+                            <x-ikon nama="info" />
+                            <span>Sistem <b>tidak menulis</b> nomor ke dalam file yang diunggah. Pastikan nomor
+                                {!! $p->nomor_sertifikat ? '<b>'.e($p->nomor_sertifikat).'</b>' : 'yang dipakai' !!} sudah tercetak di PDF.
+                                Agar nomor otomatis tercantum, gunakan tombol <b>{{ $adaFile ? 'Cetak Ulang' : 'Cetak Sertifikat' }}</b>.</span>
+                        </p>
                         <div class="unggah-file" data-unggah>
                             <span class="judul-isian">File PDF <small class="redup">(maks. 5 MB)</small></span>
                             <label class="pilih-file {{ $bag->has('file_sertifikat') ? 'salah' : '' }}">
@@ -219,7 +231,6 @@
 {{ $penyelesaian->links() }}
 @endif
 </div>
-<p class="petunjuk">Cetak ulang memakai nomor yang sama. Template PDF masih sementara dan akan diganti dengan desain resmi DTI.</p>
 
 <dialog class="dialog-konfirmasi" id="dialog-cetak-ulang" aria-labelledby="dialog-cetak-ulang-judul">
     <form method="dialog">
