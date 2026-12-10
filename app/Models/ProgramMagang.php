@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * Tabel `program_magang` — Program & periode rekrutmen jalur DTI (UC-02).
@@ -25,6 +26,7 @@ class ProgramMagang extends Model
         'tanggal_tutup',
         'tanggal_mulai_magang',
         'tanggal_selesai_magang',
+        'kuota',
         'informasi',
         'persyaratan',
         'status_publikasi',
@@ -37,6 +39,7 @@ class ProgramMagang extends Model
             'tanggal_tutup' => 'date',
             'tanggal_mulai_magang' => 'date',
             'tanggal_selesai_magang' => 'date',
+            'kuota' => 'integer',
         ];
     }
 
@@ -48,6 +51,40 @@ class ProgramMagang extends Model
 
         $today = today();
         return $this->tanggal_buka <= $today && $this->tanggal_tutup >= $today;
+    }
+
+    /** Calon yang sudah berstatus Diterima; inilah yang mengisi kuota. */
+    public function calonDiterima(): HasManyThrough
+    {
+        return $this->hasManyThrough(CalonPeserta::class, Pengajuan::class, 'id_program', 'id_pengajuan', 'id_program', 'id_pengajuan')
+            ->whereHas('keputusanPenerimaan', fn (Builder $q) => $q->where('keputusan', 'Diterima'));
+    }
+
+    /** Jumlah kuota terpakai. Untuk daftar, muat dulu dengan withCount('calonDiterima') agar tidak query berulang. */
+    public function kuotaTerisi(): int
+    {
+        return (int) ($this->calon_diterima_count ?? $this->calonDiterima()->count());
+    }
+
+    /** Sisa kuota; null = program lama yang kuotanya belum diatur (tidak dibatasi). */
+    public function sisaKuota(): ?int
+    {
+        return $this->kuota === null ? null : max(0, $this->kuota - $this->kuotaTerisi());
+    }
+
+    public function kuotaPenuh(): bool
+    {
+        return $this->sisaKuota() === 0;
+    }
+
+    /** Alasan pendaftaran tidak bisa dilakukan; null = boleh mendaftar. */
+    public function alasanTidakBisaDaftar(): ?string
+    {
+        return match (true) {
+            ! $this->isBuka() => 'Pendaftaran ditutup.',
+            $this->kuotaPenuh() => 'Kuota program magang ini sudah penuh.',
+            default => null,
+        };
     }
 
     public function dibuatOleh(): BelongsTo

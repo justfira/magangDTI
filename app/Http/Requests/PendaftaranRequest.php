@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\DokumenPengajuan;
 use App\Models\ProgramMagang;
 use App\Support\AturanKataSandi;
+use App\Support\Captcha;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
@@ -22,9 +23,10 @@ class PendaftaranRequest extends FormRequest
             $program = ProgramMagang::find($program);
         }
 
-        if (! $program || ! $program->isBuka()) {
+        $alasan = $program ? $program->alasanTidakBisaDaftar() : 'Pendaftaran ditutup.';
+        if ($alasan) {
             throw new HttpResponseException(
-                redirect()->route('informasi-program')->with('gagal', 'Pendaftaran ditutup.')
+                redirect()->route('informasi-program')->with('gagal', $alasan)
             );
         }
     }
@@ -46,7 +48,7 @@ class PendaftaranRequest extends FormRequest
             'institusi_asal' => ['required', 'string', 'max:180'],
             'jurusan_prodi' => ['required', 'string', 'max:150'],
             'dokumen' => ['required', 'array'],
-        ];
+        ] + Captcha::aturan('pendaftaran');
 
         if ($program) {
             foreach ($program->syaratDokumenProgram as $syarat) {
@@ -90,7 +92,7 @@ class PendaftaranRequest extends FormRequest
 
     public function messages(): array
     {
-        return AturanKataSandi::pesan() + [
+        return AturanKataSandi::pesan() + Captcha::pesan() + [
             'email.unique' => 'Email sudah terdaftar atau sudah mendaftar pada program ini.',
             'email.email' => 'Format email tidak valid.',
             'dokumen.*.mimes' => 'Format berkas tidak sesuai.',

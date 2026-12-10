@@ -27,7 +27,7 @@ class ProgramMagangController extends Controller
 
     public function index(): View
     {
-        $program = ProgramMagang::withCount(['syaratDokumenProgram', 'pengajuan'])->latest('id_program')->paginate(10);
+        $program = ProgramMagang::withCount(['syaratDokumenProgram', 'pengajuan', 'calonDiterima'])->latest('id_program')->paginate(10);
 
         return view('superadmin.program.index', compact('program'));
     }
@@ -61,7 +61,7 @@ class ProgramMagangController extends Controller
 
     public function update(Request $request, ProgramMagang $programMagang): RedirectResponse
     {
-        $data = $this->validasi($request);
+        $data = $this->validasi($request, $programMagang);
 
         return $this->simpan(function () use ($data, $request, $programMagang) {
             DB::transaction(function () use ($data, $request, $programMagang) {
@@ -87,14 +87,18 @@ class ProgramMagangController extends Controller
     }
 
     /** UC-02 langkah 6 / A1: data wajib, periode pendaftaran valid, dan periode magang dimulai setelah pendaftaran ditutup. */
-    private function validasi(Request $request): array
+    private function validasi(Request $request, ?ProgramMagang $program = null): array
     {
+        // Kuota tidak boleh lebih kecil dari peserta yang sudah diterima.
+        $minKuota = max(1, $program?->kuotaTerisi() ?? 0);
+
         return $request->validate([
             'nama_program' => ['required', 'string', 'max:150'],
             'tanggal_buka' => ['required', 'date'],
             'tanggal_tutup' => ['required', 'date', 'after_or_equal:tanggal_buka'],
             'tanggal_mulai_magang' => ['required', 'date', 'after_or_equal:tanggal_tutup'],
             'tanggal_selesai_magang' => ['required', 'date', 'after:tanggal_mulai_magang'],
+            'kuota' => ['required', 'integer', 'min:'.$minKuota, 'max:1000'],
             'informasi' => ['nullable', 'string'],
             'persyaratan' => ['nullable', 'string'],
             'status_publikasi' => ['required', Rule::in(ProgramMagang::STATUS)],
@@ -103,6 +107,10 @@ class ProgramMagangController extends Controller
             'date' => self::PESAN_TIDAK_VALID,
             'in' => self::PESAN_TIDAK_VALID,
             'max' => self::PESAN_TIDAK_VALID,
+            'kuota.required' => 'Kuota peserta wajib diisi.',
+            'kuota.integer' => 'Kuota peserta harus berupa angka bulat.',
+            'kuota.min' => $minKuota > 1 ? "Kuota tidak boleh kurang dari {$minKuota}, jumlah peserta yang sudah diterima." : 'Kuota peserta minimal 1 orang.',
+            'kuota.max' => 'Kuota peserta maksimal 1000 orang.',
             'tanggal_tutup.after_or_equal' => 'Data belum lengkap atau periode tidak valid: tanggal tutup tidak boleh lebih awal dari tanggal buka.',
             'tanggal_mulai_magang.required' => 'Tanggal mulai magang wajib diisi.',
             'tanggal_mulai_magang.after_or_equal' => 'Tanggal mulai magang tidak boleh sebelum pendaftaran ditutup.',

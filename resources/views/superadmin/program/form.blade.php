@@ -37,6 +37,11 @@
                 </label>
             </div>
             <small class="petunjuk" id="info-durasi">Magang dimulai setelah pendaftaran ditutup. Tanggal ini dipakai sebagai isian awal saat mengaktifkan peserta.</small>
+            <label>Kuota peserta <span class="wajib">*</span>
+                <input type="number" name="kuota" min="1" max="1000" step="1" inputmode="numeric" value="{{ old('kuota', $program->kuota) }}" placeholder="mis. 10" @class(['salah' => $errors->has('kuota')])>
+                @error('kuota')<span class="pesan-salah">{{ $message }}</span>@enderror
+                <small class="redup">Jumlah maksimal peserta yang diterima. Pendaftaran otomatis tertutup bila kuota sudah penuh.</small>
+            </label>
             <label>Informasi <textarea name="informasi" rows="3" placeholder="Deskripsi singkat program">{{ old('informasi', $program->informasi) }}</textarea></label>
         </div>
     </div>

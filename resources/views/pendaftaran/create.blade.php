@@ -57,6 +57,11 @@
                     <input type="text" value="{{ $program->tanggal_mulai_magang->translatedFormat('d M Y') }} s.d. {{ $program->tanggal_selesai_magang->translatedFormat('d M Y') }}" disabled>
                 </label>
             @endif
+            @if ($program->kuota !== null)
+                <label>Kuota peserta
+                    <input type="text" value="{{ $program->kuota }} orang (sisa {{ $program->sisaKuota() }})" disabled>
+                </label>
+            @endif
             @if ($program->informasi)
                 <label>Deskripsi program
                     <textarea rows="2" disabled>{{ $program->informasi }}</textarea>
@@ -167,6 +172,19 @@
             @endif
         </div>
     </div>
+
+    @if (\App\Support\Captcha::aktif())
+    {{-- 05. CAPTCHA --}}
+    <div class="form-bagian">
+        <div class="form-bagian-ket">
+            <h2><span class="ikon-bulat kuning"><x-ikon nama="perisai" /></span> Verifikasi</h2>
+            <p>Ketik kode pada gambar sebelum mengirim pendaftaran.</p>
+        </div>
+        <div class="form-bagian-isi">
+            @include('partials.captcha', ['form' => 'pendaftaran'])
+        </div>
+    </div>
+    @endif
 
     {{-- Kaki Formulir --}}
     <div class="form-kaki">

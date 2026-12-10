@@ -1008,7 +1008,7 @@ body.guest-masuk .footer { padding-block: 12px; }
 @media (max-width: 480px) { .dialog-aksi .kaki .btn { flex: 1; } .dialog-aksi .isi { flex-direction: column; gap: 12px; } }
 
 /* Layar laptop yang pendek: rapatkan kartu login supaya tetap muat satu layar. */
-@media (min-width: 801px) and (max-height: 760px) {
+@media (min-width: 801px) and (max-height: 860px) {
   .login-hero { padding: 30px 34px; gap: 12px; }
   .login-hero h2 { font-size: 28px; }
   .login-form { padding: 30px 40px; }
@@ -1019,3 +1019,17 @@ body.guest-masuk .footer { padding-block: 12px; }
 
 /* Judul kecil pengelompok isian dalam satu bagian form (mis. Periode pendaftaran / Periode magang) */
 .label-kelompok { margin: 6px 0 -4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--peru, var(--redup)); }
+
+/* CAPTCHA (login & pendaftaran) — partials/captcha */
+.captcha { margin-bottom: 16px; }
+.captcha label { margin-bottom: 7px; }
+.captcha-baris { display: flex; align-items: stretch; gap: 8px; max-width: 460px; }
+.captcha-gambar { flex: 0 0 auto; display: flex; border: 1px solid var(--garis-kuat); border-radius: var(--radius-kecil); background: var(--floral); overflow: hidden; }
+.captcha-gambar svg { display: block; width: 148px; height: 45px; }
+.captcha-ganti { flex: 0 0 44px; display: grid; place-items: center; border: 1px solid var(--garis-kuat); border-radius: var(--radius-kecil); background: #fff; color: var(--utama-tua); cursor: pointer; }
+.captcha-ganti:hover { background: var(--hijau-lembut); }
+.captcha-ganti .ikon { width: 18px; height: 18px; }
+.captcha input { flex: 1; min-width: 0; margin-top: 0; text-transform: uppercase; }
+.captcha input::placeholder { text-transform: none; }
+.captcha .pesan-salah:empty { display: none; }
+@media (max-width: 420px) { .captcha-baris { flex-wrap: wrap; } .captcha input { flex-basis: 100%; } }

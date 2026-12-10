@@ -95,6 +95,8 @@
             <p class="publik-label">Program dibuka</p>
             <h2 class="publik-h2">Pilih programnya, siapkan <em class="publik-aksen">berkasnya</em>.</h2>
 
+            @if (session('gagal'))<div class="alert alert-gagal"><x-ikon nama="peringatan" /><div>{{ session('gagal') }}</div></div>@endif
+
             <div class="publik-grid">
                 @forelse ($program as $p)
                     @php $sisaHari = (int) today()->diffInDays($p->tanggal_tutup->copy()->startOfDay(), false); @endphp
@@ -107,6 +109,9 @@
                         <p class="publik-kartu-waktu"><x-ikon nama="kalender" /><span><b>Pendaftaran:</b> {{ $p->tanggal_buka->translatedFormat('d M Y') }} – {{ $p->tanggal_tutup->translatedFormat('d M Y') }}</span></p>
                         @if ($p->tanggal_mulai_magang && $p->tanggal_selesai_magang)
                             <p class="publik-kartu-waktu"><x-ikon nama="koper" /><span><b>Pelaksanaan magang:</b> {{ $p->tanggal_mulai_magang->translatedFormat('d M Y') }} – {{ $p->tanggal_selesai_magang->translatedFormat('d M Y') }}</span></p>
+                        @endif
+                        @if ($p->kuota !== null)
+                            <p class="publik-kartu-waktu"><x-ikon nama="pengguna" /><span><b>Kuota:</b> {{ $p->kuota }} peserta{{ $p->kuotaPenuh() ? ' (penuh)' : ' (sisa '.$p->sisaKuota().')' }}</span></p>
                         @endif
                         @if ($p->informasi)<p class="publik-kartu-info">{{ $p->informasi }}</p>@endif
                         <details class="publik-syarat">
@@ -128,7 +133,11 @@
                                 @endif
                             </div>
                         </details>
-                        <a class="btn publik-kartu-cta" href="{{ route('pendaftaran.create', $p) }}">Daftar Sekarang <x-ikon nama="panah-kanan" /></a>
+                        @if ($p->kuotaPenuh())
+                            <button type="button" class="btn publik-kartu-cta" disabled>Kuota Penuh</button>
+                        @else
+                            <a class="btn publik-kartu-cta" href="{{ route('pendaftaran.create', $p) }}">Daftar Sekarang <x-ikon nama="panah-kanan" /></a>
+                        @endif
                     </article>
                 @empty
                     @isset($galat)

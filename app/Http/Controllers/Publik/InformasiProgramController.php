@@ -18,6 +18,7 @@ class InformasiProgramController extends Controller
     {
         try {
             $program = ProgramMagang::with('syaratDokumenProgram')
+                ->withCount('calonDiterima')
                 ->where('status_publikasi', 'Dipublikasikan')
                 ->whereDate('tanggal_buka', '<=', today())
                 ->whereDate('tanggal_tutup', '>=', today())

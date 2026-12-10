@@ -45,6 +45,7 @@ class ProgramMagangTest extends TestCase
             'tanggal_tutup' => now()->addDays(10)->toDateString(),
             'tanggal_mulai_magang' => now()->addDays(20)->toDateString(),
             'tanggal_selesai_magang' => now()->addDays(110)->toDateString(),
+            'kuota' => 10,
             'informasi' => 'Program magang DTI.',
             'persyaratan' => 'Mahasiswa aktif semester 5 ke atas.',
             'status_publikasi' => 'Dipublikasikan',

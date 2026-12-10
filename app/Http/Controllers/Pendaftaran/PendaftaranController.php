@@ -31,8 +31,8 @@ class PendaftaranController extends Controller
      */
     public function create(Request $request, ProgramMagang $program): View|RedirectResponse
     {
-        if (! $program->isBuka()) {
-            return redirect()->route('informasi-program')->with('gagal', 'Pendaftaran ditutup.');
+        if ($alasan = $program->alasanTidakBisaDaftar()) {
+            return redirect()->route('informasi-program')->with('gagal', $alasan);
         }
 
         $program->load(['syaratDokumenProgram' => fn ($q) => $q->orderBy('urutan')]);
@@ -45,8 +45,8 @@ class PendaftaranController extends Controller
      */
     public function store(PendaftaranRequest $request, ProgramMagang $program): RedirectResponse
     {
-        if (! $program->isBuka()) {
-            return redirect()->route('informasi-program')->with('gagal', 'Pendaftaran ditutup.');
+        if ($alasan = $program->alasanTidakBisaDaftar()) {
+            return redirect()->route('informasi-program')->with('gagal', $alasan);
         }
 
         // Cek duplikasi email

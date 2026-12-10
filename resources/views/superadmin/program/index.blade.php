@@ -14,7 +14,7 @@
 <div class="kartu kartu-tabel">
     <div class="tabel-wadah">
     <table>
-        <thead><tr><th>Nama Program</th><th>Pendaftaran</th><th>Periode Magang</th><th>Status</th><th>Syarat</th><th>Pengajuan</th><th class="aksi-tabel">Aksi</th></tr></thead>
+        <thead><tr><th>Nama Program</th><th>Pendaftaran</th><th>Periode Magang</th><th>Kuota</th><th>Status</th><th>Syarat</th><th>Pengajuan</th><th class="aksi-tabel">Aksi</th></tr></thead>
         <tbody>
         @forelse ($program as $p)
             @php
@@ -39,13 +39,20 @@
                         <span class="status status-peringatan">Belum diatur</span>
                     @endif
                 </td>
+                <td>
+                    @if ($p->kuota !== null)
+                        <span class="status {{ $p->kuotaPenuh() ? 'status-gagal' : 'status-netral' }}" title="Diterima / kuota">{{ $p->kuotaTerisi() }} / {{ $p->kuota }}{{ $p->kuotaPenuh() ? ' · Penuh' : '' }}</span>
+                    @else
+                        <span class="status status-peringatan">Belum diatur</span>
+                    @endif
+                </td>
                 <td><span class="status {{ $kelasStatus }}">{{ $p->status_publikasi }}</span></td>
                 <td><span class="angka-pil">{{ $p->syarat_dokumen_program_count }}</span></td>
                 <td><span class="angka-pil">{{ $p->pengajuan_count }}</span></td>
                 <td class="aksi-tabel"><a class="btn btn-garis btn-kecil" href="{{ route('superadmin.program-magang.edit', $p) }}"><x-ikon nama="ubah" /> Ubah</a></td>
             </tr>
         @empty
-            <tr><td colspan="7">
+            <tr><td colspan="8">
                 <div class="kosong">
                     <div class="ilustrasi"><x-ikon nama="koper" /></div>
                     <b>Belum ada program.</b>

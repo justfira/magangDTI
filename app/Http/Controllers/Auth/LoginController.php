@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengguna;
+use App\Support\Captcha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +29,7 @@ class LoginController extends Controller
         $data = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
-        ], [
+        ] + Captcha::aturan('login'), Captcha::pesan() + [
             'email.required' => 'Email dan password wajib diisi.',
             'password.required' => 'Email dan password wajib diisi.',
             'email.email' => 'Format email tidak valid.',

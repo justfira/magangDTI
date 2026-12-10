@@ -17,6 +17,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [Controllers\Auth\LoginController::class, 'store'])->middleware('throttle:5,1');
 });
 
+// ---------- CAPTCHA form login & pendaftaran (dipanggil JavaScript)
+Route::get('/captcha/{form}', [Controllers\CaptchaController::class, 'baru'])->whereIn('form', App\Support\Captcha::FORM)->middleware('throttle:30,1')->name('captcha.baru');
+Route::post('/captcha/{form}/cek', [Controllers\CaptchaController::class, 'cek'])->whereIn('form', App\Support\Captcha::FORM)->middleware('throttle:30,1')->name('captcha.cek');
+
 // ---------- UC-03 Pendaftaran (boleh tanpa login: akun dibuat saat mendaftar)
 Route::get('/daftar/{program}', [Controllers\Pendaftaran\PendaftaranController::class, 'create'])->name('pendaftaran.create');
 Route::post('/daftar/{program}', [Controllers\Pendaftaran\PendaftaranController::class, 'store'])->name('pendaftaran.store');

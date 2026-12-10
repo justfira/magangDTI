@@ -39,6 +39,7 @@
                     <button type="button" class="intip" aria-label="Tampilkan password" onclick="var i=document.getElementById('kata-sandi');i.type=i.type==='password'?'text':'password';this.setAttribute('aria-pressed',i.type==='text')"><x-ikon nama="mata" /></button>
                 </span>
             </label>
+            @include('partials.captcha', ['form' => 'login'])
             <button class="btn">Login <x-ikon nama="panah-kanan" /></button>
         </form>
         <p class="login-kaki">Belum punya akun? <a href="{{ route('informasi-program') }}#program">Lihat program magang yang dibuka</a></p>
