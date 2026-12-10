@@ -48,14 +48,6 @@
         transition: background .15s, border-color .15s, color .15s;
     }
     .tombol-info:hover, .tombol-info[aria-expanded="true"] { background: var(--utama); border-color: var(--utama); color: #fff; }
-    .tombol-keterangan {
-        display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px; cursor: pointer;
-        border: 1px solid var(--garis-kuat); border-radius: 999px; background: #fff;
-        font: inherit; font-size: 13px; font-weight: 600; color: var(--utama-tua);
-        transition: background .15s, border-color .15s;
-    }
-    .tombol-keterangan:hover, .tombol-keterangan[aria-expanded="true"] { background: var(--hijau-lembut); border-color: var(--utama); }
-    .tombol-keterangan .tombol-info { pointer-events: none; }
     .kotak-info {
         position: fixed; z-index: 60; padding: 14px 16px 12px; border-radius: 14px;
         background: var(--permukaan); border: 1px solid var(--garis); box-shadow: var(--bayangan-kuat);
@@ -74,6 +66,15 @@
     .catatan-info b.baik { color: var(--sukses, #037A3B); }
     .catatan-info b.cukup { color: var(--peringatan); }
     .catatan-info b.kurang { color: var(--gagal, #B23A3A); }
+    /* Kartu ekspor laporan bulanan. */
+    .laporan-bulanan { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 24px; flex-wrap: wrap; }
+    .laporan-bulanan h2 { margin: 0 0 4px; }
+    .laporan-bulanan .laporan-teks p { margin: 0; font-size: 13.5px; }
+    .form-ekspor { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+    .kartu .form-ekspor label { margin: 0; }
+    .form-ekspor select[name=bln] { min-width: 150px; }
+    .form-ekspor select[name=tahun] { min-width: 100px; }
+    .form-ekspor .btn .ikon { width: 17px; height: 17px; }
 </style>
 @endpush
 @section('konten')
@@ -93,6 +94,50 @@
         </div>
     @endforeach
 </div>
+
+{{-- Ekspor Excel laporan bulanan (rekap presensi & penyelesaian per bulan). --}}
+<div class="kartu laporan-bulanan">
+    <div class="laporan-teks">
+        <h2>Laporan Bulanan</h2>
+        <p class="redup">Unduh rekap presensi dan penyelesaian magang per bulan dalam format Excel{{ $cakupanKasi ? ' untuk seksi Anda' : '' }}.</p>
+    </div>
+    <form method="GET" action="{{ route('monitoring.ekspor') }}" class="form-ekspor">
+        @php
+            // Pilihan awal: bulan dari input sebelumnya (bila ada), selain itu bulan berjalan.
+            $terpilih = preg_match('/^(\d{4})-(\d{2})$/', (string) old('bulan'), $m) ? [(int) $m[1], (int) $m[2]] : [now()->year, now()->month];
+        @endphp
+        <label>Bulan
+            <select name="bln" class="{{ $errors->has('bulan') ? 'salah' : '' }}" data-bulan-ini="{{ now()->month }}">
+                @foreach (range(1, 12) as $b)
+                    <option value="{{ sprintf('%02d', $b) }}" @selected($terpilih[1] === $b)>{{ \Illuminate\Support\Carbon::create(2000, $b, 1)->locale('id')->translatedFormat('F') }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>Tahun
+            <select name="tahun" class="{{ $errors->has('bulan') ? 'salah' : '' }}" data-tahun-ini="{{ now()->year }}">
+                @foreach (range(now()->year, $tahunAwalLaporan) as $t)
+                    <option value="{{ $t }}" @selected($terpilih[0] === $t)>{{ $t }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button class="btn"><x-ikon nama="berkas" /> Ekspor Excel</button>
+    </form>
+</div>
+<script>
+// Bulan yang belum terjadi pada tahun berjalan tidak bisa dipilih (server tetap memvalidasi).
+(function () {
+    var tahun = document.querySelector('.form-ekspor select[name=tahun]');
+    var bulan = document.querySelector('.form-ekspor select[name=bln]');
+    if (!tahun || !bulan) { return; }
+    function sesuaikan() {
+        var batas = tahun.value === tahun.dataset.tahunIni ? parseInt(bulan.dataset.bulanIni, 10) : 12;
+        Array.prototype.forEach.call(bulan.options, function (o) { o.disabled = parseInt(o.value, 10) > batas; });
+        if (bulan.selectedOptions[0] && bulan.selectedOptions[0].disabled) { bulan.value = String(batas).padStart(2, '0'); }
+    }
+    tahun.addEventListener('change', sesuaikan);
+    sesuaikan();
+})();
+</script>
 
 <div class="kartu kartu-tabel">
     <div class="kartu-kepala"><h2>Peserta per Seksi</h2></div>
@@ -119,12 +164,7 @@
 </div>
 
 <div class="kartu kartu-tabel">
-    <div class="kartu-kepala">
-        <h2>Daftar Peserta</h2>
-        <button type="button" class="tombol-keterangan" data-info="info-presensi" aria-expanded="false" aria-controls="info-presensi">
-            <span class="tombol-info" aria-hidden="true">i</span> Keterangan presensi
-        </button>
-    </div>
+    <div class="kartu-kepala"><h2>Daftar Peserta</h2></div>
 
     <div class="isi-kartu">
     <div class="tab-bar">

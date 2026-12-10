@@ -165,6 +165,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     // ===== Monitoring (UC-16)
     Route::middleware('peran:SUPERADMIN,KEPALA_SEKSI,DIREKTUR')->group(function () {
         Route::get('/monitoring', [Controllers\MonitoringController::class, 'index'])->name('monitoring');
+        Route::get('/monitoring/ekspor', [Controllers\MonitoringController::class, 'ekspor'])->name('monitoring.ekspor');
     });
 
 });
