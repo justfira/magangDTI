@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pengajuan;
 use App\Services\AlurPenerimaanService as Alur;
 use App\Services\GagalUnggahSurat;
+use App\Services\KuotaPermohonanPenuhException;
 use App\Services\PermohonanInstitusiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,7 +106,7 @@ class StatusPermohonanController extends Controller
             'kontak' => $this->layanan->pecahKontak($pengajuan->kontak_institusi),
             'pesertaAwal' => $pengajuan->calonPeserta->map->only(PermohonanInstitusiService::KOLOM_PESERTA)->values()->all(),
             'suratWajib' => $this->layanan->suratWajibDiganti($pengajuan),
-            'maksPeserta' => PermohonanInstitusiService::MAKS_PESERTA,
+            'maksPeserta' => $this->layanan->kuotaMaksPeserta(),
             'maksKb' => PermohonanInstitusiService::MAKS_KB,
         ]);
     }
@@ -133,11 +134,14 @@ class StatusPermohonanController extends Controller
 
         if ($validator->fails()) {
             return redirect()->route('publik.permohonan.perbaikan')->withErrors($validator)->withInput()
-                ->with('gagal', PermohonanInstitusiService::PESAN_TIDAK_VALID);
+                ->with('gagal', $validator->errors()->first('peserta') ?: PermohonanInstitusiService::PESAN_TIDAK_VALID);
         }
 
         try {
             $this->layanan->perbaiki($pengajuan, $validator->validated(), $request->file('surat'));
+        } catch (KuotaPermohonanPenuhException $e) {
+            return redirect()->route('publik.permohonan.perbaikan')->withInput()
+                ->withErrors(['peserta' => $e->getMessage()])->with('gagal', $e->getMessage());
         } catch (GagalUnggahSurat) {
             return redirect()->route('publik.permohonan.perbaikan')->withInput()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_UNGGAH);
         } catch (Throwable $e) {

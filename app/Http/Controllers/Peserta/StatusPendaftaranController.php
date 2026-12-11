@@ -31,7 +31,7 @@ class StatusPendaftaranController extends Controller
             ->with([
                 'program.syaratDokumenProgram' => fn ($q) => $q->orderBy('urutan'),
                 'dokumenPengajuan.syarat',
-                'calonPeserta.keputusanPenerimaan',
+                'calonPeserta.keputusanPenerimaan.pesertaMagang',
                 'pemeriksa.pengguna',
             ])
             ->orderByDesc('tanggal_pengajuan')
@@ -53,7 +53,7 @@ class StatusPendaftaranController extends Controller
         $pengajuan->load([
             'program',
             'dokumenPengajuan',
-            'calonPeserta.keputusanPenerimaan',
+            'calonPeserta.keputusanPenerimaan.pesertaMagang',
         ]);
 
         return view('peserta.pendaftaran.cetak', compact('pengajuan'));

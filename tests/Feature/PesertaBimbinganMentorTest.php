@@ -189,6 +189,13 @@ class PesertaBimbinganMentorTest extends TestCase
         $response = $this->actingAs($this->mentor1User)->get(route('mentor.bimbingan.index'));
 
         $response->assertOk()
+            ->assertSee('<h1>Peserta Bimbingan</h1>', false)
+            ->assertDontSee('peserta bimbingan">', false)
+            ->assertDontSee('Daftar peserta magang yang ditempatkan di bawah bimbingan Anda di Direktorat Teknologi Informasi.')
+            ->assertSee('Total peserta bimbingan')
+            ->assertSee('Sedang aktif magang')
+            ->assertSee('Belum mulai')
+            ->assertSee('Magang selesai')
             ->assertSee('Andi Pratama')
             ->assertSee('2111521001')
             ->assertSee('Universitas Andalas')

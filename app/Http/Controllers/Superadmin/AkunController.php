@@ -8,6 +8,7 @@ use App\Models\Pegawai;
 use App\Models\Pengguna;
 use App\Models\Peran;
 use App\Models\PesertaMagang;
+use App\Models\RiwayatAktivitasAkun;
 use App\Models\Seksi;
 use App\Support\AturanKataSandi;
 use App\Support\Notifikasi;
@@ -41,7 +42,7 @@ class AkunController extends Controller
     /** Daftar akun beserta peran & status, dengan filter peran/status/kata kunci. */
     public function index(Request $request): View
     {
-        $akun = Pengguna::with(['peran', 'pegawai.seksi'])
+        $akun = Pengguna::with(['peran', 'pegawai.seksi', 'pesertaMagang:id_peserta_magang,id_pengguna,status_magang'])
             ->when($request->filled('peran'), fn ($q) => $q->whereHas('peran', fn ($p) => $p->where('kode_peran', $request->input('peran'))))
             ->when($request->filled('status'), fn ($q) => $q->where('status_akun', $request->input('status')))
             ->when($request->filled('cari'), function ($q) use ($request) {
@@ -297,19 +298,20 @@ class AkunController extends Controller
 
         // ── Load relasi calon + pengajuan ─────────────────────────────────
         $keputusan->load([
-            'calon:id_calon,id_pengajuan,nama_lengkap,email',
+            'calon:id_calon,id_pengajuan,nama_lengkap,email,nomor_induk_pendidikan',
             'calon.pengajuan:id_pengajuan,jalur,diajukan_oleh',
         ]);
 
         $calon   = $keputusan->calon;
         $jalur   = $calon?->pengajuan?->jalur;
         $nama    = $calon?->nama_lengkap ?? "Calon #{$keputusan->id_calon}";
+        $idAdmin = auth()->id();
 
         // ── Transaksi dengan row-level lock ───────────────────────────────
         $hasilAktivasi = null;
 
         try {
-            $hasilAktivasi = DB::transaction(function () use ($keputusan, $calon, $jalur, $data) {
+            $hasilAktivasi = DB::transaction(function () use ($keputusan, $calon, $jalur, $data, $idAdmin) {
 
                 // Lock baris keputusan — cegah dua request bersamaan.
                 $terkunci = KeputusanPenerimaan::whereKey($keputusan->id_keputusan)
@@ -323,8 +325,9 @@ class AkunController extends Controller
 
                 // ── Tentukan akun peserta ──────────────────────────────
                 $idPengguna     = null;
+                $emailAkun      = null;
                 $passwordBaru   = null;    // null = pakai akun lama
-                $akunBaru       = false;
+                $akunBaruDibuat = false;
 
                 if ($jalur === 'DTI') {
                     // Ambil akun pendaftar dari pengajuan.diajukan_oleh
@@ -345,6 +348,7 @@ class AkunController extends Controller
                     }
 
                     $idPengguna = $akunPendaftar->id_pengguna;
+                    $emailAkun  = $akunPendaftar->email;
 
                 } else {
                     // Jalur INSTITUSI — cari atau buat akun berdasarkan email calon
@@ -365,6 +369,7 @@ class AkunController extends Controller
                             ];
                         }
                         $idPengguna = $akunLama->id_pengguna;
+                        $emailAkun  = $akunLama->email;
 
                     } else {
                         // Buat akun baru peran PESERTA
@@ -373,10 +378,10 @@ class AkunController extends Controller
                             return ['status' => 'error', 'pesan' => 'Konfigurasi peran PESERTA tidak ditemukan. Hubungi administrator.'];
                         }
 
-                        // Password acak 16 karakter (tidak tampil di log)
-                        $passwordBaru = Str::password(16, letters: true, numbers: true, symbols: false);
+                        // Password acak aman (tidak pernah dicatat ke log atau tabel riwayat)
+                        $passwordBaru = $this->buatPasswordSementara();
 
-                        $akunBaru = Pengguna::create([
+                        $penggunaBaru = Pengguna::create([
                             'id_peran'      => $idPeranPeserta,
                             'nama_lengkap'  => $calon->nama_lengkap,
                             'email'         => $emailCalon,
@@ -384,8 +389,9 @@ class AkunController extends Controller
                             'status_akun'   => 'Aktif',
                         ]);
 
-                        $idPengguna  = $akunBaru->id_pengguna;
-                        $akunBaru    = true;   // flag: akun baru dibuat
+                        $idPengguna     = $penggunaBaru->id_pengguna;
+                        $emailAkun      = $penggunaBaru->email;
+                        $akunBaruDibuat = true;
                     }
                 }
 
@@ -399,12 +405,26 @@ class AkunController extends Controller
                     // id_seksi, id_mentor, ditetapkan_oleh, tanggal_penempatan → NULL (diisi UC-07)
                 ]);
 
+                // ── Catat riwayat aktivasi ke database audit ───────────
+                $keteranganAudit = $akunBaruDibuat
+                    ? "Peserta diaktifkan melalui jalur {$jalur}; akun baru PESERTA dibuat dengan periode {$data['tanggal_mulai']} s.d. {$data['tanggal_selesai']}."
+                    : "Peserta diaktifkan melalui jalur {$jalur} menggunakan akun terdaftar ({$emailAkun}) untuk periode {$data['tanggal_mulai']} s.d. {$data['tanggal_selesai']}.";
+
+                RiwayatAktivitasAkun::catat(
+                    $idPengguna,
+                    $peserta->id_peserta_magang,
+                    $idAdmin,
+                    RiwayatAktivitasAkun::JENIS_AKTIVASI,
+                    $keteranganAudit
+                );
+
                 return [
                     'status'        => 'sukses',
                     'id_pengguna'   => $idPengguna,
+                    'email_akun'    => $emailAkun,
                     'id_peserta'    => $peserta->id_peserta_magang,
                     'password_baru' => $passwordBaru,   // null jika pakai akun lama
-                    'akun_baru'     => $akunBaru,
+                    'akun_baru'     => $akunBaruDibuat,
                 ];
             });
 
@@ -454,21 +474,159 @@ class AkunController extends Controller
             );
         } catch (\Throwable) { /* notifikasi gagal tidak memblokir */ }
 
-        // ── Flash sukses (password sementara hanya untuk INSTITUSI akun baru) ──
-        $pesanSukses = "Peserta {$nama} berhasil diaktifkan.";
-
-        if ($hasilAktivasi['akun_baru'] && $hasilAktivasi['password_baru']) {
-            // Password ditampilkan SEKALI di sini lalu hilang — tidak ada cara lain
-            // untuk mendapatkannya kembali. Superadmin wajib menyampaikan ke peserta.
-            $pesanSukses .= " Akun baru dibuat. "
-                . "Email: {$calon?->email} | "
-                . "Password sementara: <code>{$hasilAktivasi['password_baru']}</code> "
-                . "(sampaikan kepada peserta; password tidak dapat dilihat kembali).";
-        }
+        // ── Flash pop-up modal sukses aktivasi (satu kali via session flash) ──
+        $akunBaru = (bool) $hasilAktivasi['akun_baru'];
 
         return redirect()
             ->route('superadmin.akun.diterima', ['tab' => 'riwayat'])
-            ->with('sukses', $pesanSukses);
+            ->with('aktivasi_berhasil', [
+                'mode'               => 'aktivasi',
+                'judul'              => 'Peserta Berhasil Diaktifkan',
+                'keterangan'         => $akunBaru
+                    ? 'Akun peserta baru berhasil dibuat dan status magang telah diaktifkan. Sampaikan email login serta password sementara di bawah ini kepada peserta.'
+                    : 'Peserta berhasil diaktifkan menggunakan akun peserta yang sudah terdaftar sebelumnya.',
+                'nama'               => $nama,
+                'nim'                => $calon?->nomor_induk_pendidikan ?: '—',
+                'email_peserta'      => $calon?->email ?: $hasilAktivasi['email_akun'],
+                'email_login'        => $hasilAktivasi['email_akun'],
+                'akun_baru'          => $akunBaru,
+                'password_sementara' => $akunBaru ? $hasilAktivasi['password_baru'] : null,
+                'id_peserta'         => $hasilAktivasi['id_peserta'],
+            ]);
+    }
+
+    /**
+     * Halaman Detail Peserta yang Sudah Diaktifkan — GET /superadmin/akun/peserta/{pesertaMagang}
+     */
+    public function detailPeserta(PesertaMagang $pesertaMagang): View
+    {
+        $pesertaMagang->load([
+            'pengguna.peran',
+            'keputusan.calon.pengajuan.program',
+            'keputusan.kepalaSeksi.pengguna',
+            'keputusan.direktur.pengguna',
+            'seksi',
+            'mentor.pengguna',
+            'ditetapkanOleh.pengguna',
+        ]);
+
+        $riwayat = RiwayatAktivitasAkun::with('pelaku:id_pengguna,nama_lengkap')
+            ->where(function (Builder $q) use ($pesertaMagang) {
+                $q->where('id_peserta_magang', $pesertaMagang->id_peserta_magang);
+                if ($pesertaMagang->id_pengguna) {
+                    $q->orWhere('id_pengguna', $pesertaMagang->id_pengguna);
+                }
+            })
+            ->orderByDesc('created_at')
+            ->orderByDesc('id_riwayat')
+            ->get();
+
+        return view('superadmin.akun.peserta-detail', [
+            'peserta' => $pesertaMagang,
+            'calon'   => $pesertaMagang->keputusan?->calon,
+            'pengajuan' => $pesertaMagang->keputusan?->calon?->pengajuan,
+            'keputusan' => $pesertaMagang->keputusan,
+            'akun'    => $pesertaMagang->pengguna,
+            'riwayat' => $riwayat,
+        ]);
+    }
+
+    /**
+     * Buat Ulang / Reset Password Sementara Peserta — POST /superadmin/akun/peserta/{pesertaMagang}/reset-password
+     */
+    public function resetPasswordPeserta(PesertaMagang $pesertaMagang): RedirectResponse
+    {
+        $pesertaMagang->load(['pengguna.peran', 'keputusan.calon']);
+
+        $akun = $pesertaMagang->pengguna;
+        abort_if(! $akun || $akun->kodePeran() !== KodePeran::PESERTA, 403,
+            'Reset password sementara hanya diizinkan untuk akun peserta magang.');
+
+        $calon   = $pesertaMagang->keputusan?->calon;
+        $nama    = $calon?->nama_lengkap ?? $akun->nama_lengkap;
+        $idAdmin = auth()->id();
+
+        try {
+            $passwordBaru = DB::transaction(function () use ($akun, $pesertaMagang, $idAdmin) {
+                $akunTerkunci = Pengguna::whereKey($akun->id_pengguna)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $password = $this->buatPasswordSementara();
+
+                $akunTerkunci->update([
+                    'password_hash' => Hash::make($password),
+                ]);
+
+                RiwayatAktivitasAkun::catat(
+                    $akunTerkunci->id_pengguna,
+                    $pesertaMagang->id_peserta_magang,
+                    $idAdmin,
+                    RiwayatAktivitasAkun::JENIS_RESET_PASSWORD,
+                    'Password sementara baru dibuat ulang oleh Superadmin.'
+                );
+
+                return $password;
+            });
+        } catch (\Throwable $e) {
+            Log::error('reset_password_peserta_gagal', [
+                'id_peserta'  => $pesertaMagang->id_peserta_magang,
+                'id_pengguna' => $akun->id_pengguna,
+                'error'       => $e->getMessage(),
+                'oleh'        => $idAdmin,
+            ]);
+
+            return back()->with('gagal', 'Gagal membuat ulang password sementara. Silakan coba lagi.');
+        }
+
+        Log::channel('aktivitas')->info('reset_password_peserta', [
+            'id_peserta'  => $pesertaMagang->id_peserta_magang,
+            'id_pengguna' => $akun->id_pengguna,
+            'oleh'        => $idAdmin,
+        ]);
+
+        return redirect()
+            ->route('superadmin.akun.peserta.detail', $pesertaMagang)
+            ->with('reset_password_berhasil', [
+                'mode'               => 'reset',
+                'judul'              => 'Password Sementara Berhasil Dibuat Ulang',
+                'keterangan'         => 'Password baru telah menggantikan password sebelumnya dan langsung aktif untuk login. Sampaikan password baru ini kepada peserta.',
+                'nama'               => $nama,
+                'nim'                => $calon?->nomor_induk_pendidikan ?: '—',
+                'email_peserta'      => $calon?->email ?: $akun->email,
+                'email_login'        => $akun->email,
+                'akun_baru'          => true,
+                'password_sementara' => $passwordBaru,
+                'id_peserta'         => $pesertaMagang->id_peserta_magang,
+            ]);
+    }
+
+    /** Hasilkan password sementara acak 12 karakter yang aman dan memenuhi aturan sandi sistem. */
+    private function buatPasswordSementara(): string
+    {
+        $hurufBesar = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $hurufKecil = 'abcdefghijkmnpqrstuvwxyz';
+        $angka      = '23456789';
+        $simbol     = '!@#?';
+        $semua      = $hurufBesar . $hurufKecil . $angka . $simbol;
+
+        $karakter = [
+            $hurufBesar[random_int(0, strlen($hurufBesar) - 1)],
+            $hurufKecil[random_int(0, strlen($hurufKecil) - 1)],
+            $angka[random_int(0, strlen($angka) - 1)],
+            $simbol[random_int(0, strlen($simbol) - 1)],
+        ];
+
+        for ($i = 4; $i < 12; $i++) {
+            $karakter[] = $semua[random_int(0, strlen($semua) - 1)];
+        }
+
+        for ($i = count($karakter) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$karakter[$i], $karakter[$j]] = [$karakter[$j], $karakter[$i]];
+        }
+
+        return implode('', $karakter);
     }
 
     // ---------------------------------------------------------------- pembantu

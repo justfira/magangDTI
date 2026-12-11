@@ -21,9 +21,9 @@
     <div>
         <p class="kicker">Rekrutmen · Jalur Institusi</p>
         <h1>Permohonan Institusi</h1>
-        <p class="sub-judul">Catat surat pengajuan magang dari institusi pengirim. Permohonan yang diisi institusi lewat form online juga masuk ke sini.</p>
     </div>
     <div class="kepala-aksi">
+        <button type="button" class="btn btn-garis" id="btn-pengaturan-kuota" onclick="bukaModalKuota()"><x-ikon nama="pengaturan" /> Pengaturan Kuota ({{ $maksPeserta }})</button>
         <a class="btn btn-garis" href="{{ route('publik.permohonan.create') }}" target="_blank" rel="noopener"><x-ikon nama="mata" /> Lihat Form Publik</a>
         <a class="btn" href="{{ route('superadmin.permohonan.create') }}"><x-ikon nama="plus" /> Tambah Permohonan</a>
     </div>
@@ -123,4 +123,72 @@
     </div>
     {{ $permohonan->links() }}
 </div>
+
+<dialog class="dialog-aksi" id="modal-pengaturan-kuota" aria-labelledby="judul-modal-kuota">
+    <form method="POST" action="{{ route('superadmin.permohonan.kuota') }}">
+        @csrf
+        @method('PUT')
+        <div class="isi">
+            <span class="dialog-ikon"><x-ikon nama="pengaturan" /></span>
+            <div class="dialog-badan">
+                <h2 id="judul-modal-kuota">Pengaturan Kuota Pendaftar</h2>
+                <p>Atur batas maksimal pendaftar dalam satu form permohonan institusi (berlaku otomatis untuk form publik dan form Superadmin, minimal 1 peserta).</p>
+                <div style="margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span class="status status-info">Aktif: {{ $maksPeserta }} peserta per form</span>
+                    @if ($rekamKuota?->updated_at)
+                        <span class="redup" style="font-size: 12px;">
+                            Diperbarui {{ \Illuminate\Support\Carbon::parse($rekamKuota->updated_at)->translatedFormat('d M Y, H:i') }}
+                            @if ($rekamKuota->diperbaruiOleh)
+                                oleh {{ $rekamKuota->diperbaruiOleh->nama_lengkap }}
+                            @endif
+                        </span>
+                    @endif
+                </div>
+                <label class="dialog-sandi" for="kuota_maks_peserta">
+                    Maksimal pendaftar per form <span class="wajib">*</span>
+                    <input id="kuota_maks_peserta"
+                           name="kuota_maks_peserta"
+                           type="number"
+                           min="1"
+                           step="1"
+                           required
+                           value="{{ old('kuota_maks_peserta', $maksPeserta) }}"
+                           @class(['salah' => $errors->has('kuota_maks_peserta')])>
+                    @error('kuota_maks_peserta')
+                        <span class="pesan-salah">{{ $message }}</span>
+                    @enderror
+                </label>
+            </div>
+        </div>
+        <div class="kaki">
+            <button type="button" class="btn btn-garis" onclick="tutupModalKuota()">Batal</button>
+            <button type="submit" class="btn"><x-ikon nama="centang-saja" /> Simpan Kuota</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+function bukaModalKuota() {
+    var modal = document.getElementById('modal-pengaturan-kuota');
+    if (modal && typeof modal.showModal === 'function') {
+        modal.showModal();
+        var inp = document.getElementById('kuota_maks_peserta');
+        if (inp) { inp.focus(); inp.select(); }
+    }
+}
+function tutupModalKuota() {
+    var modal = document.getElementById('modal-pengaturan-kuota');
+    if (modal && modal.open) { modal.close(); }
+}
+document.addEventListener('DOMContentLoaded', function () {
+    var modal = document.getElementById('modal-pengaturan-kuota');
+    if (!modal) { return; }
+    modal.addEventListener('click', function (e) {
+        if (e.target === modal) { tutupModalKuota(); }
+    });
+    @if ($errors->has('kuota_maks_peserta'))
+        bukaModalKuota();
+    @endif
+});
+</script>
 @endsection

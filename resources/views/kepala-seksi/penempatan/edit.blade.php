@@ -15,24 +15,6 @@
     </div>
 </div>
 
-{{-- ===== FLASH MESSAGE ===== --}}
-@if (session('sukses'))
-    <div class="alert alert-sukses" role="alert">{{ session('sukses') }}</div>
-@endif
-@if (session('gagal'))
-    <div class="alert alert-gagal" role="alert">{{ session('gagal') }}</div>
-@endif
-@if ($errors->any())
-    <div class="alert alert-gagal" role="alert">
-        <b>Terdapat kesalahan:</b>
-        <ul style="margin:6px 0 0 18px;padding:0">
-            @foreach ($errors->all() as $err)
-                <li>{{ $err }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 @php
     $calon  = $peserta->keputusan?->calon;
     $pengaj = $calon?->pengajuan;
@@ -56,7 +38,7 @@
         <div class="kartu">
             <div class="kartu-kepala">
                 <div class="kartu-judul">
-                    <span class="ikon-bulat"><x-ikon nama="orang" /></span>
+                    <span class="ikon-bulat"><x-ikon nama="pengguna" /></span>
                     <div>
                         <h2>Informasi Peserta</h2>
                     </div>
@@ -101,7 +83,7 @@
                     </dd>
 
                     @if ($calon?->no_hp)
-                        <dt><x-ikon nama="orang" /> Nomor HP</dt>
+                        <dt><x-ikon nama="pengguna" /> Nomor HP</dt>
                         <dd>{{ $calon->no_hp }}</dd>
                     @endif
 
@@ -304,8 +286,59 @@
 
 </div>
 
+@if ($daftarMentor->isNotEmpty())
+<dialog class="dialog-aksi" id="modal-konfirmasi-penempatan" aria-labelledby="judul-konf-penempatan">
+    <div class="isi">
+        <span class="dialog-ikon"><x-ikon nama="lokasi" /></span>
+        <div class="dialog-badan">
+            <h2 id="judul-konf-penempatan">Konfirmasi Penempatan</h2>
+            <p>Apakah Anda yakin ingin menetapkan penempatan peserta berikut?</p>
+            <dl class="rincian">
+                <dt>Peserta</dt>
+                <dd id="konf-penempatan-peserta">{{ $calon?->nama_lengkap ?? '—' }}</dd>
+                <dt>Mentor Pembimbing</dt>
+                <dd id="konf-penempatan-mentor">—</dd>
+                <dt>Seksi Tujuan</dt>
+                <dd>{{ $seksiKasi?->nama_seksi ?? '—' }}</dd>
+            </dl>
+            <div class="konf-peringatan" role="note">
+                <x-ikon nama="peringatan" />
+                <div>
+                    <b>Perhatian:</b> Setelah penempatan disimpan, data penempatan tidak dapat diubah melalui halaman ini.
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="kaki">
+        <button type="button" class="btn btn-garis" id="btn-batal-konf-penempatan">Batal</button>
+        <button type="button" class="btn" id="btn-ya-konf-penempatan">
+            <x-ikon nama="centang-saja" /> Ya, Simpan Penempatan
+        </button>
+    </div>
+</dialog>
+@endif
+
 {{-- ===== CSS TAMBAHAN ===== --}}
 <style>
+.konf-peringatan {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--kuning-muda, #fef3c7);
+    border: 1px solid rgba(202, 138, 4, .35);
+    color: #78350f;
+    font-size: 12.5px;
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+.konf-peringatan .ikon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
 /* Layout dua kolom */
 .layout-dua-kolom {
     display: grid;
@@ -795,7 +828,50 @@
         });
     }
 
+    var modalKonf = document.getElementById('modal-konfirmasi-penempatan');
+    var btnBatal  = document.getElementById('btn-batal-konf-penempatan');
+    var btnYa     = document.getElementById('btn-ya-konf-penempatan');
+    var btnSimpan = document.getElementById('btn-simpan');
+    var elPeserta = document.getElementById('konf-penempatan-peserta');
+    var elMentor  = document.getElementById('konf-penempatan-mentor');
+    var sedangMengirim = false;
+
+    function tutupModalKonf() {
+        if (modalKonf && modalKonf.open) {
+            modalKonf.close();
+        }
+    }
+
+    if (btnBatal) {
+        btnBatal.addEventListener('click', tutupModalKonf);
+    }
+
+    if (modalKonf) {
+        modalKonf.addEventListener('click', function (e) {
+            if (e.target === modalKonf && !sedangMengirim) {
+                tutupModalKonf();
+            }
+        });
+    }
+
+    if (btnYa) {
+        btnYa.addEventListener('click', function () {
+            if (!form || sedangMengirim) { return; }
+            sedangMengirim = true;
+            btnYa.disabled = true;
+            btnYa.textContent = 'Menyimpan...';
+            if (btnBatal) { btnBatal.disabled = true; }
+            if (btnSimpan) { btnSimpan.disabled = true; }
+            form.dataset.terkonfirmasi = '1';
+            tutupModalKonf();
+            form.submit();
+        });
+    }
+
     form?.addEventListener('submit', function (e) {
+        if (sedangMengirim || form.dataset.terkonfirmasi === '1') {
+            return;
+        }
         if (!select || !select.value) {
             e.preventDefault();
             if (trigger) trigger.classList.add('salah');
@@ -809,16 +885,19 @@
             return;
         }
 
-        var label = select.options[select.selectedIndex]?.text ?? '';
-        var nama  = @json($calon?->nama_lengkap ?? '—');
-        var msg   = 'Konfirmasi Penempatan\n\n'
-                  + 'Peserta  : ' + nama + '\n'
-                  + 'Mentor   : ' + label.trim() + '\n\n'
-                  + 'Penempatan ini tidak dapat diubah setelah disimpan.\n'
-                  + 'Lanjutkan?';
-        if (!confirm(msg)) {
-            e.preventDefault();
+        if (!modalKonf || typeof modalKonf.showModal !== 'function') {
+            return;
         }
+
+        e.preventDefault();
+        var opsiTerpilih = select.options[select.selectedIndex];
+        var labelMentor = (opsiTerpilih?.text || '').trim();
+        var namaPeserta = @json($calon?->nama_lengkap ?? '—');
+
+        if (elPeserta) { elPeserta.textContent = namaPeserta; }
+        if (elMentor)  { elMentor.textContent  = labelMentor || '—'; }
+        modalKonf.showModal();
+        if (btnYa) { btnYa.focus(); }
     });
 })();
 </script>

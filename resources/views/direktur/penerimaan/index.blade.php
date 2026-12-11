@@ -14,13 +14,7 @@
     <div>
         <p class="kicker">Penerimaan · Direktur</p>
         <h1>Persetujuan Penerimaan</h1>
-        <p class="sub-judul">Setujui atau tolak penerimaan calon berdasarkan rekomendasi Kepala Seksi.</p>
     </div>
-</div>
-
-<div class="alert alert-peringatan pn-banner" role="note">
-    <x-ikon nama="info" />
-    <span><b>Menunggu konfirmasi DTI.</b> {{ Alur::BANNER_DIREKTUR }}</span>
 </div>
 
 <div class="statistik-grid">
@@ -49,7 +43,7 @@
         </form>
         <div class="tabel-wadah">
         <table>
-            <thead><tr><th>Pendaftar</th><th>Rekomendasi</th><th>Status</th><th class="aksi-tabel">Aksi</th></tr></thead>
+            <thead><tr><th>{{ $tab === 'riwayat' ? 'Pendaftar / Peserta' : 'Calon Peserta' }}</th><th>Rekomendasi</th><th>Status</th><th class="aksi-tabel">Aksi</th></tr></thead>
             <tbody>
             @forelse ($daftar as $k)
                 <tr @class(['pn-terpilih' => $terpilih?->id_keputusan === $k->id_keputusan])>
@@ -61,6 +55,9 @@
                     <td>
                         @if ($k->keputusan)
                             <span class="status {{ Alur::kelasStatus($k->keputusan) }}">{{ $k->keputusan }}</span>
+                            @if ($k->pesertaMagang)
+                                <small class="redup" style="display:block;margin-top:4px">Peserta Magang</small>
+                            @endif
                         @else
                             <span class="status status-peringatan">Menunggu</span>
                         @endif
@@ -115,6 +112,9 @@
                         <b>Keputusan Direktur{{ $terpilih->keputusan ? ' · '.$terpilih->keputusan : '' }}</b>
                         <span>{{ $terpilih->keputusan ? ($terpilih->direktur?->pengguna?->nama_lengkap ?? '—').' · '.$terpilih->waktu_keputusan?->translatedFormat('d M Y, H:i') : 'Menunggu keputusan Anda' }}</span>
                         @if ($terpilih->catatan_keputusan)<p class="pn-kutip">{{ $terpilih->catatan_keputusan }}</p>@endif
+                        @if ($terpilih->pesertaMagang)
+                            <span style="display:block;margin-top:6px"><span class="status status-sukses">Peserta Magang · Sudah Diaktifkan</span></span>
+                        @endif
                     </li>
                 </ol>
 

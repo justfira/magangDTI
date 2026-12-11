@@ -40,7 +40,7 @@ class RekomendasiPenerimaanController extends Controller
         $ringkasan = ['menunggu' => (clone $dasarMenunggu)->count(), 'riwayat' => (clone $dasarRiwayat)->count()];
 
         $daftar = ($tab === 'riwayat' ? $dasarRiwayat : $dasarMenunggu)
-            ->with(['pengajuan', 'keputusanPenerimaan'])
+            ->with(['pengajuan', 'keputusanPenerimaan.pesertaMagang'])
             ->when($cari !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('nama_lengkap', 'like', "%{$cari}%")
                 ->orWhere('institusi_asal', 'like', "%{$cari}%")
@@ -53,6 +53,7 @@ class RekomendasiPenerimaanController extends Controller
             $terpilih = CalonPeserta::with([
                 'pengajuan.program.syaratDokumenProgram', 'pengajuan.dokumenPengajuan', 'pengajuan.pemeriksa.pengguna',
                 'pengajuan.calonPeserta.keputusanPenerimaan', 'keputusanPenerimaan.kepalaSeksi.pengguna', 'keputusanPenerimaan.direktur.pengguna',
+                'keputusanPenerimaan.pesertaMagang',
             ])->find($request->integer('calon'));
         }
 

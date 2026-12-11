@@ -35,6 +35,7 @@
         <button type="button" class="btn btn-garis btn-kecil" data-tambah-baris><x-ikon nama="tambah-orang" /> Tambah peserta</button>
         <span class="tp-hitung" data-hitung aria-live="polite"></span>
     </div>
+    <p class="tp-penuh" data-info-penuh role="status" aria-live="polite" hidden></p>
     @error('peserta')<span class="pesan-salah">{{ $message }}</span>@enderror
 </div>
 
@@ -47,14 +48,31 @@ document.addEventListener('DOMContentLoaded', function () {
         var templat = tp.querySelector('[data-templat-baris]');
         var tombolTambah = tp.querySelector('[data-tambah-baris]');
         var hitung = tp.querySelector('[data-hitung]');
-        var maks = parseInt(tp.dataset.maks || '20', 10);
+        var infoPenuh = tp.querySelector('[data-info-penuh]');
+        var maks = Math.max(1, parseInt(tp.dataset.maks || '1', 10) || 1);
         var indeks = wadah.querySelectorAll('[data-baris]').length;
 
         function segarkan() {
             var baris = wadah.querySelectorAll('[data-baris]');
             baris.forEach(function (tr, n) { tr.querySelector('[data-no]').textContent = n + 1; });
-            tombolTambah.disabled = baris.length >= maks;
-            hitung.textContent = baris.length + ' dari maks. ' + maks + ' peserta';
+            var jumlah = baris.length;
+            tombolTambah.disabled = jumlah >= maks;
+            hitung.textContent = jumlah + ' dari maks. ' + maks + ' peserta';
+
+            if (! infoPenuh) { return; }
+            if (jumlah > maks) {
+                infoPenuh.textContent = 'Jumlah peserta melebihi kuota form (' + jumlah + '/' + maks + ' pendaftar). Hapus ' + (jumlah - maks) + ' baris sebelum menyimpan.';
+                infoPenuh.classList.add('tp-penuh--lebih');
+                infoPenuh.hidden = false;
+            } else if (jumlah === maks) {
+                infoPenuh.textContent = 'Kuota pendaftaran untuk form ini sudah penuh (' + maks + ' dari ' + maks + ' pendaftar). Anda tidak dapat menambah peserta lagi pada form ini.';
+                infoPenuh.classList.remove('tp-penuh--lebih');
+                infoPenuh.hidden = false;
+            } else {
+                infoPenuh.textContent = '';
+                infoPenuh.classList.remove('tp-penuh--lebih');
+                infoPenuh.hidden = true;
+            }
         }
 
         tombolTambah.addEventListener('click', function () {

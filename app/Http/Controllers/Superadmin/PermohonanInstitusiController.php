@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengajuan;
+use App\Models\Pengaturan;
 use App\Services\GagalUnggahSurat;
+use App\Services\KuotaPermohonanPenuhException;
 use App\Services\PermohonanInstitusiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,14 +62,50 @@ class PermohonanInstitusiController extends Controller
             ->orderByDesc('tanggal_pengajuan')->orderByDesc('id_pengajuan')
             ->paginate(10)->withQueryString();
 
-        return view('superadmin.permohonan.index', compact('permohonan', 'ringkasan', 'jumlahPerStatus', 'status', 'cari'));
+        $maksPeserta = $this->layanan->kuotaMaksPeserta();
+        $rekamKuota = Pengaturan::with('diperbaruiOleh')->find(PermohonanInstitusiService::KUNCI_KUOTA_FORM);
+
+        return view('superadmin.permohonan.index', compact(
+            'permohonan',
+            'ringkasan',
+            'jumlahPerStatus',
+            'status',
+            'cari',
+            'maksPeserta',
+            'rekamKuota'
+        ));
+    }
+
+    /** Simpan pengaturan batas maksimal pendaftar per form oleh Superadmin. */
+    public function simpanKuota(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kuota_maks_peserta' => ['required', 'integer', 'min:1', 'max:100000'],
+        ], [
+            'kuota_maks_peserta.required' => 'Kuota maksimal pendaftar wajib diisi.',
+            'kuota_maks_peserta.integer' => 'Kuota maksimal pendaftar harus berupa angka bulat.',
+            'kuota_maks_peserta.min' => 'Kuota maksimal pendaftar minimal 1.',
+            'kuota_maks_peserta.max' => 'Kuota maksimal pendaftar maksimal 100.000.',
+        ]);
+
+        $kuotaLama = $this->layanan->kuotaMaksPeserta();
+        $kuotaBaru = $this->layanan->simpanKuotaMaksPeserta((int) $data['kuota_maks_peserta'], auth()->id());
+
+        Log::channel('aktivitas')->info('kuota_permohonan_institusi_diubah', [
+            'kuota_lama' => $kuotaLama,
+            'kuota_baru' => $kuotaBaru,
+            'oleh' => auth()->id(),
+        ]);
+
+        return redirect()->route('superadmin.permohonan.index')
+            ->with('sukses', "Kuota maksimal pendaftar per form berhasil diperbarui menjadi {$kuotaBaru} peserta.");
     }
 
     /** Langkah 3–4: form permohonan institusi. */
     public function create(): View
     {
         return view('superadmin.permohonan.form', [
-            'maksPeserta' => PermohonanInstitusiService::MAKS_PESERTA,
+            'maksPeserta' => $this->layanan->kuotaMaksPeserta(),
             'maksKb' => PermohonanInstitusiService::MAKS_KB,
         ]);
     }
@@ -78,7 +116,7 @@ class PermohonanInstitusiController extends Controller
         $validator = $this->layanan->validator($request);
         if ($validator->fails()) {
             return back()->withErrors($validator)->withInput()
-                ->with('gagal', PermohonanInstitusiService::PESAN_TIDAK_VALID);   // A1
+                ->with('gagal', $validator->errors()->first('peserta') ?: PermohonanInstitusiService::PESAN_TIDAK_VALID);   // A1
         }
 
         $pegawai = $this->pegawaiLogin();
@@ -88,6 +126,9 @@ class PermohonanInstitusiController extends Controller
 
         try {
             $pengajuan = $this->layanan->simpan($validator->validated(), $request->file('surat'), $pegawai);
+        } catch (KuotaPermohonanPenuhException $e) {
+            return back()->withInput()->withErrors(['peserta' => $e->getMessage()])
+                ->with('gagal', $e->getMessage());
         } catch (GagalUnggahSurat) {
             return back()->withInput()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_UNGGAH);  // E2
         } catch (Throwable $e) {

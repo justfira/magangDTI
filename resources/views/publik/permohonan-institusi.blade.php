@@ -149,7 +149,7 @@
                 {{-- Bagian 3 --}}
                 <fieldset class="inst-kartu">
                     <legend class="inst-judul-bagian"><span class="inst-no">3</span> Data peserta</legend>
-                    <p class="inst-ket">Satu baris untuk satu peserta, sesuai nama yang tercantum di surat. Klik <b>Tambah peserta</b> untuk menambah baris.</p>
+                    <p class="inst-ket">Satu baris untuk satu peserta (maks. {{ $maksPeserta }} pendaftar per form), sesuai nama yang tercantum di surat. Klik <b>Tambah peserta</b> untuk menambah baris.</p>
                     @include('permohonan._tabel-peserta', ['maksPeserta' => $maksPeserta])
                 </fieldset>
 

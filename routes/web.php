@@ -63,6 +63,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::resource('superadmin/program-magang', Controllers\Superadmin\ProgramMagangController::class)
             ->only(['index', 'create', 'store', 'edit', 'update'])->names('superadmin.program-magang');   // UC-02 (sudah jadi)
         Route::get('/superadmin/permohonan-institusi', [Controllers\Superadmin\PermohonanInstitusiController::class, 'index'])->name('superadmin.permohonan.index');
+        Route::put('/superadmin/permohonan-institusi/kuota', [Controllers\Superadmin\PermohonanInstitusiController::class, 'simpanKuota'])->name('superadmin.permohonan.kuota');
         Route::get('/superadmin/permohonan-institusi/create', [Controllers\Superadmin\PermohonanInstitusiController::class, 'create'])->name('superadmin.permohonan.create');
         Route::post('/superadmin/permohonan-institusi', [Controllers\Superadmin\PermohonanInstitusiController::class, 'store'])->name('superadmin.permohonan.store');
         Route::get('/superadmin/permohonan-institusi/{pengajuan}', [Controllers\Superadmin\PermohonanInstitusiController::class, 'show'])->whereNumber('pengajuan')->name('superadmin.permohonan.show');
@@ -82,6 +83,8 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::post('/superadmin/akun/{pengguna}/aktifkan', [Controllers\Superadmin\AkunController::class, 'aktifkan'])->name('superadmin.akun.aktifkan');
         Route::get('/superadmin/akun/peserta-diterima', [Controllers\Superadmin\AkunController::class, 'pesertaDiterima'])->name('superadmin.akun.diterima');
         Route::post('/superadmin/akun/peserta-diterima/{keputusan}', [Controllers\Superadmin\AkunController::class, 'aktivasiPeserta'])->name('superadmin.akun.aktivasi');
+        Route::get('/superadmin/akun/peserta/{pesertaMagang}', [Controllers\Superadmin\AkunController::class, 'detailPeserta'])->whereNumber('pesertaMagang')->name('superadmin.akun.peserta.detail');
+        Route::post('/superadmin/akun/peserta/{pesertaMagang}/reset-password', [Controllers\Superadmin\AkunController::class, 'resetPasswordPeserta'])->whereNumber('pesertaMagang')->name('superadmin.akun.peserta.reset-password');
         Route::get('/superadmin/presensi', [Controllers\Superadmin\KelolaPresensiController::class, 'index'])->name('superadmin.presensi.index');
         Route::get('/superadmin/presensi/rekap', [Controllers\Superadmin\KelolaPresensiController::class, 'rekap'])->name('superadmin.presensi.rekap');
         Route::get('/superadmin/presensi/rekap/csv', [Controllers\Superadmin\KelolaPresensiController::class, 'eksporCsv'])->name('superadmin.presensi.csv');

@@ -98,6 +98,11 @@ class PesertaMagang extends Model
         return $this->hasMany(PenyelesaianMagang::class, 'id_peserta_magang', 'id_peserta_magang');
     }
 
+    public function riwayatAktivitasAkun(): HasMany
+    {
+        return $this->hasMany(RiwayatAktivitasAkun::class, 'id_peserta_magang', 'id_peserta_magang');
+    }
+
     /** Data diri peserta diambil dari calon_peserta lewat keputusan penerimaan. */
     public function calonPeserta(): ?CalonPeserta
     {
@@ -107,6 +112,23 @@ class PesertaMagang extends Model
     public function scopeAktif($query)
     {
         return $query->where('status_magang', 'Aktif');
+    }
+
+    /** Peserta yang sedang berlangsung sesuai status DB atau periode tanggal magang (WIB). */
+    public function scopeBerlangsung($query, ?CarbonInterface $referensi = null)
+    {
+        $hariIni = ($referensi
+            ? Carbon::instance($referensi)->timezone(self::ZONA_WAKTU)
+            : Carbon::today(self::ZONA_WAKTU))->toDateString();
+
+        return $query->whereNotIn('status_magang', ['Selesai', 'Dihentikan'])
+            ->where(function ($q) use ($hariIni) {
+                $q->where('status_magang', 'Aktif')
+                    ->orWhere(function ($periode) use ($hariIni) {
+                        $periode->whereDate('tanggal_mulai', '<=', $hariIni)
+                            ->whereDate('tanggal_selesai', '>=', $hariIni);
+                    });
+            });
     }
 
     /** Pemeriksa tugas, logbook, izin/susulan, dan evaluasi = mentor peserta ini. */

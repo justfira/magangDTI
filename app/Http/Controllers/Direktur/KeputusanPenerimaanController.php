@@ -35,7 +35,7 @@ class KeputusanPenerimaanController extends Controller
             'riwayat' => KeputusanPenerimaan::whereNotNull('keputusan')->count(),
         ];
 
-        $daftar = KeputusanPenerimaan::with(['calon.pengajuan'])
+        $daftar = KeputusanPenerimaan::with(['calon.pengajuan', 'pesertaMagang'])
             ->when($tab === 'menunggu', fn ($q) => $q->whereNull('keputusan'), fn ($q) => $q->whereNotNull('keputusan'))
             ->when($cari !== '', fn ($q) => $q->whereHas('calon', fn ($c) => $c
                 ->where('nama_lengkap', 'like', "%{$cari}%")
@@ -47,7 +47,7 @@ class KeputusanPenerimaanController extends Controller
         if ($request->filled('keputusan')) {
             $terpilih = KeputusanPenerimaan::with([
                 'calon.pengajuan.program.syaratDokumenProgram', 'calon.pengajuan.dokumenPengajuan', 'calon.pengajuan.pemeriksa.pengguna',
-                'kepalaSeksi.pengguna', 'direktur.pengguna',
+                'kepalaSeksi.pengguna', 'direktur.pengguna', 'pesertaMagang',
             ])->find($request->integer('keputusan'));
         }
 

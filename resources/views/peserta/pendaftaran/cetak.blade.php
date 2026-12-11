@@ -245,7 +245,7 @@
     </div>
 
     <div class="kotak-info">
-        <h3>Data Calon Peserta</h3>
+        <h3>{{ $calon?->keputusanPenerimaan?->pesertaMagang ? 'Data Peserta Magang' : 'Data Calon Peserta' }}</h3>
         <table class="meta">
             <tr>
                 <td class="label">Nama Lengkap</td>

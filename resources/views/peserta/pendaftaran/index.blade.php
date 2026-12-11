@@ -112,7 +112,7 @@
             {{-- Ringkasan Data Diri --}}
             <div style="padding: 16px; background: var(--permukaan-2); border-radius: 12px; margin-bottom: 20px;">
                 <h3 style="margin: 0 0 12px; font-size: 14.5px; display: flex; align-items: center; gap: 8px;">
-                    <x-ikon nama="pengguna" /> Data Calon Peserta
+                    <x-ikon nama="pengguna" /> {{ $keputusan?->pesertaMagang ? 'Data Peserta Magang' : 'Data Calon Peserta' }}
                 </h3>
                 <div class="dua-kolom" style="gap: 8px 24px; font-size: 13.5px;">
                     <div><span class="redup">Nama Lengkap:</span> <b>{{ $calon?->nama_lengkap ?? '-' }}</b></div>

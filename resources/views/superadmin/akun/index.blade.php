@@ -106,6 +106,8 @@
             @php
                 $pegawai = in_array($a->kodePeran(), \App\Support\Peran::PEGAWAI, true);
                 $varianInisial = 'v'.(crc32($a->kodePeran() ?? '') % 5);
+                $peranTampil = $a->namaPeranTampil();
+                $pesertaAktif = ! $pegawai ? $a->pesertaMagang->sortByDesc('id_peserta_magang')->first() : null;
             @endphp
             <tr>
                 <td>
@@ -117,7 +119,7 @@
                         </div>
                     </div>
                 </td>
-                <td><span class="chip chip-hijau">{{ $a->peran->nama_peran }}</span></td>
+                <td><span class="chip {{ ($pegawai || $peranTampil === 'Peserta Magang') ? 'chip-hijau' : '' }}">{{ $peranTampil }}</span></td>
                 <td>
                     @if ($a->pegawai)
                         {{ $a->pegawai->seksi?->nama_seksi ?? '—' }}<br><small class="redup">{{ $a->pegawai->nip ?? '—' }}</small>
@@ -129,6 +131,8 @@
                 <td class="aksi-tabel">
                     @if ($pegawai)
                         <a class="btn btn-garis btn-kecil" href="{{ route('superadmin.akun.edit', $a) }}"><x-ikon nama="ubah" /> Ubah</a>
+                    @elseif ($pesertaAktif)
+                        <a class="btn btn-garis btn-kecil" href="{{ route('superadmin.akun.peserta.detail', $pesertaAktif) }}"><x-ikon nama="mata" /> Detail</a>
                     @endif
                     @unless ($a->is(auth()->user()))
                         @if ($a->isAktif())
@@ -136,7 +140,7 @@
                                   data-dialog-aksi data-sandi="1" data-jenis="bahaya" data-tombol="Ya, Nonaktifkan"
                                   data-judul="Nonaktifkan akun ini?"
                                   data-pesan="Pengguna tidak akan bisa login, dan sesi yang sedang berjalan langsung diakhiri. Akun bisa diaktifkan kembali kapan saja."
-                                  data-rincian="{{ json_encode(['Nama' => $a->nama_lengkap, 'Email' => $a->email, 'Peran' => $a->peran->nama_peran]) }}">@csrf
+                                  data-rincian="{{ json_encode(['Nama' => $a->nama_lengkap, 'Email' => $a->email, 'Peran' => $peranTampil]) }}">@csrf
                                 <button class="btn btn-kecil btn-garis-bahaya">Nonaktifkan</button>
                             </form>
                         @else
@@ -144,7 +148,7 @@
                                   data-dialog-aksi data-sandi="1" data-tombol="Ya, Aktifkan"
                                   data-judul="Aktifkan kembali akun ini?"
                                   data-pesan="Pengguna akan bisa login lagi dengan peran dan password yang sama seperti sebelumnya."
-                                  data-rincian="{{ json_encode(['Nama' => $a->nama_lengkap, 'Email' => $a->email, 'Peran' => $a->peran->nama_peran]) }}">@csrf
+                                  data-rincian="{{ json_encode(['Nama' => $a->nama_lengkap, 'Email' => $a->email, 'Peran' => $peranTampil]) }}">@csrf
                                 <button class="btn btn-kecil btn-garis">Aktifkan</button>
                             </form>
                         @endif

@@ -14,7 +14,6 @@
     <div>
         <p class="kicker">Penerimaan · Kepala Seksi</p>
         <h1>Rekomendasi Penerimaan</h1>
-        <p class="sub-judul">Beri rekomendasi Terima atau Tolak untuk calon dari pengajuan yang sudah dinyatakan lengkap oleh Superadmin.</p>
     </div>
 </div>
 
@@ -44,7 +43,7 @@
         </form>
         <div class="tabel-wadah">
         <table>
-            <thead><tr><th>Pendaftar</th><th>Jalur</th><th>{{ $tab === 'riwayat' ? 'Rekomendasi' : 'Status' }}</th><th class="aksi-tabel">Aksi</th></tr></thead>
+            <thead><tr><th>{{ $tab === 'riwayat' ? 'Pendaftar / Peserta' : 'Calon Peserta' }}</th><th>Jalur</th><th>{{ $tab === 'riwayat' ? 'Rekomendasi' : 'Status' }}</th><th class="aksi-tabel">Aksi</th></tr></thead>
             <tbody>
             @forelse ($daftar as $c)
                 <tr @class(['pn-terpilih' => $terpilih?->id_calon === $c->id_calon])>
@@ -56,6 +55,9 @@
                     <td>
                         @if ($c->keputusanPenerimaan)
                             <span class="status {{ Alur::kelasStatus($c->keputusanPenerimaan->rekomendasi) }}">{{ $c->keputusanPenerimaan->rekomendasi }}</span>
+                            @if ($c->keputusanPenerimaan->pesertaMagang)
+                                <small class="redup" style="display:block;margin-top:4px">Peserta Magang</small>
+                            @endif
                         @else
                             <span class="status status-info">Lengkap</span>
                         @endif
@@ -82,7 +84,7 @@
             <section class="kartu">
                 <div class="pn-panel-kosong">
                     <x-ikon nama="papan-centang" />
-                    <b>Pilih calon dari daftar</b>
+                    <b>Pilih {{ $tab === 'riwayat' ? 'data' : 'calon peserta' }} dari daftar</b>
                     Klik <b>Detail</b> untuk melihat data, dokumen, dan memberi rekomendasi.
                 </div>
             </section>
@@ -117,6 +119,9 @@
                             <p style="margin:8px 0 0">Keputusan Direktur:
                                 @if ($k->keputusan)<span class="status {{ Alur::kelasStatus($k->keputusan) }}">{{ $k->keputusan }}</span>@else<b>menunggu</b>@endif
                             </p>
+                            @if ($k->pesertaMagang)
+                                <p style="margin:6px 0 0">Status: <span class="status status-sukses">Peserta Magang</span></p>
+                            @endif
                         </div>
                     </div>
                 @elseif ($p->status_pengajuan !== 'Lengkap')

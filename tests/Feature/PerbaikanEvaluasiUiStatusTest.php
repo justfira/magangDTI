@@ -189,15 +189,18 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
         try {
             [, $pm] = $this->buatPesertaDenganPeriode('DTI-PLACE', '2026-12-05', '2026-12-12', 'Belum Mulai', false);
 
-            // Index KaSi: tidak ada "UC-07" dan tidak ada deskripsi kecil lama
+            // Index KaSi: tidak ada "UC-07", tidak ada angka di samping judul, badge tab menunggu tetap ada, dan ada tombol Atur Penempatan
             $this->actingAs($this->kasiUser)
                 ->get(route('kasi.penempatan.index'))
                 ->assertOk()
-                ->assertSee('Penempatan Peserta Magang')
+                ->assertSee('<h1>Penempatan Peserta Magang</h1>', false)
+                ->assertSee('badge-tab')
+                ->assertSee('Atur Penempatan')
+                ->assertDontSee('angka-pil')
                 ->assertDontSee('UC-07')
                 ->assertDontSee('Tempatkan peserta magang yang sudah diaktifkan');
 
-            // Edit KaSi: tidak ada "UC-07", hanya satu tombol kembali, dropdown mentor modern ada
+            // Edit KaSi: tidak ada "UC-07", hanya satu tombol kembali, custom modal konfirmasi ada (tanpa confirm bawaan browser)
             $responseEdit = $this->actingAs($this->kasiUser)
                 ->get(route('kasi.penempatan.edit', $pm))
                 ->assertOk()
@@ -205,20 +208,30 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
                 ->assertSee('Mentor Pembimbing')
                 ->assertSee('Dr. Budi Mentor')
                 ->assertSee('Sedang Berlangsung')
+                ->assertSee('id="modal-konfirmasi-penempatan"', false)
+                ->assertSee('Konfirmasi Penempatan')
+                ->assertSee('Ya, Simpan Penempatan')
+                ->assertDontSee('confirm(msg)')
                 ->assertDontSee('UC-07')
                 ->assertDontSee('Pilih mentor pembimbing dari');
 
             $html = $responseEdit->getContent();
             $this->assertSame(1, substr_count($html, 'Kembali ke Daftar'));
-            $this->assertStringNotContainsString('>Batal<', $html);
 
-            // Simpan penempatan mentor tetap berjalan normal
+            // Simpan penempatan mentor tetap berjalan normal dan tampilkan notifikasi sukses tunggal
             $this->actingAs($this->kasiUser)
                 ->put(route('kasi.penempatan.update', $pm), ['id_mentor' => $this->mentor->id_pegawai])
                 ->assertRedirect(route('kasi.penempatan.index', ['tab' => 'riwayat']))
                 ->assertSessionHas('sukses');
 
             $this->assertSame($this->mentor->id_pegawai, $pm->fresh()->id_mentor);
+
+            $riwayatHtml = $this->actingAs($this->kasiUser)
+                ->get(route('kasi.penempatan.index', ['tab' => 'riwayat']))
+                ->assertOk()
+                ->assertSee('alert-sukses')
+                ->getContent();
+            $this->assertSame(1, substr_count($riwayatHtml, 'berhasil ditempatkan dengan mentor'));
         } finally {
             Carbon::setTestNow();
         }

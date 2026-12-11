@@ -59,6 +59,11 @@ class Pengguna extends Authenticatable
         return $this->hasMany(PesertaMagang::class, 'id_pengguna', 'id_pengguna');
     }
 
+    public function riwayatAktivitasAkun(): HasMany
+    {
+        return $this->hasMany(RiwayatAktivitasAkun::class, 'id_pengguna', 'id_pengguna');
+    }
+
     /** Kolom password di tabel ini bernama password_hash. */
     public function getAuthPasswordName(): string
     {
@@ -83,6 +88,14 @@ class Pengguna extends Authenticatable
         return $this->status_akun === 'Aktif';
     }
 
+    /** Apakah akun ini sudah pernah diaktifkan menjadi peserta magang (punya record peserta_magang). */
+    public function sudahAktifSebagaiPeserta(): bool
+    {
+        return $this->relationLoaded('pesertaMagang')
+            ? $this->pesertaMagang->isNotEmpty()
+            : $this->pesertaMagang()->exists();
+    }
+
     /** Peserta magang yang sedang berjalan (status Belum Mulai / Aktif). */
     public function pesertaMagangBerjalan(): ?PesertaMagang
     {
@@ -93,7 +106,7 @@ class Pengguna extends Authenticatable
     public function namaPeranTampil(): string
     {
         if ($this->kodePeran() === \App\Support\Peran::PESERTA) {
-            return ($this->pesertaMagangBerjalan() || $this->pesertaMagang()->where('status_magang', 'Selesai')->exists())
+            return $this->sudahAktifSebagaiPeserta()
                 ? 'Peserta Magang'
                 : 'Calon Peserta';
         }

@@ -32,6 +32,21 @@
 .tp-kaki { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
 .tp-kaki .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 .tp-hitung { font-size: 12.5px; color: var(--redup); }
+.tp-penuh {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 119, 6, .3);
+  background: var(--kuning-muda, #fef3c7);
+  color: var(--peringatan, #92400e);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tp-penuh--lebih {
+  border-color: rgba(178, 58, 58, .3);
+  background: #fbeeee;
+  color: var(--gagal);
+}
 
 /* Layar sempit: tiap baris jadi kartu bertumpuk */
 @media (max-width: 720px) {

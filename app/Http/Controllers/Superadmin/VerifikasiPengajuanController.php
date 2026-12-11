@@ -71,6 +71,7 @@ class VerifikasiPengajuanController extends Controller
         $pengajuan->load([
             'program.syaratDokumenProgram', 'dokumenPengajuan', 'diajukanOleh', 'pemeriksa.pengguna', 'dicatatOleh.pengguna',
             'calonPeserta.keputusanPenerimaan.kepalaSeksi.pengguna', 'calonPeserta.keputusanPenerimaan.direktur.pengguna',
+            'calonPeserta.keputusanPenerimaan.pesertaMagang',
         ]);
 
         return view('superadmin.verifikasi.show', [

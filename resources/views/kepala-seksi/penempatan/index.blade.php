@@ -6,22 +6,9 @@
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Seksi {{ $seksiKasi?->nama_seksi ?? '—' }}</p>
-        <h1>
-            Penempatan Peserta Magang
-            @if ($jumlahMenunggu > 0)
-                <span class="angka-pil" title="{{ $jumlahMenunggu }} peserta menunggu penempatan">{{ $jumlahMenunggu }}</span>
-            @endif
-        </h1>
+        <h1>Penempatan Peserta Magang</h1>
     </div>
 </div>
-
-{{-- ===== FLASH MESSAGE ===== --}}
-@if (session('sukses'))
-    <div class="alert alert-sukses" role="alert">{{ session('sukses') }}</div>
-@endif
-@if (session('gagal'))
-    <div class="alert alert-gagal" role="alert">{{ session('gagal') }}</div>
-@endif
 
 {{-- ===== TAB ===== --}}
 <div class="tab-bar">

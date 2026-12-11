@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
             $pengguna = auth()->user();
             $kunci = $pengguna?->kodePeran();
             if ($kunci === Peran::PESERTA && ! $pengguna->pesertaMagangBerjalan()) {
-                $kunci = $pengguna->pesertaMagang()->where('status_magang', 'Selesai')->exists()
+                $kunci = $pengguna->sudahAktifSebagaiPeserta()
                     ? 'PESERTA_SELESAI'
                     : 'CALON';
             }

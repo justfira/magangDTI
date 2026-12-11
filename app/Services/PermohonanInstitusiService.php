@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Pegawai;
 use App\Models\Pengajuan;
+use App\Models\Pengaturan;
 use App\Models\Pengguna;
 use App\Support\Notifikasi;
 use App\Support\Peran;
@@ -30,7 +31,8 @@ class PermohonanInstitusiService
     public const FOLDER = 'permohonan-institusi';
     public const FORMAT_SURAT = ['pdf', 'jpg', 'jpeg', 'png'];
     public const MAKS_KB = 2048;                     // 2 MB
-    public const MAKS_PESERTA = 20;
+    public const KUNCI_KUOTA_FORM = 'kuota_maks_permohonan_institusi';
+    public const KUOTA_DEFAULT = 20;
 
     public const PESAN_SUKSES = 'Permohonan berhasil dicatat.';
     public const PESAN_TIDAK_VALID = 'Data belum lengkap atau berkas tidak sesuai.';   // A1
@@ -39,6 +41,25 @@ class PermohonanInstitusiService
 
     /** Kolom per baris peserta pada tabel form. */
     public const KOLOM_PESERTA = ['nama_lengkap', 'nomor_induk_pendidikan', 'jurusan_prodi', 'email', 'no_hp'];
+
+    /** Ambil batas maksimal pendaftar per form dari pengaturan database (minimal 1). */
+    public function kuotaMaksPeserta(bool $kunci = false): int
+    {
+        $kuota = $kunci
+            ? Pengaturan::ambilIntTerkunci(self::KUNCI_KUOTA_FORM, self::KUOTA_DEFAULT)
+            : Pengaturan::ambilInt(self::KUNCI_KUOTA_FORM, self::KUOTA_DEFAULT);
+
+        return max(1, $kuota);
+    }
+
+    /** Simpan pengaturan batas maksimal pendaftar per form oleh Superadmin. */
+    public function simpanKuotaMaksPeserta(int $kuota, ?int $idPengguna = null): int
+    {
+        $kuotaValid = max(1, $kuota);
+        Pengaturan::simpan(self::KUNCI_KUOTA_FORM, $kuotaValid, $idPengguna);
+
+        return $kuotaValid;
+    }
 
     /**
      * Validasi A1 dengan pesan error per kolom. Baris peserta yang dibiarkan kosong seluruhnya diabaikan.
@@ -50,6 +71,7 @@ class PermohonanInstitusiService
         $request->merge(['peserta' => $this->barisTerisi($request->input('peserta', []))]);
 
         $telepon = 'regex:/^[0-9+()\-\s]{8,20}$/';
+        $maksPeserta = $this->kuotaMaksPeserta();
 
         return Validator::make($request->all(), array_merge([
             'nama_institusi' => ['required', 'string', 'max:180'],
@@ -58,7 +80,7 @@ class PermohonanInstitusiService
             'kontak_nama' => ['required', 'string', 'max:60'],
             'kontak_email' => ['required', 'email', 'max:60'],
             'kontak_telepon' => ['required', $telepon],
-            'peserta' => ['required', 'array', 'min:1', 'max:'.self::MAKS_PESERTA],
+            'peserta' => ['required', 'array', 'min:1', 'max:'.$maksPeserta],
             'peserta.*.nama_lengkap' => ['required', 'string', 'max:150'],
             'peserta.*.nomor_induk_pendidikan' => ['required', 'string', 'max:40', 'distinct:ignore_case'],
             'peserta.*.jurusan_prodi' => ['required', 'string', 'max:150'],
@@ -74,7 +96,7 @@ class PermohonanInstitusiService
             'tanggal_surat.before_or_equal' => 'Tanggal surat tidak boleh melebihi hari ini.',
             'peserta.required' => 'Tambahkan minimal satu data peserta.',
             'peserta.min' => 'Tambahkan minimal satu data peserta.',
-            'peserta.max' => 'Satu permohonan maksimal memuat '.self::MAKS_PESERTA.' peserta.',
+            'peserta.max' => "Kuota pendaftar dalam satu form telah penuh (maksimal {$maksPeserta} pendaftar).",
             'peserta.*.nomor_induk_pendidikan.distinct' => 'NIM/NIS pada baris :position sama dengan baris lain.',
             'surat.required' => 'Scan surat pengajuan wajib diunggah.',
             'surat.file' => 'Scan surat pengajuan wajib diunggah.',
@@ -111,6 +133,13 @@ class PermohonanInstitusiService
 
         try {
             $pengajuan = DB::transaction(function () use ($data, $surat, $path, $pencatat) {
+                $maksPeserta = $this->kuotaMaksPeserta(kunci: true);
+                if (count($data['peserta']) > $maksPeserta) {
+                    throw new KuotaPermohonanPenuhException(
+                        "Kuota pendaftaran pada form ini telah penuh. Maksimal {$maksPeserta} pendaftar dalam satu permohonan."
+                    );
+                }
+
                 $pengajuan = Pengajuan::create([
                     'kode_pengajuan' => $this->kodeBaru(),
                     'jalur' => 'INSTITUSI',
@@ -132,6 +161,12 @@ class PermohonanInstitusiService
                         'no_hp' => $this->kosongJadiNull($baris['no_hp'] ?? null),
                         'institusi_asal' => trim($data['nama_institusi']),
                     ]);
+                }
+
+                if ($pengajuan->calonPeserta()->count() > $maksPeserta) {
+                    throw new KuotaPermohonanPenuhException(
+                        "Kuota pendaftaran pada form ini telah penuh. Maksimal {$maksPeserta} pendaftar dalam satu permohonan."
+                    );
                 }
 
                 $pengajuan->dokumenPengajuan()->create([
@@ -219,6 +254,13 @@ class PermohonanInstitusiService
                 $terkunci = Pengajuan::whereKey($pengajuan->id_pengajuan)->lockForUpdate()->first();
                 if ($terkunci->status_pengajuan !== 'Perlu Perbaikan' || $terkunci->calonPeserta()->whereHas('keputusanPenerimaan')->exists()) {
                     throw new RuntimeException('Permohonan tidak dalam status Perlu Perbaikan.');
+                }
+
+                $maksPeserta = $this->kuotaMaksPeserta(kunci: true);
+                if (count($data['peserta']) > $maksPeserta) {
+                    throw new KuotaPermohonanPenuhException(
+                        "Kuota pendaftaran pada form ini telah penuh. Maksimal {$maksPeserta} pendaftar dalam satu permohonan."
+                    );
                 }
 
                 $terkunci->update([

@@ -30,7 +30,7 @@ class DashboardController extends Controller
                 $kartu = [
                     'Pengajuan menunggu pemeriksaan' => Pengajuan::where('status_pengajuan', 'Diajukan')->count(),
                     'Program dipublikasikan' => ProgramMagang::where('status_publikasi', 'Dipublikasikan')->count(),
-                    'Peserta aktif' => PesertaMagang::aktif()->count(),
+                    'Peserta aktif' => PesertaMagang::berlangsung()->count(),
                     'Sertifikat belum diunggah' => PenyelesaianMagang::where('keputusan', 'Disetujui')->whereNull('path_sertifikat')->count(),
                 ];
                 break;
@@ -40,7 +40,7 @@ class DashboardController extends Controller
                     'Calon siap direkomendasikan' => CalonPeserta::whereHas('pengajuan', fn ($q) => $q->where('status_pengajuan', 'Lengkap'))
                         ->doesntHave('keputusanPenerimaan')->count(),
                     'Peserta belum ditempatkan' => PesertaMagang::whereNull('id_mentor')->whereIn('status_magang', ['Belum Mulai', 'Aktif'])->count(),
-                    'Peserta aktif' => PesertaMagang::aktif()->count(),
+                    'Peserta aktif' => PesertaMagang::berlangsung()->count(),
                 ];
                 break;
             case Peran::DIREKTUR:
@@ -48,7 +48,7 @@ class DashboardController extends Controller
                 $kartu = [
                     'Keputusan penerimaan menunggu' => KeputusanPenerimaan::whereNull('keputusan')->count(),
                     'Keputusan penyelesaian menunggu' => PenyelesaianMagang::whereNull('keputusan')->count(),
-                    'Peserta aktif' => PesertaMagang::aktif()->count(),
+                    'Peserta aktif' => PesertaMagang::berlangsung()->count(),
                 ];
                 break;
             case Peran::MENTOR:
@@ -63,7 +63,7 @@ class DashboardController extends Controller
                 ];
                 break;
             case Peran::PESERTA:
-                $peserta = $pengguna->pesertaMagangBerjalan();
+                $peserta = $pengguna->pesertaMagangBerjalan() ?? $pengguna->pesertaMagang()->latest('id_peserta_magang')->first();
                 if ($peserta) {
                     $judul = 'Dashboard Peserta Magang';
                     $kartu = [

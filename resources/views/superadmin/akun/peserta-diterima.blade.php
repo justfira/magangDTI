@@ -6,45 +6,17 @@
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Manajemen Akun</p>
-        <h1>
-            Aktivasi Peserta Magang
-            @if ($jumlahMenunggu > 0)
-                <span class="angka-pil" title="{{ $jumlahMenunggu }} menunggu aktivasi">{{ $jumlahMenunggu }}</span>
-            @endif
-        </h1>
-        <p class="sub-judul">
-            Aktifkan akun peserta yang sudah mendapat keputusan <b>Diterima</b> dari Direktur,
-            lalu tentukan tanggal mulai dan selesai magang.
-        </p>
+        <h1>Aktivasi Peserta Magang</h1>
     </div>
     <div class="kepala-aksi">
         <a class="btn btn-garis" href="{{ route('superadmin.akun.index') }}">
-            <x-ikon nama="orang" /> Kelola Akun Pegawai
+            <x-ikon nama="pengguna" /> Kelola Akun Pegawai
         </a>
     </div>
 </div>
 
-{{-- ===== FLASH MESSAGE ===== --}}
-@if (session('sukses'))
-    <div class="alert alert-sukses" role="alert">
-        {!! nl2br(e(session('sukses'))) !!}
-        {{-- password sementara ditampilkan sekali di sini; sudah di-escape kecuali tag <code> yang aman --}}
-        @if (str_contains(session('sukses'), '<code>'))
-            @php
-                // Tampilkan bagian password yang sudah disisipkan sebagai HTML aman
-            @endphp
-        @endif
-    </div>
-@endif
-@if (session('gagal'))
-    <div class="alert alert-gagal" role="alert">{{ session('gagal') }}</div>
-@endif
-@if ($errors->any())
-    <div class="alert alert-gagal" role="alert">
-        <ul style="margin:0;padding-left:18px">
-            @foreach ($errors->all() as $e) <li>{{ $e }}</li> @endforeach
-        </ul>
-    </div>
+@if (session('aktivasi_berhasil'))
+    @include('superadmin.akun._modal-kredensial', ['dataModal' => session('aktivasi_berhasil')])
 @endif
 
 {{-- ===== TAB ===== --}}
@@ -63,7 +35,7 @@
 {{-- ===== PENCARIAN ===== --}}
 <form class="kartu filter-bar" method="GET" action="{{ route('superadmin.akun.diterima') }}">
     <input type="hidden" name="tab" value="{{ $tab }}">
-    <label>Cari peserta
+    <label>{{ $tab === 'riwayat' ? 'Cari peserta magang' : 'Cari calon peserta' }}
         <span class="input-ikon">
             <x-ikon nama="cari" />
             <input name="cari"
@@ -92,7 +64,7 @@
                 <div>
                     <h2 style="font-size:14px;margin:0">Hasil pencarian</h2>
                     <p style="margin:0;font-size:12.5px;color:var(--redup)">
-                        {{ $keputusan->total() }} peserta ditemukan
+                        {{ $keputusan->total() }} {{ $tab === 'riwayat' ? 'peserta magang' : 'calon peserta' }} ditemukan
                         untuk &ldquo;<b>{{ $cari }}</b>&rdquo;
                     </p>
                 </div>
@@ -104,7 +76,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>Calon Peserta</th>
+                    <th>{{ $tab === 'riwayat' ? 'Peserta Magang' : 'Calon Peserta' }}</th>
                     <th>Email</th>
                     <th>Institusi / Program</th>
                     <th>Jalur</th>
@@ -113,6 +85,7 @@
                         <th>Tanggal Mulai</th>
                         <th>Tanggal Selesai</th>
                         <th>Status Magang</th>
+                        <th class="aksi-tabel">Aksi</th>
                     @else
                         <th class="aksi-tabel">Aksi</th>
                     @endif
@@ -203,6 +176,16 @@
                             <span class="status {{ $kelasStatus }}">
                                 {{ $statusTampil ?? '—' }}
                             </span>
+                        </td>
+
+                        {{-- Tombol Detail --}}
+                        <td class="aksi-tabel">
+                            @if ($pm)
+                                <a class="btn btn-garis btn-kecil"
+                                   href="{{ route('superadmin.akun.peserta.detail', $pm) }}">
+                                    <x-ikon nama="mata" /> Detail
+                                </a>
+                            @endif
                         </td>
 
                     @else
@@ -314,16 +297,16 @@
 
             @empty
                 <tr>
-                    <td colspan="{{ $tab === 'riwayat' ? 8 : 6 }}" class="kosong">
+                    <td colspan="{{ $tab === 'riwayat' ? 9 : 6 }}" class="kosong">
                         <div class="empty-state">
-                            <x-ikon nama="{{ $tab === 'menunggu' ? 'centang-lingkaran' : 'berkas' }}" />
+                            <x-ikon nama="{{ $tab === 'menunggu' ? 'centang' : 'berkas' }}" />
                             <p>
                                 @if ($cari !== '')
-                                    Tidak ada peserta ditemukan untuk pencarian &ldquo;<b>{{ $cari }}</b>&rdquo;.
+                                    Tidak ada {{ $tab === 'riwayat' ? 'peserta magang' : 'calon peserta' }} ditemukan untuk pencarian &ldquo;<b>{{ $cari }}</b>&rdquo;.
                                 @elseif ($tab === 'menunggu')
-                                    Semua peserta yang diterima sudah diaktifkan.
+                                    Semua calon peserta yang diterima sudah diaktifkan.
                                 @else
-                                    Belum ada peserta yang sudah diaktifkan.
+                                    Belum ada peserta magang yang sudah diaktifkan.
                                 @endif
                             </p>
                         </div>
@@ -343,6 +326,30 @@
     @endif
 
 </div>
+
+<dialog class="dialog-aksi" id="modal-konfirmasi-aktivasi" aria-labelledby="judul-konf-aktivasi">
+    <div class="isi">
+        <span class="dialog-ikon"><x-ikon nama="centang-saja" /></span>
+        <div class="dialog-badan">
+            <h2 id="judul-konf-aktivasi">Konfirmasi Aktivasi Peserta</h2>
+            <p id="ket-konf-aktivasi">Pastikan tanggal mulai dan selesai magang sudah sesuai.</p>
+            <dl class="rincian">
+                <dt>Peserta</dt>
+                <dd id="konf-nama-peserta">—</dd>
+                <dt>Tanggal Mulai</dt>
+                <dd id="konf-tgl-mulai">—</dd>
+                <dt>Tanggal Selesai</dt>
+                <dd id="konf-tgl-selesai">—</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="kaki">
+        <button type="button" class="btn btn-garis" onclick="tutupModalKonfirmasi()">Batal</button>
+        <button type="button" class="btn" id="btn-lanjut-aktivasi" onclick="kirimFormAktivasi()">
+            <x-ikon nama="centang-saja" /> Ya, Aktifkan
+        </button>
+    </div>
+</dialog>
 
 {{-- ===== CSS TAMBAHAN ===== --}}
 <style>
@@ -452,17 +459,44 @@ function updateMinSelesai(modalId, tanggalMulai) {
     }
 }
 
-/** Konfirmasi sebelum submit form aktivasi. */
+var formAktivasiTertunda = null;
+
+/** Konfirmasi melalui modal aplikasi sebelum submit form aktivasi. */
 function konfirmasiAktivasi(form, nama) {
+    if (form.dataset.sudahKonfirmasi === '1') {
+        return true;
+    }
     var mulai   = form.querySelector('[name="tanggal_mulai"]')?.value;
     var selesai = form.querySelector('[name="tanggal_selesai"]')?.value;
-    if (!mulai || !selesai) return true;   // biarkan HTML5 required menangani
-    return confirm(
-        'Aktifkan peserta ' + nama + '?\n\n'
-        + 'Tanggal mulai  : ' + mulai + '\n'
-        + 'Tanggal selesai: ' + selesai + '\n\n'
-        + 'Data ini tidak dapat diubah setelah disimpan.'
-    );
+    if (!mulai || !selesai) {
+        return true; // biarkan HTML5 required menangani
+    }
+
+    var modal = document.getElementById('modal-konfirmasi-aktivasi');
+    if (!modal || typeof modal.showModal !== 'function') {
+        return true;
+    }
+
+    formAktivasiTertunda = form;
+    document.getElementById('konf-nama-peserta').textContent = nama;
+    document.getElementById('konf-tgl-mulai').textContent = mulai;
+    document.getElementById('konf-tgl-selesai').textContent = selesai;
+    modal.showModal();
+    return false;
+}
+
+function tutupModalKonfirmasi() {
+    var modal = document.getElementById('modal-konfirmasi-aktivasi');
+    if (modal && modal.open) { modal.close(); }
+    formAktivasiTertunda = null;
+}
+
+function kirimFormAktivasi() {
+    if (!formAktivasiTertunda) { return; }
+    var form = formAktivasiTertunda;
+    form.dataset.sudahKonfirmasi = '1';
+    tutupModalKonfirmasi();
+    form.submit();
 }
 
 // ESC menutup semua panel

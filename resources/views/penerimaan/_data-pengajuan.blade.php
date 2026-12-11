@@ -16,7 +16,7 @@
             <dt>No. HP/WA</dt><dd>{{ $kontakInstitusi['telepon'] }}</dd>
         @endif
         @isset($calon)
-            <dt>Nama calon</dt><dd>{{ $c->nama_lengkap }}</dd>
+            <dt>{{ $c?->keputusanPenerimaan?->pesertaMagang ? 'Nama peserta' : 'Nama calon peserta' }}</dt><dd>{{ $c->nama_lengkap }}</dd>
             <dt>NIM/NIS</dt><dd>{{ $c->nomor_induk_pendidikan ?? '—' }}</dd>
             <dt>Jurusan/Prodi</dt><dd>{{ $c->jurusan_prodi ?? '—' }}</dd>
         @endisset

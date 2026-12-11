@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Publik;
 
 use App\Http\Controllers\Controller;
 use App\Services\GagalUnggahSurat;
+use App\Services\KuotaPermohonanPenuhException;
 use App\Services\PermohonanInstitusiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class PermohonanInstitusiController extends Controller
     public function create(): View
     {
         return view('publik.permohonan-institusi', [
-            'maksPeserta' => PermohonanInstitusiService::MAKS_PESERTA,
+            'maksPeserta' => $this->layanan->kuotaMaksPeserta(),
             'maksKb' => PermohonanInstitusiService::MAKS_KB,
         ]);
     }
@@ -49,12 +50,15 @@ class PermohonanInstitusiController extends Controller
 
         if ($validator->fails()) {
             return $this->kembaliKeForm()->withErrors($validator)
-                ->with('gagal', PermohonanInstitusiService::PESAN_TIDAK_VALID);
+                ->with('gagal', $validator->errors()->first('peserta') ?: PermohonanInstitusiService::PESAN_TIDAK_VALID);
         }
 
         try {
             $data = $validator->validated();
             $pengajuan = $this->layanan->simpan($data, $request->file('surat'), null);
+        } catch (KuotaPermohonanPenuhException $e) {
+            return $this->kembaliKeForm()->withErrors(['peserta' => $e->getMessage()])
+                ->with('gagal', $e->getMessage());
         } catch (GagalUnggahSurat) {
             return $this->kembaliKeForm()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_UNGGAH);
         } catch (Throwable $e) {

@@ -267,7 +267,9 @@ class VerifikasiPenerimaanTest extends TestCase
         ]);
 
         $this->actingAs($this->direktur)->get('/direktur/keputusan-penerimaan?keputusan='.$k->id_keputusan)->assertOk()
-            ->assertSee('menunggu konfirmasi DTI')->assertSee('Rani Putri');
+            ->assertDontSee('menunggu konfirmasi DTI')
+            ->assertDontSee('Setujui atau tolak penerimaan calon')
+            ->assertSee('Rani Putri');
 
         $this->actingAs($this->direktur)->put(route('direktur.penerimaan.update', $k), ['keputusan' => 'Diterima'])
             ->assertRedirect(route('direktur.penerimaan.index'))->assertSessionHas('sukses');

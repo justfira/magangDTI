@@ -21,13 +21,7 @@
                 &middot; Seksi {{ $pegawai->seksi->nama_seksi }}
             @endif
         </p>
-        <h1>
-            Peserta Bimbingan
-            @if ($ringkasan['total'] > 0)
-                <span class="angka-pil" title="{{ $ringkasan['total'] }} peserta bimbingan">{{ $ringkasan['total'] }}</span>
-            @endif
-        </h1>
-        <p class="sub-judul">Daftar peserta magang yang ditempatkan di bawah bimbingan Anda di Direktorat Teknologi Informasi.</p>
+        <h1>Peserta Bimbingan</h1>
     </div>
 </div>
 

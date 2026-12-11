@@ -40,6 +40,8 @@ $jalur = [
     'chevron-kanan' => 'M9 6l6 6-6 6',
     'tambah-orang'  => 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3a4.5 4.5 0 0 1 4.5 4.5V20M19 8v6M16 11h6',
     'atur-ulang'    => 'M4 4v5h5M20 20v-5h-5M5.5 15a7 7 0 0 0 12.5 2M18.5 9A7 7 0 0 0 6 7',
+    'pengaturan'    => 'M4 7h16M4 17h16M9 4v6M15 14v6',
+    'salin'         => 'M9 9h10v10H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
 ];
 @endphp
 <svg {{ $attributes->merge(['class' => 'ikon']) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $jalur[$nama] ?? $jalur['info'] }}"/></svg>

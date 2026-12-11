@@ -73,7 +73,7 @@ class MonitoringController extends Controller
             ->when($seksiKasi !== null, fn (Builder $q) => $q->whereHas('pesertaMagang', fn (Builder $p) => $p->where('id_seksi', $seksiKasi)));
 
         return [
-            'Peserta aktif' => $peserta()->where('status_magang', 'Aktif')->count(),
+            'Peserta aktif' => $peserta()->berlangsung()->count(),
             'Peserta selesai' => $peserta()->where('status_magang', 'Selesai')->count(),
             'Belum ditempatkan (tanpa mentor)' => $peserta()->whereIn('status_magang', ['Belum Mulai', 'Aktif'])->whereNull('id_mentor')->count(),
             // Sama dengan aturan form rekomendasi Kasi: Aktif & tidak punya 'Layak Diselesaikan' yang menunggu / yang Disetujui.

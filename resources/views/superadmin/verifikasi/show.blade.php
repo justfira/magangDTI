@@ -48,7 +48,13 @@
                     @foreach ($pengajuan->calonPeserta as $c)
                         @php $k = $c->keputusanPenerimaan; @endphp
                         <tr>
-                            <td><b>{{ $c->nama_lengkap }}</b><br><small class="redup">{{ $c->jurusan_prodi ?? '—' }}</small></td>
+                            <td>
+                                <b>{{ $c->nama_lengkap }}</b>
+                                @if ($k?->pesertaMagang)
+                                    <span class="chip chip-hijau" style="margin-left:6px">Peserta Magang</span>
+                                @endif
+                                <br><small class="redup">{{ $c->jurusan_prodi ?? '—' }}</small>
+                            </td>
                             <td>{{ $c->nomor_induk_pendidikan ?? '—' }}</td>
                             <td>@if ($k)<span class="status {{ Alur::kelasStatus($k->rekomendasi) }}">{{ $k->rekomendasi }}</span>@else<span class="redup">Menunggu</span>@endif</td>
                             <td>@if ($k?->keputusan)<span class="status {{ Alur::kelasStatus($k->keputusan) }}">{{ $k->keputusan }}</span>@else<span class="redup">Menunggu</span>@endif</td>
