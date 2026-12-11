@@ -18,7 +18,7 @@ class GeolokasiPresensiTest extends TestCase
         parent::setUp();
         $this->seed();
         config(['presensi.kantor' => ['nama' => 'Kantor DTI', 'latitude' => -0.9147, 'longitude' => 100.4583,
-            'radius_meter' => 100, 'batas_akurasi_meter' => 50]]);
+            'radius_meter' => 100, 'batas_akurasi_meter' => 100]]);
         $this->actingAs(Pengguna::where('email', 'peserta@mail.test')->firstOrFail());
     }
 
@@ -66,7 +66,8 @@ class GeolokasiPresensiTest extends TestCase
 
         config(['presensi.lokasi_tambahan' => 'Lokasi Uji|-0.8715036|100.3699377|100; salah tulis|abc']);
         $this->assertCount(2, app(GeofenceService::class)->lokasiPresensi());              // baris salah tulis diabaikan
-        $this->get('/peserta/presensi')->assertSee('radius 100 m dari Kantor DTI.')->assertDontSee('Lokasi Uji');
+        $this->get('/peserta/presensi')->assertSee('lingkaran berdiameter 200 m (radius 100 m dari titik lokasi)')
+            ->assertSee('Akurasi GPS maksimal 100 m.')->assertDontSee('Lokasi Uji');
         $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHas('sukses');
         $this->assertSame(1, Presensi::count());
     }

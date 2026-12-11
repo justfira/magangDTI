@@ -68,7 +68,7 @@
     @else
         @include('peserta.presensi._lokasi')
     @endif
-    <div class="pr-catatan">Presensi hanya dapat dilakukan dalam radius {{ round(config('presensi.kantor.radius_meter')) }} m dari {{ config('presensi.kantor.nama') }}.</div>
+    <div class="pr-catatan">Area presensi {{ config('presensi.kantor.nama') }} berbentuk lingkaran berdiameter {{ round(2 * config('presensi.kantor.radius_meter')) }} m (radius {{ round(config('presensi.kantor.radius_meter')) }} m dari titik lokasi). Lokasi tambahan yang ditetapkan juga berlaku sesuai radius masing-masing. Akurasi GPS maksimal {{ round(config('presensi.kantor.batas_akurasi_meter')) }} m.</div>
 </div>
 
 <div class="kartu">
