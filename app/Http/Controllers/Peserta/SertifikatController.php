@@ -11,22 +11,10 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Sertifikat (Peserta) (UC-15) — SUDAH DIIMPLEMENTASIKAN.
- * Aktor  : Peserta Magang
- * Tabel  : penyelesaian_magang
- *
- * Catatan: setelah penyelesaian disetujui, status_magang menjadi 'Selesai', sehingga pesertaLogin()
- * (hanya Belum Mulai/Aktif) tidak bisa dipakai. Data diambil lewat auth()->user()->pesertaMagang().
- */
 class SertifikatController extends Controller
 {
     private const DISK = 'local';
 
-    /**
-     * Sertifikat Magang — GET /peserta/sertifikat
-     * Timeline status penyelesaian per masa magang; tombol unduh jika path_sertifikat sudah ada (A2).
-     */
     public function index(Request $request): View
     {
         $pesertaMagang = $request->user()->pesertaMagang()
@@ -34,7 +22,6 @@ class SertifikatController extends Controller
             ->latest('id_peserta_magang')
             ->get();
 
-        // Penyelesaian terakhir menentukan status saat ini (yang Disetujui selalu menjadi yang terakhir).
         $daftar = $pesertaMagang->map(fn ($peserta) => [
             'peserta' => $peserta,
             'penyelesaian' => $peserta->penyelesaianMagang->first(),
@@ -43,10 +30,6 @@ class SertifikatController extends Controller
         return view('peserta.sertifikat.index', compact('daftar'));
     }
 
-    /**
-     * Unduh Sertifikat — GET /peserta/sertifikat/{penyelesaian}/unduh
-     * Pastikan milik sendiri; 404 bila sertifikat belum ada / file hilang (E2).
-     */
     public function unduh(Request $request, PenyelesaianMagang $penyelesaian): StreamedResponse
     {
         $this->pastikanMilikSendiri($penyelesaian->pesertaMagang);

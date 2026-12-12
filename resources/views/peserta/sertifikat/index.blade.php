@@ -22,7 +22,6 @@
         <p class="redup">Periode: {{ $peserta->tanggal_mulai?->format('d/m/Y') ?? '-' }} – {{ $peserta->tanggal_selesai?->format('d/m/Y') ?? '-' }}</p>
 
         <ul class="langkah">
-            {{-- 1. Rekomendasi Kepala Seksi --}}
             @if ($p === null)
                 <li class="aktif"><b>Rekomendasi Kepala Seksi</b><small>Menunggu peninjauan oleh Kepala Seksi.</small></li>
             @else
@@ -33,7 +32,6 @@
                 </li>
             @endif
 
-            {{-- 2. Keputusan Direktur --}}
             @if (! $layak)
                 <li><b>Keputusan Direktur</b><small>Menunggu rekomendasi kelayakan dari Kepala Seksi.</small></li>
             @elseif ($p->keputusan === null)
@@ -46,7 +44,6 @@
                 </li>
             @endif
 
-            {{-- 3. Sertifikat --}}
             @if ($adaSertifikat)
                 <li class="selesai">
                     <b>Sertifikat tersedia</b>

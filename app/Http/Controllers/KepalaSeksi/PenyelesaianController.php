@@ -16,30 +16,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Rekomendasi Penyelesaian Magang (UC-14) — SUDAH DIIMPLEMENTASIKAN.
- * Aktor  : Kepala Seksi DTI
- * Tabel  : penyelesaian_magang (tulis); peserta_magang, tugas, presensi, logbook, evaluasi_peserta (baca)
- *
- * Aturan:
- *  - Kasi hanya memproses peserta di seksinya sendiri.
- *  - Rekomendasi baru ditolak bila peserta sudah punya penyelesaian 'Layak Diselesaikan' yang belum
- *    diputuskan, atau penyelesaian yang sudah 'Disetujui'. 'Perlu Tindak Lanjut' dan 'Ditolak' tidak menghalangi.
- *  - Hanya 'Layak Diselesaikan' yang dikirim ke Direktur; 'Perlu Tindak Lanjut' cukup tercatat.
- *  - Evaluasi mentor yang belum ada / belum memenuhi hanya menjadi peringatan, tidak ditolak.
- */
 class PenyelesaianController extends Controller
 {
     private const TAB = ['aktif' => 'Sedang Berjalan', 'ditinjau' => 'Waktunya Ditinjau', 'selesai' => 'Selesai', 'semua' => 'Semua'];
 
-    /** Batas hari menjelang tanggal_selesai untuk penanda "Berakhir dalam N hari" dan tab Waktunya Ditinjau. */
     private const HARI_MENJELANG = 14;
 
-    /**
-     * Penyelesaian Magang — GET /kepala-seksi/penyelesaian
-     * Daftar peserta seksi sendiri (langsung dari peserta_magang) beserta ringkasan tugas, kehadiran,
-     * logbook, evaluasi, dan penanda waktu berdasarkan peserta_magang.tanggal_selesai.
-     */
     public function index(Request $request): View
     {
         $idSeksi = $this->seksiKasi();
@@ -58,7 +40,6 @@ class PenyelesaianController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Penanda dihitung di server dari data yang sudah di-eager-load (tanpa query tambahan).
         $penanda = $peserta->getCollection()
             ->mapWithKeys(fn (PesertaMagang $p) => [$p->id_peserta_magang => $this->penandaWaktu($p)]);
 
@@ -71,10 +52,6 @@ class PenyelesaianController extends Controller
         ]);
     }
 
-    /**
-     * Tinjau Peserta — GET /kepala-seksi/penyelesaian/{peserta}
-     * Ringkasan kegiatan, evaluasi mentor (peringatan bila belum memenuhi), riwayat penyelesaian, form rekomendasi.
-     */
     public function show(Request $request, PesertaMagang $peserta): View
     {
         $this->pastikanSeksiSendiri($peserta);
@@ -106,11 +83,6 @@ class PenyelesaianController extends Controller
         ]);
     }
 
-    /**
-     * Simpan Rekomendasi Penyelesaian — POST /kepala-seksi/penyelesaian/{peserta}
-     * Layak Diselesaikan / Perlu Tindak Lanjut + catatan (wajib); buat penyelesaian_magang;
-     * notifikasi ke Direktur hanya untuk 'Layak Diselesaikan'.
-     */
     public function store(Request $request, PesertaMagang $peserta): RedirectResponse
     {
         $this->pastikanSeksiSendiri($peserta);
@@ -126,7 +98,6 @@ class PenyelesaianController extends Controller
         ]);
 
         $penyelesaian = DB::transaction(function () use ($data, $peserta) {
-            // Kunci baris peserta agar dua kiriman bersamaan tidak sama-sama lolos pemeriksaan.
             $terkunci = PesertaMagang::whereKey($peserta->id_peserta_magang)->lockForUpdate()->firstOrFail();
             if ($alasan = $this->alasanTidakBolehRekomendasi($terkunci)) {
                 return $alasan;
@@ -139,7 +110,6 @@ class PenyelesaianController extends Controller
                 'waktu_rekomendasi' => now(),
             ]);
 
-            // Notifikasi ikut transaksi: bila gagal, rekomendasi juga batal tersimpan.
             if ($baru->rekomendasi === 'Layak Diselesaikan') {
                 $namaPeserta = $peserta->pengguna?->nama_lengkap ?? 'peserta';
                 $this->direkturAktif()->each(fn (Pengguna $direktur) => Notifikasi::kirim(
@@ -172,7 +142,6 @@ class PenyelesaianController extends Controller
         return redirect()->route('kasi.penyelesaian.show', $peserta)->with('sukses', $pesan);
     }
 
-    /** Menambah hitungan ringkasan (tugas, presensi, logbook) ke query peserta. */
     private function denganRingkasan(Builder $query): Builder
     {
         return $query->withCount([
@@ -184,10 +153,6 @@ class PenyelesaianController extends Controller
         ]);
     }
 
-    /**
-     * Syarat satu baris presensi dihitung hadir — disamakan dengan rekap Modul D (KehadiranService::rekapBulanan):
-     * lihat Presensi::syaratHadir() (susulan, atau check-in & check-out lengkap); dibatasi pada periode magang peserta.
-     */
     private function syaratHadir(Builder $q): Builder
     {
         return $q->whereColumn('presensi.tanggal', '>=', 'peserta_magang.tanggal_mulai')
@@ -195,10 +160,6 @@ class PenyelesaianController extends Controller
             ->where(fn (Builder $w) => Presensi::syaratHadir($w));
     }
 
-    /**
-     * Null bila rekomendasi baru boleh dibuat; selain itu alasan penolakan (dipakai di server & tampilan).
-     * Diblokir oleh: 'Layak Diselesaikan' yang belum diputuskan, atau keputusan 'Disetujui'.
-     */
     private function alasanTidakBolehRekomendasi(PesertaMagang $peserta): ?string
     {
         if ($peserta->status_magang !== 'Aktif') {
@@ -217,18 +178,12 @@ class PenyelesaianController extends Controller
         };
     }
 
-    /** Penyelesaian yang menghalangi rekomendasi baru: 'Layak Diselesaikan' yang belum diputuskan, atau yang 'Disetujui'. */
     private function filterPenghalang(Builder $q): Builder
     {
         return $q->where(fn (Builder $q) => $q->where('rekomendasi', 'Layak Diselesaikan')->whereNull('keputusan'))
             ->orWhere('keputusan', 'Disetujui');
     }
 
-    /**
-     * Penanda waktu untuk daftar: [kelas CSS, teks], atau null bila peserta tidak perlu penanda
-     * (bukan Aktif, sedang menunggu keputusan Direktur, atau sudah Disetujui).
-     * Memakai relasi penyelesaianMagang yang sudah di-eager-load.
-     */
     private function penandaWaktu(PesertaMagang $peserta): ?array
     {
         if ($peserta->status_magang !== 'Aktif' || $peserta->tanggal_selesai === null) {
@@ -249,7 +204,6 @@ class PenyelesaianController extends Controller
         };
     }
 
-    /** Keterangan masa magang di halaman tinjau (hanya informasi; penyimpanan rekomendasi tidak ditolak). */
     private function infoMasaMagang(PesertaMagang $peserta): ?array
     {
         if ($peserta->status_magang !== 'Aktif' || $peserta->tanggal_selesai === null) {
@@ -261,7 +215,6 @@ class PenyelesaianController extends Controller
             : ['info', 'Masa magang sudah berakhir, silakan tinjau.'];
     }
 
-    /** id_seksi milik Kepala Seksi yang login; 403 bila tidak terdaftar di seksi mana pun. */
     private function seksiKasi(): int
     {
         $idSeksi = $this->pegawaiLogin()?->id_seksi;
@@ -270,13 +223,11 @@ class PenyelesaianController extends Controller
         return (int) $idSeksi;
     }
 
-    /** Kasi hanya boleh memproses peserta di seksinya sendiri. */
     private function pastikanSeksiSendiri(PesertaMagang $peserta): void
     {
         abort_unless($peserta->id_seksi !== null && (int) $peserta->id_seksi === $this->seksiKasi(), 403, 'Peserta ini bukan bagian dari seksi Anda.');
     }
 
-    /** Semua akun Direktur yang aktif (penerima notifikasi rekomendasi). */
     private function direkturAktif()
     {
         return Pengguna::where('status_akun', 'Aktif')

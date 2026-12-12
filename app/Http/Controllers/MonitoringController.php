@@ -18,33 +18,19 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
-/**
- * Monitoring Program Magang (UC-16) — SUDAH DIIMPLEMENTASIKAN (hanya-baca), termasuk ekspor Excel laporan bulanan.
- * Aktor  : Superadmin, Kepala Seksi, Direktur
- * Tabel  : peserta_magang, presensi, penyelesaian_magang (baca saja)
- *
- * Cakupan (A2): Superadmin & Direktur melihat semua seksi; Kepala Seksi hanya seksinya sendiri,
- * berlaku untuk semua kartu, tabel, dan filter.
- */
 class MonitoringController extends Controller
 {
-    /** Batas ekspor Excel per pengguna per menit. */
     private const EKSPOR_PER_MENIT = 10;
 
-    /**
-     * Monitoring Program Magang — GET /monitoring
-     * Query string: ?seksi={id_seksi}&status={status_magang}
-     */
     public function index(Request $request): View
     {
-        $seksiKasi = $this->seksiKasi();   // null = lihat semua seksi
+        $seksiKasi = $this->seksiKasi();
 
         $daftarSeksi = Seksi::query()
             ->when($seksiKasi !== null, fn (Builder $q) => $q->whereKey($seksiKasi))
             ->orderBy('nama_seksi')
             ->get();
 
-        // Filter dari query string; nilai di luar cakupan diabaikan.
         $pilihan = $request->query('seksi');
         $filterSeksi = $seksiKasi ?? (is_string($pilihan) && $daftarSeksi->contains('id_seksi', (int) $pilihan) ? (int) $pilihan : null);
         $filterStatus = in_array($request->query('status'), PesertaMagang::STATUS, true) ? $request->query('status') : null;
@@ -58,14 +44,12 @@ class MonitoringController extends Controller
             'filterSeksi' => $filterSeksi,
             'filterStatus' => $filterStatus,
             'cakupanKasi' => $seksiKasi !== null,
-            // Pilihan tahun laporan: dari tahun mulai magang paling awal (dalam cakupan) sampai tahun ini.
             'tahunAwalLaporan' => min(now()->year, max(2000, (int) (Carbon::parse(
                 $this->pesertaDalamCakupan($seksiKasi)->min('tanggal_mulai') ?? now()
             )->year))),
         ]);
     }
 
-    /** Kartu ringkasan (semua angka mengikuti cakupan seksi). */
     private function ringkasan(?int $seksiKasi): array
     {
         $peserta = fn () => $this->pesertaDalamCakupan($seksiKasi);
@@ -76,7 +60,6 @@ class MonitoringController extends Controller
             'Peserta aktif' => $peserta()->berlangsung()->count(),
             'Peserta selesai' => $peserta()->where('status_magang', 'Selesai')->count(),
             'Belum ditempatkan (tanpa mentor)' => $peserta()->whereIn('status_magang', ['Belum Mulai', 'Aktif'])->whereNull('id_mentor')->count(),
-            // Sama dengan aturan form rekomendasi Kasi: Aktif & tidak punya 'Layak Diselesaikan' yang menunggu / yang Disetujui.
             'Menunggu rekomendasi Kasi' => $peserta()->where('status_magang', 'Aktif')
                 ->whereDoesntHave('penyelesaianMagang', fn (Builder $q) => $q
                     ->where(fn (Builder $q) => $q->where('rekomendasi', 'Layak Diselesaikan')->whereNull('keputusan'))
@@ -89,7 +72,6 @@ class MonitoringController extends Controller
         ];
     }
 
-    /** Jumlah peserta per status untuk tiap seksi (+ baris "Belum ada seksi" untuk cakupan penuh). */
     private function perSeksi(?int $seksiKasi): array
     {
         $kolom = [];
@@ -121,7 +103,6 @@ class MonitoringController extends Controller
         return $baris;
     }
 
-    /** Tabel peserta dengan rekap presensi pada periode, presensi hari ini, dan penyelesaian terakhir (tanpa N+1). */
     private function daftarPeserta(?int $seksiKasi, ?int $filterSeksi, ?string $filterStatus)
     {
         $query = $this->pesertaDalamCakupan($seksiKasi)
@@ -145,16 +126,9 @@ class MonitoringController extends Controller
         return $halaman;
     }
 
-    /**
-     * Ekspor Excel laporan bulanan — GET /monitoring/ekspor?bulan=YYYY-MM
-     * Cakupan sama dengan halaman Monitoring (Kepala Seksi hanya seksinya). Peserta = yang periode magangnya
-     * beririsan dengan bulan itu; presensi dihitung hanya untuk tanggal di dalam bulan itu, memakai logika rekap
-     * yang sama dengan layar (denganRekap + rekapPresensi).
-     */
     public function ekspor(Request $request): BinaryFileResponse|RedirectResponse
     {
         $seksiKasi = $this->seksiKasi();
-        // Dari form: pilihan "bln" (01–12) + "tahun"; tetap menerima ?bulan=YYYY-MM secara langsung.
         $masukan = $request->query('bulan');
         if ($masukan === null && $request->hasAny(['bln', 'tahun'])) {
             $masukan = is_string($request->query('tahun')) && is_string($request->query('bln'))
@@ -168,7 +142,6 @@ class MonitoringController extends Controller
                 ->withErrors(['bulan' => 'Bulan laporan tidak valid. Pilih bulan dengan format YYYY-MM, paling lambat bulan ini.']);
         }
 
-        // Batas frekuensi: maksimal EKSPOR_PER_MENIT ekspor per pengguna per menit (tanpa menambah middleware route).
         $kunci = 'ekspor-monitoring:'.auth()->id();
         if (RateLimiter::tooManyAttempts($kunci, self::EKSPOR_PER_MENIT)) {
             return redirect()->route('monitoring')->withInput(['bulan' => $bulan->format('Y-m')])
@@ -208,7 +181,6 @@ class MonitoringController extends Controller
             (new EksporXlsxSederhana)
                 ->tambahSheet('Ringkasan', $ringkasan['baris'], [24, 20, 22, 20, 24], 0, $ringkasan['gabung'], $ringkasan['tinggi'], false)
                 ->tambahSheet('Rekap Peserta', $rekap, [6, 26, 24, 24, 22, 14, 14, 18, 7, 7, 7, 7, 14, 24, 20], 1, [],
-                    // Baris header 34 pt; baris data 34 pt (cukup untuk dua baris teks yang dibungkus).
                     [1 => 34] + array_fill(2, max(1, count($rekap) - 1), 34), false)
                 ->simpan($path);
         } catch (Throwable $e) {
@@ -233,7 +205,6 @@ class MonitoringController extends Controller
         ])->deleteFileAfterSend(true);
     }
 
-    /** "YYYY-MM" yang sah, tidak sebelum 2000 dan tidak setelah bulan ini → awal bulan; selain itu null. */
     private function bacaBulan(mixed $teks): ?Carbon
     {
         if (! is_string($teks) || ! preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $teks, $m)) {
@@ -244,10 +215,6 @@ class MonitoringController extends Controller
         return $bulan->year < 2000 || $bulan->gt(now()->startOfMonth()) ? null : $bulan;
     }
 
-    /**
-     * Sheet "Ringkasan" bergaya laporan (kolom A–E): pita judul, tabel Informasi Laporan, tabel Rekap Kehadiran
-     * mendatar dengan angka besar, dan kotak Catatan. Mengembalikan ['baris', 'gabung', 'tinggi'].
-     */
     private function sheetRingkasan($peserta, string $namaBulan, ?string $namaSeksi): array
     {
         $rekap = $peserta->pluck('rekap_presensi');
@@ -257,7 +224,6 @@ class MonitoringController extends Controller
         $baris = [];
         $gabung = [];
         $tinggi = [];
-        // Satu baris yang digabung A–E (sel B–E diberi gaya yang sama agar bingkai/latar tampil utuh).
         $penuh = function (string $teks, string $gaya, ?float $t = null) use (&$baris, &$gabung, &$tinggi) {
             $baris[] = array_merge([['v' => $teks, 's' => $gaya]], array_fill(0, 4, ['v' => null, 's' => $gaya]));
             $n = count($baris);
@@ -266,7 +232,6 @@ class MonitoringController extends Controller
                 $tinggi[$n] = $t;
             }
         };
-        // Baris "label | isi" dengan isi digabung B–E.
         $info = function (string $label, mixed $isi, string $gaya = 'nilai') use (&$baris, &$gabung, &$tinggi) {
             $baris[] = array_merge([['v' => $label, 's' => 'label'], ['v' => $isi, 's' => $gaya]], array_fill(0, 3, ['v' => null, 's' => $gaya]));
             $n = count($baris);
@@ -351,10 +316,6 @@ class MonitoringController extends Controller
         return $baris;
     }
 
-    /**
-     * Menambahkan hitungan rekap presensi ke query peserta (dipakai layar Monitoring & ekspor bulanan).
-     * Tanpa $awal/$akhir: seluruh periode magang (tampilan layar). Dengan $awal/$akhir: hanya tanggal di rentang itu.
-     */
     private function denganRekap(Builder $query, ?Carbon $awal = null, ?Carbon $akhir = null): Builder
     {
         $hariIni = today()->toDateString();
@@ -364,15 +325,12 @@ class MonitoringController extends Controller
 
         return $query
             ->withCount([
-                // Hadir: definisi bersama Modul D (Presensi::syaratHadir), dibatasi periode magang.
                 'presensi as hadir_periode_count' => fn (Builder $q) => $batas($q, 'presensi.tanggal')
                     ->where(fn (Builder $w) => Presensi::syaratHadir($w)),
-                // Check-in tanpa check-out (bukan susulan) sebelum hari ini: tidak dihitung hadir, perlu dikoreksi.
                 'presensi as tanpa_checkout_count' => fn (Builder $q) => $batas($q, 'presensi.tanggal')
                     ->where('presensi.tanggal', '<', $hariIni)
                     ->whereNull('presensi.id_pengajuan_kehadiran')->where('presensi.sumber', '<>', 'SUSULAN')
                     ->whereNotNull('presensi.waktu_checkin')->whereNull('presensi.waktu_checkout'),
-                // Izin yang disetujui mentor, sampai hari ini (izin untuk tanggal mendatang belum dihitung).
                 'pengajuanKehadiran as izin_periode_count' => fn (Builder $q) => $batas($q, 'pengajuan_kehadiran.tanggal_kegiatan')
                     ->where('pengajuan_kehadiran.tanggal_kegiatan', '<=', $hariIni)
                     ->where('jenis', 'IZIN')->where('status', 'Disetujui'),
@@ -383,18 +341,9 @@ class MonitoringController extends Controller
                 'pengajuanKehadiran as izin_hari_ini' => fn (Builder $q) => $q->whereDate('tanggal_kegiatan', today())
                     ->where('jenis', 'IZIN')->where('status', 'Disetujui'),
             ])
-            // Tanggal penyelesaian disetujui Direktur: hari kerja sesudahnya tidak lagi dihitung (bukan alpa).
             ->withMax(['penyelesaianMagang as waktu_disetujui' => fn (Builder $q) => $q->where('keputusan', 'Disetujui')], 'waktu_keputusan');
     }
 
-    /**
-     * Rekap kehadiran satu peserta dari awal magang sampai hari ini (atau tanggal selesai bila sudah lewat),
-     * dipersempit ke rentang $awal–$akhir bila diberikan (ekspor bulanan):
-     *  - total : hari kerja (config presensi.hari_kerja; belum memperhitungkan libur nasional).
-     *            Hari ini baru dihitung bila sudah tuntas (hadir lengkap atau izin), karena hari belum berakhir.
-     *  - hadir : presensi lengkap atau susulan (Presensi::syaratHadir).  izin : izin disetujui.
-     *  - tanpa_checkout : check-in tanpa check-out.  alpa : sisa hari kerja tanpa catatan apa pun.
-     */
     private function rekapPresensi(PesertaMagang $p, ?Carbon $awal = null, ?Carbon $akhir = null): array
     {
         $hariIni = today();
@@ -403,8 +352,6 @@ class MonitoringController extends Controller
             $mulai = $mulai->max($awal)->copy();
         }
         $akhir = $p->tanggal_selesai?->copy()->startOfDay()->min($hariIni)->min($akhir ?? $hariIni)->copy();
-        // Selesai lebih awal (disetujui Direktur sebelum tanggal_selesai): hitungan berhenti di tanggal persetujuan.
-        // Catatan: status "Dihentikan" belum punya tanggal di database, jadi belum bisa dibatasi dengan cara ini.
         if ($akhir && $p->waktu_disetujui) {
             $akhir = $akhir->min(Carbon::parse($p->waktu_disetujui)->startOfDay())->copy();
         }
@@ -435,7 +382,6 @@ class MonitoringController extends Controller
         ];
     }
 
-    /** Batasi kolom tanggal pada periode magang peserta (dipakai di subquery withCount). */
     private function dalamPeriode(Builder $q, string $kolom): Builder
     {
         return $q->whereColumn($kolom, '>=', 'peserta_magang.tanggal_mulai')
@@ -447,7 +393,6 @@ class MonitoringController extends Controller
         return PesertaMagang::query()->when($seksiKasi !== null, fn (Builder $q) => $q->where('id_seksi', $seksiKasi));
     }
 
-    /** id_seksi bila yang login Kepala Seksi (403 bila belum punya seksi); null untuk Superadmin/Direktur. */
     private function seksiKasi(): ?int
     {
         if (! auth()->user()->punyaPeran('KEPALA_SEKSI')) {

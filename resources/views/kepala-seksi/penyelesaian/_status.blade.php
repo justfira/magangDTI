@@ -1,4 +1,3 @@
-{{-- Label status satu penyelesaian_magang. Variabel: $penyelesaian (boleh null = belum direkomendasikan). --}}
 @php
     [$kelas, $teks] = match (true) {
         $penyelesaian === null => ['status-netral', 'Belum direkomendasikan'],

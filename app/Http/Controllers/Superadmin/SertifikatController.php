@@ -19,43 +19,19 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Sertifikat (Superadmin) (UC-15) — SUDAH DIIMPLEMENTASIKAN.
- * Aktor  : Superadmin
- * Tabel  : penyelesaian_magang
- *
- * Aturan:
- *  - Hanya penyelesaian dengan keputusan 'Disetujui' yang boleh diberi sertifikat (A1; dijaga juga CHECK di DB).
- *  - Cara utama: tombol Cetak — sistem membuat nomor otomatis (FORMAT_NOMOR) dan PDF dari template.
- *    Cetak ulang memakai nomor yang sama dan mengganti file PDF-nya.
- *  - Cadangan: unggah PDF manual (maks. 5 MB) dengan nomor diketik sendiri.
- *  - File disimpan di disk privat 'local' (storage/app/private/sertifikat); file lama dihapus setelah file baru tersimpan.
- *
- * Template PDF dibuat langsung oleh PHP (tanpa pustaka tambahan) dengan logo Unand. Bila desain resmi DTI datang,
- * cukup ganti buatPdf(); data yang dicetak disusun di satu tempat: dataSertifikat().
- */
 class SertifikatController extends Controller
 {
     private const DISK = 'local';
     private const FOLDER = 'sertifikat';
     private const TAB = ['belum' => 'Belum Ada Sertifikat', 'sudah' => 'Sudah Ada Sertifikat'];
 
-    /**
-     * Format nomor sertifikat otomatis — SATU-SATUNYA tempat untuk mengubah format (menunggu konfirmasi DTI).
-     * {urut} = nomor urut per tahun (diisi nol di depan sepanjang DIGIT_URUT), {tahun} = tahun pengesahan Direktur.
-     */
     private const FORMAT_NOMOR = '{urut}/DTI/MAG/{tahun}';
     private const DIGIT_URUT = 3;
 
-    /** Teks tetap pada sertifikat (sementara, menunggu konfirmasi DTI). */
     private const KOTA_TERBIT = 'Padang';
     private const JABATAN_PENANDATANGAN = 'Direktur Teknologi Informasi';
     private const INSTANSI = 'Direktorat Teknologi Informasi Universitas Andalas';
 
-    /**
-     * Sertifikat Magang — GET /superadmin/sertifikat
-     * Daftar penyelesaian Disetujui, dipisah menurut ada/tidaknya file sertifikat.
-     */
     public function index(Request $request): View
     {
         $tab = in_array($request->query('tab'), array_keys(self::TAB), true) ? $request->query('tab') : 'belum';
@@ -68,7 +44,6 @@ class SertifikatController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Tautan lihat/unduh sertifikat yang sudah tersimpan (bertanda tangan, berlaku sementara).
         $disk = Storage::disk(self::DISK);
         $penyelesaian->getCollection()->each(fn (PenyelesaianMagang $p) => $p->setAttribute(
             'tautan_lihat',
@@ -85,15 +60,8 @@ class SertifikatController extends Controller
         ]);
     }
 
-    /**
-     * Cetak atau Unggah Sertifikat — POST /superadmin/sertifikat/{penyelesaian}/unggah
-     *  - aksi=cetak : buat nomor otomatis (bila belum ada) + PDF dari template.
-     *  - selain itu : unggah manual (cadangan) — validasi PDF & nomor.
-     * Keduanya mengisi nomor_sertifikat, path_sertifikat, id_pengunggah, waktu_unggah dan memberi notifikasi peserta.
-     */
     public function unggah(Request $request, PenyelesaianMagang $penyelesaian): RedirectResponse
     {
-        // A1: sertifikat hanya untuk penyelesaian yang disetujui Direktur.
         if ($penyelesaian->keputusan !== 'Disetujui') {
             return redirect()->route('superadmin.sertifikat.index')
                 ->withErrors(['sertifikat' => 'Sertifikat hanya dapat dibuat untuk penyelesaian yang sudah disetujui Direktur.']);
@@ -106,9 +74,7 @@ class SertifikatController extends Controller
             return $this->cetak($penyelesaian, $pengunggah);
         }
 
-        // Error bag per baris agar pesan & isian lama hanya muncul di baris yang dikirim.
         $data = $request->validateWithBag('sertifikat_'.$penyelesaian->id_penyelesaian, [
-            // Boleh dikosongkan: nomor dibuat otomatis (format sama dengan tombol Cetak).
             'nomor_sertifikat' => [
                 'nullable', 'string', 'max:100',
                 Rule::unique('penyelesaian_magang', 'nomor_sertifikat')->ignore($penyelesaian->id_penyelesaian, 'id_penyelesaian'),
@@ -126,7 +92,6 @@ class SertifikatController extends Controller
         $disk = Storage::disk(self::DISK);
         $bag = 'sertifikat_'.$penyelesaian->id_penyelesaian;
 
-        // Nama file dibuat sistem (bukan dari nama asli) agar aman dan unik.
         $pathBaru = $request->file('file_sertifikat')->storeAs(self::FOLDER, $this->namaFileBaru($penyelesaian), self::DISK);
         if ($pathBaru === false) {
             return back()->withInput()->withErrors(['file_sertifikat' => 'File sertifikat gagal disimpan. Silakan coba lagi.'], $bag);
@@ -134,11 +99,9 @@ class SertifikatController extends Controller
 
         try {
             $pathLama = DB::transaction(function () use ($penyelesaian, $data, $pathBaru, $pengunggah) {
-                // Kunci baris agar dua unggahan bersamaan tidak meninggalkan file yatim.
                 $terkunci = PenyelesaianMagang::whereKey($penyelesaian->id_penyelesaian)->lockForUpdate()->firstOrFail();
                 $lama = $terkunci->path_sertifikat;
 
-                // Nomor: yang diketik, atau nomor lama, atau dibuat otomatis bila keduanya kosong.
                 $nomor = trim((string) ($data['nomor_sertifikat'] ?? ''))
                     ?: ($terkunci->nomor_sertifikat ?: $this->nomorBerikutnya($this->tahunNomor($terkunci)));
 
@@ -149,18 +112,16 @@ class SertifikatController extends Controller
                     'waktu_unggah' => now(),
                 ]);
 
-                // Notifikasi ikut transaksi: bila gagal, unggahan juga batal tersimpan.
                 $this->beritahuPeserta($terkunci, $lama !== null);
 
                 return $lama;
             });
         } catch (UniqueConstraintViolationException) {
-            // Nomor yang sama baru saja dipakai unggahan lain (lolos validasi, ditolak UNIQUE di database).
             $disk->delete($pathBaru);
 
             return back()->withInput()->withErrors(['nomor_sertifikat' => 'Nomor sertifikat sudah dipakai oleh sertifikat lain.'], $bag);
         } catch (Throwable $e) {
-            $disk->delete($pathBaru);   // basis data gagal → jangan tinggalkan file yatim
+            $disk->delete($pathBaru);
             throw $e;
         }
 
@@ -168,10 +129,6 @@ class SertifikatController extends Controller
             $pathLama !== null ? 'Sertifikat berhasil diunggah ulang' : 'Sertifikat berhasil diunggah');
     }
 
-    /**
-     * Cetak / cetak ulang otomatis: nomor dibuat sistem (dipertahankan bila sudah ada), PDF dibuat dari template.
-     * Bila dua cetakan bersamaan mendapat nomor sama, UNIQUE menolak salah satunya dan nomor dihitung ulang.
-     */
     private function cetak(PenyelesaianMagang $penyelesaian, Pegawai $pencetak): RedirectResponse
     {
         $disk = Storage::disk(self::DISK);
@@ -226,7 +183,6 @@ class SertifikatController extends Controller
             $pathLama !== null ? 'Sertifikat berhasil dicetak ulang' : 'Sertifikat berhasil dicetak');
     }
 
-    /** Langkah setelah transaksi berhasil: hapus file lama, catat log, kembali ke daftar. */
     private function selesai(PenyelesaianMagang $penyelesaian, ?string $pathLama, string $pathBaru, string $peristiwa, string $pesan): RedirectResponse
     {
         if ($pathLama !== null && $pathLama !== $pathBaru) {
@@ -246,7 +202,6 @@ class SertifikatController extends Controller
             ->with('sukses', "{$pesan} untuk {$nama} (No. {$penyelesaian->nomor_sertifikat}).");
     }
 
-    /** Notifikasi berupa teks biasa (tidak bisa diklik), jadi arahkan ke menu, bukan menulis alamat web. */
     private function beritahuPeserta(PenyelesaianMagang $penyelesaian, bool $diperbarui): void
     {
         if ($idPeserta = $penyelesaian->pesertaMagang?->id_pengguna) {
@@ -263,11 +218,6 @@ class SertifikatController extends Controller
         }
     }
 
-    /**
-     * Tautan sementara ke file privat lewat route bawaan Laravel `storage.local` (aktif karena disk 'local' memakai
-     * 'serve' => true). Ditandatangani & kedaluwarsa 30 menit; dibuat relatif agar tetap sah di host mana pun
-     * (localhost / 127.0.0.1 / server DTI), karena tanda tangan Laravel hanya mencakup path + query.
-     */
     private function tautanSementara(string $path): string
     {
         $url = Storage::disk(self::DISK)->temporaryUrl($path, now()->addMinutes(30));
@@ -281,9 +231,7 @@ class SertifikatController extends Controller
         return 'sertifikat-'.$penyelesaian->id_penyelesaian.'-'.Str::uuid().'.pdf';
     }
 
-    // ------------------------------------------------------------------ nomor otomatis
 
-    /** Tahun pada nomor = tahun pengesahan Direktur, agar nomor & tanggal di sertifikat konsisten saat dicetak ulang. */
     private function tahunNomor(PenyelesaianMagang $penyelesaian): int
     {
         return (int) ($penyelesaian->waktu_keputusan ?? now())->year;
@@ -297,10 +245,6 @@ class SertifikatController extends Controller
         ]);
     }
 
-    /**
-     * Nomor urut berikutnya untuk tahun tersebut = urut terbesar yang sudah dipakai + 1.
-     * Hanya nomor yang cocok dengan FORMAT_NOMOR yang dihitung (nomor manual lain diabaikan).
-     */
     private function nomorBerikutnya(int $tahun): string
     {
         $pola = '/^'.strtr(preg_quote(self::FORMAT_NOMOR, '/'), ['\{urut\}' => '(\d+)', '\{tahun\}' => $tahun]).'$/';
@@ -315,9 +259,7 @@ class SertifikatController extends Controller
         return $this->susunNomor($terbesar + 1, $tahun);
     }
 
-    // ------------------------------------------------------------------ isi & template sertifikat
 
-    /** Semua data yang dicetak pada sertifikat, disusun di satu tempat (template cukup membaca array ini). */
     private function dataSertifikat(PenyelesaianMagang $penyelesaian, string $nomor): array
     {
         $peserta = $penyelesaian->pesertaMagang;
@@ -341,14 +283,9 @@ class SertifikatController extends Controller
         ];
     }
 
-    /**
-     * Template sertifikat: PDF A4 lanskap dibuat langsung oleh PHP (tanpa pustaka tambahan).
-     * Bingkai hijau-emas, logo Universitas Andalas (kepala + watermark samar), huruf standar Times & Helvetica.
-     * Bila nanti memakai desain resmi DTI (mis. Blade + dompdf), cukup ganti method ini; datanya dari dataSertifikat().
-     */
     private function buatPdf(array $d): string
     {
-        $W = 842;   // A4 lanskap dalam satuan point
+        $W = 842;
         $H = 595;
         $cx = $W / 2;
         $krem = '0.992 0.988 0.965';
@@ -358,7 +295,6 @@ class SertifikatController extends Controller
         $abu = '0.40 0.40 0.35';
         $s = '';
 
-        // ---- Latar & bingkai: pita hijau, garis emas ganda, ornamen sudut.
         $s .= "{$krem} rg 0 0 {$W} {$H} re f\n";
         $s .= "{$hijau} rg 14 14 ".($W - 28).' '.($H - 28)." re f\n";
         $s .= "{$krem} rg 26 26 ".($W - 52).' '.($H - 52)." re f\n";
@@ -368,14 +304,12 @@ class SertifikatController extends Controller
             $s .= "{$emas} rg ".$this->belahKetupat($x, $y, 7)." f\n";
         }
 
-        // ---- Logo: watermark samar di tengah, lalu logo kepala.
         $logo = $this->logoUnand();
         if ($logo) {
             $s .= sprintf("q /GSw gs %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", 300, 300, $cx - 150, 150);
             $s .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", 66, 66, $cx - 33, 476);
         }
 
-        // ---- Kepala.
         $s .= $this->teks('F2', 12.5, 'UNIVERSITAS ANDALAS', $cx, 457, 'tengah', $hijau, null, 2.4);
         $s .= $this->teks('F1', 9, 'DIREKTORAT TEKNOLOGI INFORMASI', $cx, 443, 'tengah', $abu, null, 1.8);
         $s .= $this->garisHias($cx, 430, 95, $emas);
@@ -384,7 +318,6 @@ class SertifikatController extends Controller
         $s .= $this->teks('F2', 10.5, 'PENYELESAIAN MAGANG', $cx, 365, 'tengah', $emas, null, 4);
         $s .= $this->teks('F1', 10, 'Nomor: '.$d['nomor'], $cx, 346, 'tengah', $abu);
 
-        // ---- Penerima.
         $s .= $this->teks('F3', 14, 'Diberikan kepada', $cx, 314, 'tengah', $tinta);
         $s .= $this->teks('F4', 30, $d['nama'], $cx, 276, 'tengah', $hijau, 640);
         $s .= "{$emas} RG 0.9 w ".($cx - 210).' 264 m '.($cx + 210)." 264 l S\n";
@@ -394,7 +327,6 @@ class SertifikatController extends Controller
         $s .= $this->teks('F3', 13.5, 'atas keberhasilannya menyelesaikan '.$program.' di Seksi '.$d['seksi'].',', $cx, 216, 'tengah', $tinta, 680);
         $s .= $this->teks('F3', 13.5, $d['instansi'].', pada periode '.$d['periode'].'.', $cx, 197, 'tengah', $tinta, 680);
 
-        // ---- Tanda tangan (kanan bawah).
         $tx = 618;
         $s .= $this->teks('F3', 12, $d['tempat_tanggal'], $tx, 154, 'tengah', $tinta);
         $s .= $this->teks('F3', 12, $d['jabatan'].',', $tx, 139, 'tengah', $tinta);
@@ -406,7 +338,6 @@ class SertifikatController extends Controller
             $s .= $this->teks('F1', 9.5, 'NIP. '.$d['nip'], $tx, 59, 'tengah', $abu);
         }
 
-        // ---- Susun berkas PDF.
         $font = fn (string $nama) => "<< /Type /Font /Subtype /Type1 /BaseFont /{$nama} /Encoding /WinAnsiEncoding >>";
         $sumberGambar = $logo ? ' /XObject << /Im1 10 0 R >> /ExtGState << /GSw 12 0 R >>' : '';
         $objek = [
@@ -445,10 +376,6 @@ class SertifikatController extends Controller
         return $pdf.'trailer'."\n".'<< /Size '.(count($objek) + 1).' /Root 1 0 R /Info 9 0 R >>'."\nstartxref\n{$xref}\n%%EOF\n";
     }
 
-    /**
-     * Logo Unand (public/images/logo-unand.png) diubah menjadi data gambar PDF: [RGB terkompresi, alfa terkompresi, lebar, tinggi].
-     * Hasilnya disimpan sementara di memori proses agar cetak berikutnya tidak memproses ulang. Null bila logo/GD tidak tersedia.
-     */
     private function logoUnand(): ?array
     {
         static $hasil = false;
@@ -466,7 +393,7 @@ class SertifikatController extends Controller
             return null;
         }
 
-        $sisi = 420;   // cukup tajam untuk dicetak, ukuran PDF tetap kecil
+        $sisi = 420;
         $gambar = imagecreatetruecolor($sisi, $sisi);
         imagealphablending($gambar, false);
         imagesavealpha($gambar, true);
@@ -488,7 +415,6 @@ class SertifikatController extends Controller
         return $hasil = [gzcompress($rgb, 9), gzcompress($alfa, 9), $sisi, $sisi];
     }
 
-    /** Garis hias: garis emas – belah ketupat – garis emas, berpusat di (x, y). */
     private function garisHias(float $x, float $y, float $panjang, string $warna): string
     {
         return "{$warna} RG {$warna} rg 0.8 w ".($x - $panjang).' '.$y.' m '.($x - 10).' '.$y.' l S '
@@ -500,10 +426,6 @@ class SertifikatController extends Controller
         return sprintf('%.2F %.2F m %.2F %.2F l %.2F %.2F l %.2F %.2F l h', $x, $y + $r, $x + $r, $y, $x, $y - $r, $x - $r, $y);
     }
 
-    /**
-     * Satu baris teks; ukuran huruf diperkecil otomatis bila lebih lebar dari $maks point.
-     * $spasi = jarak antarhuruf (point), untuk judul berhuruf kapital yang direnggangkan.
-     */
     private function teks(string $font, float $ukuran, string $teks, float $x, float $y, string $rata = 'kiri', string $warna = '0.15 0.15 0.12', ?float $maks = null, float $spasi = 0): string
     {
         $mentah = $this->keWinAnsi($teks);
@@ -536,10 +458,6 @@ class SertifikatController extends Controller
         return strtr($teks, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)', "\r" => ' ', "\n" => ' ']);
     }
 
-    /**
-     * Lebar teks (point) memakai metrik standar AFM untuk karakter 32–126:
-     * F1 Helvetica, F2 Helvetica-Bold, F3 Times-Roman, F4 Times-Bold. Karakter lain memakai lebar rata-rata.
-     */
     private function lebarTeks(string $font, string $teks, float $ukuran): float
     {
         static $tabel = [];

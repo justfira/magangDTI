@@ -6,27 +6,8 @@ use DateTimeInterface;
 use RuntimeException;
 use ZipArchive;
 
-/**
- * Pembuat berkas .xlsx (Office Open XML) minimal memakai ZipArchive bawaan PHP — tanpa pustaka tambahan.
- * Dipakai ekspor laporan bulanan Monitoring (Modul F).
- *
- * Pemakaian:
- *   (new EksporXlsxSederhana)
- *       ->tambahSheet('Rekap', $baris, lebarKolom: [6, 28], bekuBaris: 1, gabung: ['A1:E1'], tinggiBaris: [1 => 30], garisBantu: false)
- *       ->simpan($path);
- *
- * Sel boleh berupa nilai biasa (string/int/float/null/DateTimeInterface) atau ['v' => nilai, 's' => gaya].
- * Gaya yang tersedia: lihat konstanta GAYA. Teks selalu ditulis sebagai inline string (bukan rumus); teks yang
- * diawali = + - @ diberi quotePrefix agar tetap teks murni walau sel itu disunting di Excel (cegah formula injection).
- */
 final class EksporXlsxSederhana
 {
-    /**
-     * Gaya sel: [numFmtId, fontId, fillId, borderId, perataan horizontal, bungkus teks].
-     * Font: 0 biasa, 1 tebal, 2 judul hijau, 3 miring abu, 4 tebal putih 14, 5 abu kecil, 6 tebal hijau, 7 angka besar hijau.
-     * Fill: 2 hijau muda, 3 hijau tua, 4 krem.  Border: 1 garis tipis, 2 garis bawah hijau.
-     * NumFmt: 164 tanggal, 165 tanggal+jam, 166 persen 0.0%.
-     */
     private const GAYA = [
         'biasa' => [0, 0, 0, 0, null, false],
         'judul' => [0, 2, 0, 0, null, false],
@@ -40,7 +21,6 @@ final class EksporXlsxSederhana
         'persen' => [166, 0, 0, 1, 'center', false],
         'waktu' => [165, 0, 0, 0, 'left', false],
         'persen-polos' => [166, 0, 0, 0, 'left', false],
-        // Gaya laporan (sheet Ringkasan)
         'pita' => [0, 4, 3, 0, 'left', false],
         'subjudul' => [0, 5, 0, 0, 'left', false],
         'bagian' => [0, 6, 0, 2, 'left', false],
@@ -54,14 +34,6 @@ final class EksporXlsxSederhana
 
     private array $sheet = [];
 
-    /**
-     * @param  array<int, array<int, mixed>>  $baris  baris → sel
-     * @param  array<int, float>  $lebarKolom  lebar per kolom (satuan karakter Excel), urut dari kolom A
-     * @param  int  $bekuBaris  jumlah baris teratas yang dibekukan (0 = tidak)
-     * @param  array<int, string>  $gabung  rentang sel yang digabung, mis. 'A1:E1'
-     * @param  array<int, float>  $tinggiBaris  nomor baris (mulai 1) → tinggi dalam point
-     * @param  bool  $garisBantu  tampilkan garis bantu (gridlines) Excel
-     */
     public function tambahSheet(string $nama, array $baris, array $lebarKolom = [], int $bekuBaris = 0,
         array $gabung = [], array $tinggiBaris = [], bool $garisBantu = true): self
     {
@@ -75,7 +47,6 @@ final class EksporXlsxSederhana
         return $this;
     }
 
-    /** Tulis berkas .xlsx ke $path. Melempar RuntimeException bila ZipArchive tidak tersedia atau gagal menulis. */
     public function simpan(string $path): void
     {
         if (! class_exists(ZipArchive::class)) {
@@ -106,7 +77,6 @@ final class EksporXlsxSederhana
         }
     }
 
-    // ------------------------------------------------------------------ bagian-bagian XML
 
     private function contentTypesXml(): string
     {
@@ -152,10 +122,8 @@ final class EksporXlsxSederhana
         $font = fn (string $isi) => '<font>'.$isi.'<name val="Calibri"/><family val="2"/></font>';
         $fill = fn (string $rgb) => '<fill><patternFill patternType="solid"><fgColor rgb="'.$rgb.'"/><bgColor indexed="64"/></patternFill></fill>';
 
-        // Setiap gaya punya dua xf: biasa (indeks genap) dan versi quotePrefix (indeks ganjil) untuk teks berawalan = + - @.
         $cellXfs = '';
         foreach (self::GAYA as [$fmt, $fontId, $fillId, $borderId, $horizontal, $bungkus]) {
-            // Teks rata kiri diberi jarak dalam (indent) agar tidak menempel ke garis sel.
             $align = '<alignment vertical="center"'.($horizontal ? ' horizontal="'.$horizontal.'"' : '')
                 .($horizontal === 'left' ? ' indent="1"' : '').($bungkus ? ' wrapText="1"' : '').'/>';
             foreach (['', ' quotePrefix="1"'] as $tambahan) {
@@ -230,7 +198,6 @@ final class EksporXlsxSederhana
             .'</worksheet>');
     }
 
-    /** Satu sel <c>. Tanggal → angka seri Excel; angka → <v>; teks → inline string (tidak pernah rumus). */
     private function sel(string $ref, mixed $isi): string
     {
         $gaya = 'biasa';
@@ -255,14 +222,13 @@ final class EksporXlsxSederhana
         }
 
         $teks = (string) $isi;
-        if (preg_match('/^[=+\-@\t\r]/', $teks)) {   // cegah formula injection: versi quotePrefix dari gaya yang sama
+        if (preg_match('/^[=+\-@\t\r]/', $teks)) {
             $s++;
         }
 
         return '<c r="'.$ref.'" s="'.$s.'" t="inlineStr"><is><t xml:space="preserve">'.$this->esc($teks).'</t></is></c>';
     }
 
-    /** Nomor seri tanggal Excel (sistem 1900): hari sejak 30-12-1899, waktu lokal sebagai pecahan hari. */
     private function seriExcel(DateTimeInterface $t): float
     {
         return 25569 + ($t->getTimestamp() + $t->getOffset()) / 86400;
@@ -285,7 +251,6 @@ final class EksporXlsxSederhana
         return $teks === '' || $teks === '-0' ? '0' : $teks;
     }
 
-    /** Escape XML + buang karakter yang tidak sah di XML 1.0. */
     private function esc(string $teks): string
     {
         $teks = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $teks) ?? '';

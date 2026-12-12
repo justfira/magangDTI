@@ -10,7 +10,6 @@
     .cadangan[open] > summary { margin-bottom: 10px; }
     .cadangan .form { min-width: 220px; }
 
-    /* Dialog konfirmasi cetak ulang (pengganti confirm() bawaan browser). */
     .dialog-konfirmasi {
         border: 0; padding: 0; border-radius: var(--radius, 18px);
         width: min(460px, calc(100vw - 32px));
@@ -44,7 +43,6 @@
     @media (max-width: 480px) { .dialog-konfirmasi .kaki .btn { flex: 1; } }
     .btn[disabled] { opacity: .7; cursor: progress; }
 
-    /* Pemilih file unggah manual: kotak pilih, lalu kartu file terpilih (Lihat / Ganti / Hapus). */
     .unggah-file { margin-bottom: 16px; }
     .unggah-file .judul-isian { display: block; margin-bottom: 8px; font-weight: 600; font-size: 13.5px; color: var(--olive); }
     .unggah-file .judul-isian small { font-weight: 500; }
@@ -93,7 +91,6 @@
     .lihat-tersimpan .ikon { width: 15px; height: 15px; }
     .dialog-pratinjau .kaki a[hidden] { display: none; }
 
-    /* Dialog pratinjau PDF sebelum diunggah. */
     .dialog-pratinjau { width: min(960px, calc(100vw - 32px)); }
     .dialog-pratinjau .kepala-pratinjau { padding: 16px 22px; border-bottom: 1px solid var(--garis); }
     .dialog-pratinjau .kepala-pratinjau b { display: block; font-size: 15px; overflow-wrap: anywhere; }
@@ -272,9 +269,8 @@
 </dialog>
 
 <script>
-// Pemilih file unggah manual: cek format & ukuran di browser, lalu file bisa dilihat dulu sebelum diunggah.
 (function () {
-    var MAKS = 5 * 1024 * 1024;   // sama dengan validasi server (max:5120 KB)
+    var MAKS = 5 * 1024 * 1024;
     var pratinjau = document.getElementById('dialog-pratinjau');
     var frame = pratinjau ? pratinjau.querySelector('iframe') : null;
 
@@ -282,9 +278,8 @@
         return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
     }
 
-    var urlTersimpan = null;   // blob dari file yang sudah tersimpan di server (dilepas saat dialog ditutup)
+    var urlTersimpan = null;
 
-    /** Tampilkan PDF di dialog. namaUnduh diisi untuk file tersimpan (tombol Unduh muncul). */
     function bukaPratinjau(url, judul, keterangan, namaUnduh) {
         if (!pratinjau || typeof pratinjau.showModal !== 'function') { window.open(url, '_blank'); return; }
         pratinjau.querySelector('[data-isi="nama"]').textContent = judul;
@@ -297,10 +292,6 @@
         pratinjau.showModal();
     }
 
-    /**
-     * File yang sudah tersimpan diambil lewat fetch (tautan bertanda tangan), lalu ditampilkan sebagai blob.
-     * Dibuka langsung, route file Laravel mengirim header CSP "sandbox" yang membuat penampil PDF browser menolak tampil.
-     */
     function ambilTersimpan(wadah) {
         var pesan = wadah.parentNode.querySelector('.pesan-file');
         pesan.hidden = true;
@@ -432,20 +423,20 @@
 
     function kirim(form) {
         var tombol = form.querySelector('button');
-        tombol.disabled = true;                       // cegah klik ganda
+        tombol.disabled = true;
         tombol.textContent = 'Mencetak…';
         form.submit();
     }
 
     document.querySelectorAll('form.form-cetak').forEach(function (form) {
         form.addEventListener('submit', function (e) {
-            if (!form.hasAttribute('data-konfirmasi')) {   // cetak pertama: langsung kirim
+            if (!form.hasAttribute('data-konfirmasi')) {
                 e.preventDefault();
                 kirim(form);
                 return;
             }
             e.preventDefault();
-            if (!dialog || typeof dialog.showModal !== 'function') {   // browser lama: tetap aman
+            if (!dialog || typeof dialog.showModal !== 'function') {
                 if (window.confirm('Cetak ulang sertifikat untuk ' + form.dataset.nama + '? File lama akan diganti.')) { kirim(form); }
                 return;
             }
@@ -456,7 +447,6 @@
         });
     });
 
-    // Kembali ke halaman ini lewat tombol Back: pulihkan tombol yang tadi dinonaktifkan.
     window.addEventListener('pageshow', function () {
         document.querySelectorAll('form.form-cetak button[disabled]').forEach(function (b) {
             b.disabled = false;
@@ -469,7 +459,7 @@
             if (dialog.returnValue === 'ya' && formAktif) { kirim(formAktif); }
             formAktif = null;
         });
-        dialog.addEventListener('click', function (e) {   // klik di luar kotak = batal
+        dialog.addEventListener('click', function (e) {
             if (e.target === dialog) { dialog.close('batal'); }
         });
     }

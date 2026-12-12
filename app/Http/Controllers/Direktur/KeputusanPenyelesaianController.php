@@ -14,26 +14,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Persetujuan Penyelesaian (UC-14) — SUDAH DIIMPLEMENTASIKAN.
- * Aktor  : Direktur DTI
- * Tabel  : penyelesaian_magang (tulis), peserta_magang (status_magang = Selesai bila disetujui)
- *
- * Aturan:
- *  - Hanya rekomendasi 'Layak Diselesaikan' yang belum diputuskan yang masuk antrean & boleh diputuskan.
- *  - Disetujui hanya bila peserta masih berstatus Aktif; Ditolak boleh untuk status apa pun.
- *  - Catatan wajib bila Ditolak, opsional bila Disetujui.
- *  - Disetujui: notifikasi Superadmin aktif (unggah sertifikat), Kasi pengusul, peserta.
- *    Ditolak  : notifikasi Kasi pengusul dan peserta.
- */
 class KeputusanPenyelesaianController extends Controller
 {
     private const TAB = ['menunggu' => 'Menunggu Keputusan', 'riwayat' => 'Riwayat'];
 
-    /**
-     * Persetujuan Penyelesaian — GET /direktur/keputusan-penyelesaian
-     * Tab Menunggu Keputusan (dengan form per baris) dan Riwayat (dengan status sertifikat).
-     */
     public function index(Request $request): View
     {
         $tab = in_array($request->query('tab'), array_keys(self::TAB), true) ? $request->query('tab') : 'menunggu';
@@ -55,10 +39,6 @@ class KeputusanPenyelesaianController extends Controller
         ]);
     }
 
-    /**
-     * Simpan Keputusan Penyelesaian — PUT /direktur/keputusan-penyelesaian/{penyelesaian}
-     * Disetujui / Ditolak; jika Disetujui ubah peserta_magang.status_magang = Selesai; kirim notifikasi.
-     */
     public function update(Request $request, PenyelesaianMagang $penyelesaian): RedirectResponse
     {
         abort_unless($penyelesaian->rekomendasi === 'Layak Diselesaikan', 403, 'Rekomendasi ini tidak diajukan untuk diputuskan Direktur.');
@@ -66,7 +46,6 @@ class KeputusanPenyelesaianController extends Controller
         $direktur = $this->pegawaiLogin();
         abort_if($direktur === null, 403, 'Akun Anda tidak terdaftar sebagai pegawai.');
 
-        // Error bag per baris agar pesan & isian lama hanya muncul di baris yang dikirim.
         $data = $request->validateWithBag('keputusan_'.$penyelesaian->id_penyelesaian, [
             'keputusan' => ['required', Rule::in(PenyelesaianMagang::KEPUTUSAN)],
             'catatan_keputusan' => ['nullable', 'required_if:keputusan,Ditolak', 'string', 'max:2000'],
@@ -78,13 +57,11 @@ class KeputusanPenyelesaianController extends Controller
         ]);
 
         $hasil = DB::transaction(function () use ($data, $penyelesaian, $direktur) {
-            // Kunci baris agar dua keputusan bersamaan tidak saling menimpa.
             $terkunci = PenyelesaianMagang::whereKey($penyelesaian->id_penyelesaian)->lockForUpdate()->firstOrFail();
             if ($terkunci->keputusan !== null) {
                 return false;
             }
 
-            // Status peserta dicek saat diputuskan: bisa berubah (mis. Dihentikan) sejak direkomendasikan Kasi.
             if ($data['keputusan'] === 'Disetujui') {
                 $status = $terkunci->pesertaMagang()->lockForUpdate()->firstOrFail()->status_magang;
                 if ($status !== 'Aktif') {
@@ -103,7 +80,6 @@ class KeputusanPenyelesaianController extends Controller
                 $terkunci->pesertaMagang()->update(['status_magang' => 'Selesai']);
             }
 
-            // Notifikasi ikut transaksi: bila gagal, keputusan juga batal tersimpan.
             $this->kirimNotifikasi($terkunci->load(['pesertaMagang.pengguna', 'kepalaSeksi']));
 
             return true;
@@ -133,7 +109,6 @@ class KeputusanPenyelesaianController extends Controller
             ->with('sukses', "Keputusan \"{$penyelesaian->keputusan}\" untuk {$nama} berhasil disimpan.");
     }
 
-    /** Notifikasi sesuai keputusan: Disetujui → Superadmin aktif, Kasi, peserta; Ditolak → Kasi, peserta. */
     private function kirimNotifikasi(PenyelesaianMagang $penyelesaian): void
     {
         $id = $penyelesaian->id_penyelesaian;
@@ -171,7 +146,6 @@ class KeputusanPenyelesaianController extends Controller
         }
     }
 
-    /** Semua akun Superadmin yang aktif. */
     private function superadminAktif()
     {
         return Pengguna::where('status_akun', 'Aktif')

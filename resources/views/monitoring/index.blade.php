@@ -16,7 +16,6 @@
     .isi-kartu .form label { max-width: 320px; }
     @media (max-width: 1000px) { .ringkasan-monitoring { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 
-    /* Rekap presensi per peserta: chip H/I/T/A + persentase + bar. */
     .rekap { display: grid; gap: 8px; min-width: 200px; }
     .rekap-chip { display: flex; flex-wrap: wrap; gap: 5px; }
     .rekap-chip span {
@@ -39,7 +38,6 @@
     .rekap small { font-size: 12px; color: var(--redup); }
     .rekap .hari-ini { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--redup); }
 
-    /* Tombol "i" di judul kolom Presensi + kotak penjelasan. */
     .judul-info { display: inline-flex; align-items: center; gap: 6px; }
     .tombol-info {
         width: 18px; height: 18px; padding: 0; border-radius: 50%; cursor: pointer;
@@ -66,7 +64,6 @@
     .catatan-info b.baik { color: var(--sukses, #037A3B); }
     .catatan-info b.cukup { color: var(--peringatan); }
     .catatan-info b.kurang { color: var(--gagal, #B23A3A); }
-    /* Kartu ekspor laporan bulanan. */
     .laporan-bulanan { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 24px; flex-wrap: wrap; }
     .laporan-bulanan h2 { margin: 0 0 4px; }
     .laporan-bulanan .laporan-teks p { margin: 0; font-size: 13.5px; }
@@ -95,7 +92,6 @@
     @endforeach
 </div>
 
-{{-- Ekspor Excel laporan bulanan (rekap presensi & penyelesaian per bulan). --}}
 <div class="kartu laporan-bulanan">
     <div class="laporan-teks">
         <h2>Laporan Bulanan</h2>
@@ -103,7 +99,6 @@
     </div>
     <form method="GET" action="{{ route('monitoring.ekspor') }}" class="form-ekspor">
         @php
-            // Pilihan awal: bulan dari input sebelumnya (bila ada), selain itu bulan berjalan.
             $terpilih = preg_match('/^(\d{4})-(\d{2})$/', (string) old('bulan'), $m) ? [(int) $m[1], (int) $m[2]] : [now()->year, now()->month];
         @endphp
         <label>Bulan
@@ -124,7 +119,6 @@
     </form>
 </div>
 <script>
-// Bulan yang belum terjadi pada tahun berjalan tidak bisa dipilih (server tetap memvalidasi).
 (function () {
     var tahun = document.querySelector('.form-ekspor select[name=tahun]');
     var bulan = document.querySelector('.form-ekspor select[name=bln]');
@@ -261,7 +255,6 @@
         {{ $peserta->links() }}
     @endif
 </div>
-{{-- Penjelasan kolom Presensi: muncul saat tombol "i" diklik (bahasa sederhana). --}}
 <div class="kotak-info" id="info-presensi" role="dialog" aria-label="Penjelasan presensi" hidden>
     <div class="kotak-info-kepala">
         <b>Cara membaca presensi</b>
@@ -285,12 +278,11 @@
 </div>
 
 <script>
-// Tombol "i": buka/tutup kotak penjelasan. Posisi mengikuti tombol (kotak diletakkan di luar tabel agar tidak terpotong).
 (function () {
     var kotak = document.getElementById('info-presensi');
     if (!kotak) { return; }
     var tombolSemua = document.querySelectorAll('[data-info="info-presensi"]');
-    var pembuka = null;   // tombol yang terakhir membuka kotak; posisi kotak selalu mengikuti tombol ini
+    var pembuka = null;
 
     function tutup() {
         kotak.hidden = true;
