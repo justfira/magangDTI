@@ -20,7 +20,7 @@ class TugasController extends Controller
         abort_unless($peserta, 403, 'Akses ditolak.');
 
         $query = Tugas::where('id_peserta_magang', $peserta->id_peserta_magang)
-            ->with(['pesertaMagang.mentor', 'progresTugas']);
+            ->with(['pesertaMagang.mentor.pengguna', 'progresTugas']);
 
         $totalTugas = (clone $query)->count();
         $tugasDitugaskan = (clone $query)->where('status', 'Ditugaskan')->count();
@@ -28,8 +28,31 @@ class TugasController extends Controller
         $tugasPerluPerbaikan = (clone $query)->where('status', 'Perlu Perbaikan')->count();
         $tugasSelesai = (clone $query)->where('status', 'Selesai')->count();
 
-        if ($request->filled('status') && in_array($request->status, Tugas::STATUS, true)) {
-            $query->where('status', $request->status);
+        $tugasBelumDikerjakan = (clone $query)
+            ->whereIn('status', ['Ditugaskan', 'Perlu Perbaikan'])
+            ->where('tenggat', '>=', now())
+            ->count();
+
+        $tugasTerlambat = (clone $query)
+            ->whereNotIn('status', ['Selesai', 'Diserahkan'])
+            ->where('tenggat', '<', now())
+            ->count();
+
+        $statusFilter = $request->query('status', $request->query('tab'));
+        if ($statusFilter === 'belum_dikerjakan') {
+            $query->whereIn('status', ['Ditugaskan', 'Perlu Perbaikan'])
+                ->where('tenggat', '>=', now());
+        } elseif ($statusFilter === 'terlambat' || $statusFilter === 'Terlambat') {
+            $query->whereNotIn('status', ['Selesai', 'Diserahkan'])
+                ->where('tenggat', '<', now());
+        } elseif ($statusFilter === 'tepat_waktu') {
+            $query->whereIn('status', ['Diserahkan', 'Selesai'])
+                ->whereHas('progresTugas')
+                ->whereDoesntHave('progresTugas', function ($p) {
+                    $p->whereColumn('progres_tugas.waktu_kirim', '>', 'tugas.tenggat');
+                });
+        } elseif ($statusFilter && in_array($statusFilter, Tugas::STATUS, true)) {
+            $query->where('status', $statusFilter);
         }
 
         if ($request->filled('q')) {
@@ -45,7 +68,9 @@ class TugasController extends Controller
             'tugasDitugaskan',
             'tugasDiserahkan',
             'tugasPerluPerbaikan',
-            'tugasSelesai'
+            'tugasSelesai',
+            'tugasBelumDikerjakan',
+            'tugasTerlambat'
         ));
     }
 
@@ -53,7 +78,7 @@ class TugasController extends Controller
     {
         $this->pastikanMilikSendiri($tugas->pesertaMagang);
 
-        $tugas->load(['pesertaMagang.mentor', 'progresTugas']);
+        $tugas->load(['pesertaMagang.mentor.pengguna', 'progresTugas']);
         $bisaKirim = $tugas->apakahBolehKirimProgres() && ($tugas->pesertaMagang?->status_magang === 'Aktif');
         $urutanBerikutnya = $tugas->urutanProgresBerikutnya();
 

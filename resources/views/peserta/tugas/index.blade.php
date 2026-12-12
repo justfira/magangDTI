@@ -32,18 +32,26 @@
 </div>
 
 <div class="kartu kartu-tabel">
-    <div class="kartu-kepala">
-        <div class="tab-bar">
-            <a href="{{ route('peserta.tugas.index') }}" class="tab {{ !request('status') ? 'aktif' : '' }}">Semua ({{ $totalTugas }})</a>
-            <a href="{{ route('peserta.tugas.index', ['status' => 'Ditugaskan']) }}" class="tab {{ request('status') === 'Ditugaskan' ? 'aktif' : '' }}">Ditugaskan ({{ $tugasDitugaskan }})</a>
-            <a href="{{ route('peserta.tugas.index', ['status' => 'Diserahkan']) }}" class="tab {{ request('status') === 'Diserahkan' ? 'aktif' : '' }}">Diserahkan ({{ $tugasDiserahkan }})</a>
-            <a href="{{ route('peserta.tugas.index', ['status' => 'Perlu Perbaikan']) }}" class="tab {{ request('status') === 'Perlu Perbaikan' ? 'aktif' : '' }}">Perlu Perbaikan ({{ $tugasPerluPerbaikan }})</a>
-            <a href="{{ route('peserta.tugas.index', ['status' => 'Selesai']) }}" class="tab {{ request('status') === 'Selesai' ? 'aktif' : '' }}">Selesai ({{ $tugasSelesai }})</a>
-        </div>
-        <form method="GET" action="{{ route('peserta.tugas.index') }}" style="display:inline-flex; gap:8px;">
-            @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-            <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul tugas..." style="margin-top:0; width:220px;">
-            <button class="btn btn-kecil btn-garis" type="submit"><x-ikon nama="cari" /> Cari</button>
+    <div class="kartu-kepala" style="padding: 16px 20px;">
+        <form method="GET" action="{{ route('peserta.tugas.index') }}" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: 100%;">
+            <div style="flex: 1; min-width: 220px; position: relative;">
+                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul tugas..." style="margin: 0; padding-left: 36px;">
+                <span style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--redup); pointer-events: none;">
+                    <x-ikon nama="cari" />
+                </span>
+            </div>
+            <select name="status" style="margin: 0; width: auto; min-width: 220px;">
+                <option value="">Semua Status ({{ $totalTugas }})</option>
+                <option value="belum_dikerjakan" @selected(request('status') === 'belum_dikerjakan')>Belum Dikerjakan ({{ $tugasBelumDikerjakan }})</option>
+                <option value="Diserahkan" @selected(request('status') === 'Diserahkan')>Diserahkan ({{ $tugasDiserahkan }})</option>
+                <option value="Perlu Perbaikan" @selected(request('status') === 'Perlu Perbaikan')>Perlu Perbaikan ({{ $tugasPerluPerbaikan }})</option>
+                <option value="terlambat" @selected(request('status') === 'terlambat')>Terlambat ({{ $tugasTerlambat }})</option>
+                <option value="Selesai" @selected(request('status') === 'Selesai')>Selesai ({{ $tugasSelesai }})</option>
+            </select>
+            <button class="btn btn-garis btn-kecil" type="submit"><x-ikon nama="filter" /> Filter</button>
+            @if (request()->hasAny(['q', 'status', 'tab']))
+                <a class="btn btn-halus btn-kecil" href="{{ route('peserta.tugas.index') }}">Reset</a>
+            @endif
         </form>
     </div>
 
@@ -62,7 +70,7 @@
             <tbody>
             @forelse ($daftarTugas as $tugas)
                 @php
-                    $namaMentor = $tugas->pesertaMagang?->mentor?->nama_lengkap ?? 'Mentor';
+                    $namaMentor = $tugas->pesertaMagang?->mentor?->pengguna?->nama_lengkap ?? 'Mentor';
                     $urutanAktif = $tugas->urutanProgresTerakhir();
                     $kelasStatus = match ($tugas->status) {
                         'Diserahkan' => 'status-peringatan',
@@ -85,13 +93,32 @@
                         <b>{{ $namaMentor }}</b>
                     </td>
                     <td>
-                        <span class="sel-ikon"><x-ikon nama="kalender" />{{ $tugas->tenggat?->format('d/m/Y H:i') }}</span>
+                        <div><span class="sel-ikon"><x-ikon nama="kalender" />{{ $tugas->tenggat?->format('d/m/Y') }}</span></div>
+                        @if ($tugas->tenggat)
+                            <small class="redup" style="display: block; margin-top: 2px; padding-left: 22px;">{{ $tugas->tenggat->format('H:i') }} WIB</small>
+                        @endif
                     </td>
                     <td>
                         <span class="chip">Progres ke-{{ $urutanAktif }} dari {{ $tugas->jumlah_progres }}</span>
                     </td>
                     <td>
-                        <span class="status {{ $kelasStatus }}">{{ $tugas->status }}</span>
+                        @if ($tugas->apakahMelewatiTenggat())
+                            <span class="status status-netral">Belum Dikerjakan</span>
+                            <div style="margin-top: 4px;">
+                                <span class="chip" style="font-size: 11px; font-weight: 600; background: rgba(239, 68, 68, 0.12); color: var(--gagal);">Terlambat</span>
+                            </div>
+                        @else
+                            <span class="status {{ $kelasStatus }}">{{ $tugas->status }}</span>
+                            @if (in_array($tugas->status, ['Diserahkan', 'Selesai'], true) && $tugas->progresTerakhir())
+                                <div style="margin-top: 4px;">
+                                    @if ($tugas->progresTerakhir()->apakahTerlambat())
+                                        <span class="chip" style="font-size: 11px; font-weight: 600; background: rgba(239, 68, 68, 0.12); color: var(--gagal);">Terlambat</span>
+                                    @else
+                                        <span class="chip" style="font-size: 11px; font-weight: 600; background: rgba(34, 197, 94, 0.12); color: var(--sukses);">Tepat Waktu</span>
+                                    @endif
+                                </div>
+                            @endif
+                        @endif
                         @if ($tugas->status === 'Selesai' && $tugas->nilai !== null)
                             <div style="margin-top: 4px;">
                                 <span class="chip" style="font-size: 11px; font-weight: 700; color: var(--sukses);">

@@ -33,7 +33,17 @@ class TugasController extends Controller
         $tugasSelesai = (clone $query)->where('status', 'Selesai')->count();
 
         if ($request->filled('status') && in_array($request->status, Tugas::STATUS, true)) {
-            $query->where('status', $request->status);
+            $judulCocok = (clone $query)
+                ->where(function ($q) use ($request) {
+                    $q->where('status', $request->status);
+                    if ($request->status === 'Selesai') {
+                        $q->orWhere('tenggat', '<', now());
+                    }
+                })
+                ->pluck('judul')
+                ->unique();
+
+            $query->whereIn('judul', $judulCocok);
         }
 
         if ($request->filled('q')) {

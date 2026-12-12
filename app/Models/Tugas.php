@@ -72,6 +72,15 @@ class Tugas extends Model
         return in_array($this->status, ['Ditugaskan', 'Perlu Perbaikan'], true);
     }
 
+    public function apakahMelewatiTenggat(): bool
+    {
+        if (in_array($this->status, ['Selesai', 'Diserahkan'], true)) {
+            return false;
+        }
+
+        return $this->tenggat !== null && now()->isAfter($this->tenggat);
+    }
+
     public function judulProgresKe(int $urutan): string
     {
         $daftar = $this->judul_progres ?? [];

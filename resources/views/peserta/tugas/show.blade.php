@@ -10,7 +10,7 @@
 
 @php
     $mentor = $tugas->pesertaMagang?->mentor;
-    $namaMentor = $mentor?->nama_lengkap ?? 'Mentor Pembimbing';
+    $namaMentor = $mentor?->pengguna?->nama_lengkap ?? 'Mentor Pembimbing';
     $urutanAktif = $tugas->urutanProgresTerakhir();
     $kelasStatus = match ($tugas->status) {
         'Diserahkan' => 'status-peringatan',

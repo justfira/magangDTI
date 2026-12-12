@@ -39,11 +39,12 @@
                 <x-ikon nama="cari" />
             </span>
         </div>
-        <select name="status" style="margin: 0; width: auto; min-width: 170px;">
+        <select name="status" style="margin: 0; width: auto; min-width: 240px;">
             <option value="">Semua Status</option>
-            @foreach (\App\Models\Tugas::STATUS as $s)
-                <option value="{{ $s }}" @selected(request('status') === $s)>Status: {{ $s }}</option>
-            @endforeach
+            <option value="Ditugaskan" @selected(request('status') === 'Ditugaskan')>Status: Ditugaskan (Belum Dikerjakan)</option>
+            <option value="Diserahkan" @selected(request('status') === 'Diserahkan')>Status: Diserahkan (Menunggu Review)</option>
+            <option value="Perlu Perbaikan" @selected(request('status') === 'Perlu Perbaikan')>Status: Perlu Perbaikan</option>
+            <option value="Selesai" @selected(request('status') === 'Selesai')>Status: Selesai</option>
         </select>
         <button class="btn btn-garis btn-kecil" type="submit">
             <x-ikon nama="filter" /> Filter
@@ -70,6 +71,7 @@
                 $countDiserahkan = $kumpulanTugas->where('status', 'Diserahkan')->count();
                 $countPerbaikan = $kumpulanTugas->where('status', 'Perlu Perbaikan')->count();
                 $countSelesai = $kumpulanTugas->where('status', 'Selesai')->count();
+                $countTerlambat = $kumpulanTugas->filter->apakahMelewatiTenggat()->count();
                 $countDitugaskan = $kumpulanTugas->where('status', 'Ditugaskan')->count();
                 $groupId = 'tugas-group-' . $loop->index;
             @endphp
@@ -98,6 +100,9 @@
                         @endif
                         @if ($countPerbaikan > 0)
                             <span class="status status-gagal" style="font-size: 12px;">{{ $countPerbaikan }} Perbaikan</span>
+                        @endif
+                        @if ($countTerlambat > 0)
+                            <span class="status status-gagal" style="font-size: 12px;">{{ $countTerlambat }} Terlambat</span>
                         @endif
                         @if ($countSelesai > 0)
                             <span class="status status-sukses" style="font-size: 12px;">{{ $countSelesai }} Selesai</span>
@@ -153,7 +158,23 @@
                                             @endif
                                         </td>
                                         <td style="padding: 12px 18px;">
-                                            <span class="status {{ $kelasStatus }}" style="font-size: 12px;">{{ $tugasPeserta->status }}</span>
+                                            @if ($tugasPeserta->apakahMelewatiTenggat())
+                                                <span class="status status-netral" style="font-size: 12px;">Belum Dikerjakan</span>
+                                                <div style="margin-top: 4px;">
+                                                    <span class="chip" style="font-size: 11px; font-weight: 600; background: rgba(239, 68, 68, 0.12); color: var(--gagal);">Terlambat</span>
+                                                </div>
+                                            @else
+                                                <span class="status {{ $kelasStatus }}" style="font-size: 12px;">{{ $tugasPeserta->status }}</span>
+                                                @if (in_array($tugasPeserta->status, ['Diserahkan', 'Selesai'], true) && $tugasPeserta->progresTerakhir())
+                                                    <div style="margin-top: 4px;">
+                                                        @if ($tugasPeserta->progresTerakhir()->apakahTerlambat())
+                                                            <span class="chip" style="font-size: 11px; font-weight: 600; background: rgba(239, 68, 68, 0.12); color: var(--gagal);">Terlambat</span>
+                                                        @else
+                                                            <span class="chip" style="font-size: 11px; font-weight: 600; background: rgba(34, 197, 94, 0.12); color: var(--sukses);">Tepat Waktu</span>
+                                                        @endif
+                                                    </div>
+                                                @endif
+                                            @endif
                                         </td>
                                         <td style="padding: 12px 18px;">
                                             @if ($tugasPeserta->nilai !== null)
