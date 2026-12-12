@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `koreksi_presensi` — Koreksi presensi oleh Superadmin (UC-10).
- */
 class KoreksiPresensi extends Model
 {
     protected $table = 'koreksi_presensi';

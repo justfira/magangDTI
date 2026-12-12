@@ -2,7 +2,6 @@
 @section('judul', 'Penempatan Peserta Magang')
 @section('konten')
 
-{{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Seksi {{ $seksiKasi?->nama_seksi ?? '—' }}</p>
@@ -10,7 +9,6 @@
     </div>
 </div>
 
-{{-- ===== TAB ===== --}}
 <div class="tab-bar">
     @foreach ($daftarTab as $kunci => $label)
         <a class="tab {{ $tab === $kunci ? 'aktif' : '' }}"
@@ -23,7 +21,6 @@
     @endforeach
 </div>
 
-{{-- ===== PENCARIAN ===== --}}
 <form class="kartu filter-bar" method="GET" action="{{ route('kasi.penempatan.index') }}">
     <input type="hidden" name="tab" value="{{ $tab }}">
     <label>Cari peserta
@@ -45,7 +42,6 @@
     </div>
 </form>
 
-{{-- ===== TABEL ===== --}}
 <div class="kartu kartu-tabel">
 
     @if ($cari !== '')
@@ -97,7 +93,6 @@
                 @endphp
 
                 <tr>
-                    {{-- Peserta --}}
                     <td>
                         <div class="sel-utama">
                             <span class="inisial v{{ abs(crc32($calon?->nama_lengkap ?? '')) % 5 }}">
@@ -115,7 +110,6 @@
                         </div>
                     </td>
 
-                    {{-- Institusi / Program --}}
                     <td>
                         <span>{{ $labelSumber }}</span>
                         @if ($calon?->jurusan_prodi)
@@ -123,14 +117,12 @@
                         @endif
                     </td>
 
-                    {{-- Jalur --}}
                     <td>
                         <span class="status {{ $jalur === 'INSTITUSI' ? 'status-info' : 'status-netral' }}">
                             {{ $jalur }}
                         </span>
                     </td>
 
-                    {{-- Periode --}}
                     <td>
                         <span style="font-size:13px;white-space:nowrap">
                             {{ $pm->tanggal_mulai?->format('d M Y') ?? '—' }}
@@ -141,7 +133,6 @@
                     </td>
 
                     @if ($tab === 'riwayat')
-                        {{-- Mentor --}}
                         <td>
                             @if ($pm->mentor?->pengguna)
                                 <b>{{ $pm->mentor->pengguna->nama_lengkap }}</b>
@@ -155,20 +146,17 @@
                             @endif
                         </td>
 
-                        {{-- Tanggal Penempatan --}}
                         <td>
                             <span style="font-size:13px">
                                 {{ $pm->tanggal_penempatan?->format('d M Y') ?? '—' }}
                             </span>
                         </td>
 
-                        {{-- Status --}}
                         <td>
                             <span class="status {{ $kelasStatus }}">{{ $statusTampil }}</span>
                         </td>
 
                     @else
-                        {{-- Aksi: Atur Penempatan --}}
                         <td class="aksi-tabel">
                             <a class="btn btn-kecil"
                                href="{{ route('kasi.penempatan.edit', $pm) }}">
@@ -207,7 +195,6 @@
         </table>
     </div>
 
-    {{-- Pagination --}}
     @if ($peserta->hasPages())
         <div class="pagination-bar">
             {{ $peserta->links() }}
@@ -216,7 +203,6 @@
 
 </div>
 
-{{-- ===== CSS TAMBAHAN ===== --}}
 <style>
 .status-info { background: rgba(37,99,235,.1); color: #1d4ed8; }
 .badge-tab {

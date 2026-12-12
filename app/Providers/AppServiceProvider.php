@@ -11,14 +11,12 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
     }
 
     public function boot(): void
     {
         Paginator::useBootstrapFive();
 
-        // Menu samping & jumlah notifikasi belum dibaca untuk layout
         View::composer('layouts.app', function ($view) {
             $pengguna = auth()->user();
             $kunci = $pengguna?->kodePeran();

@@ -14,16 +14,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Cek status & kirim perbaikan permohonan institusi (tanpa akun) — lanjutan UC-04/UC-05 A1.
- *
- * Akses: kode permohonan + email narahubung. Kode berurutan (INS-2026-0001, ...) sehingga mudah ditebak,
- * jadi email wajib cocok juga. Setelah cocok, id permohonan disimpan di session (bukan di URL),
- * dan percobaan dibatasi throttle di route.
- *
- * Perbaikan hanya bisa dikirim saat status "Perlu Perbaikan"; setelah dikirim status kembali "Diajukan"
- * dan Superadmin diberi notifikasi untuk memeriksa ulang (UC-05).
- */
 class StatusPermohonanController extends Controller
 {
     private const SESI = 'permohonan_institusi_akses';
@@ -33,7 +23,6 @@ class StatusPermohonanController extends Controller
     {
     }
 
-    /** Form cek status: kode + email. */
     public function cek(Request $request): View
     {
         return view('publik.permohonan-cek', [
@@ -54,7 +43,6 @@ class StatusPermohonanController extends Controller
 
         $pengajuan = $this->layanan->cariUntukInstitusi($data['kode'], $data['email']);
         if (! $pengajuan) {
-            // Pesan sama untuk kode salah maupun email salah, supaya tidak membocorkan kode yang ada.
             return back()->withInput($request->only('kode', 'email'))->withErrors(['kode' => self::PESAN_TIDAK_COCOK]);
         }
 
@@ -121,7 +109,6 @@ class StatusPermohonanController extends Controller
             return redirect()->route('publik.permohonan.status')->with('gagal', 'Permohonan ini sedang tidak memerlukan perbaikan.');
         }
 
-        // Nama institusi dikunci: selalu pakai nilai tersimpan, abaikan isian dari browser.
         $request->merge(['nama_institusi' => $pengajuan->nama_institusi]);
 
         $suratWajib = $this->layanan->suratWajibDiganti($pengajuan);

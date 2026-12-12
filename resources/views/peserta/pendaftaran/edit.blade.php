@@ -10,7 +10,6 @@
     </div>
 </div>
 
-{{-- Catatan Perbaikan Superadmin --}}
 <div class="alert alert-gagal" style="margin-bottom: 20px;">
     <x-ikon nama="peringatan" />
     <div>
@@ -41,7 +40,6 @@
     @csrf
     @method('PUT')
 
-    {{-- 01. Informasi Pengajuan --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat"><x-ikon nama="koper" /></span> Pengajuan Magang</h2>
@@ -59,7 +57,6 @@
         </div>
     </div>
 
-    {{-- 02. Data Diri Calon Peserta --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat kuning"><x-ikon nama="pengguna" /></span> Data Diri Calon Peserta</h2>
@@ -95,7 +92,6 @@
         </div>
     </div>
 
-    {{-- 03. Unggah Berkas Perbaikan --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat olive"><x-ikon nama="berkas" /></span> Unggah Berkas Perbaikan</h2>
@@ -158,7 +154,6 @@
         </div>
     </div>
 
-    {{-- Kaki Formulir --}}
     <div class="form-kaki">
         <a class="btn btn-halus" href="{{ route('peserta.pendaftaran.index') }}">Batal</a>
         <button type="submit" class="btn btn-kuning">

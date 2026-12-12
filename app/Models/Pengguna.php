@@ -7,15 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `pengguna` — Akun login semua orang (pegawai DTI maupun calon/peserta).
- */
 class Pengguna extends Authenticatable
 {
     protected $table = 'pengguna';
 
     protected $primaryKey = 'id_pengguna';
-
 
     protected $fillable = [
         'id_peran',
@@ -30,7 +26,6 @@ class Pengguna extends Authenticatable
     protected function casts(): array
     {
         return [
-            
         ];
     }
 
@@ -64,13 +59,11 @@ class Pengguna extends Authenticatable
         return $this->hasMany(RiwayatAktivitasAkun::class, 'id_pengguna', 'id_pengguna');
     }
 
-    /** Kolom password di tabel ini bernama password_hash. */
     public function getAuthPasswordName(): string
     {
         return 'password_hash';
     }
 
-    /** Tabel pengguna tidak punya remember_token (sesuai ERD). */
     protected $rememberTokenName = '';
 
     public function kodePeran(): ?string
@@ -88,7 +81,6 @@ class Pengguna extends Authenticatable
         return $this->status_akun === 'Aktif';
     }
 
-    /** Apakah akun ini sudah pernah diaktifkan menjadi peserta magang (punya record peserta_magang). */
     public function sudahAktifSebagaiPeserta(): bool
     {
         return $this->relationLoaded('pesertaMagang')
@@ -96,13 +88,11 @@ class Pengguna extends Authenticatable
             : $this->pesertaMagang()->exists();
     }
 
-    /** Peserta magang yang sedang berjalan (status Belum Mulai / Aktif). */
     public function pesertaMagangBerjalan(): ?PesertaMagang
     {
         return $this->pesertaMagang()->whereIn('status_magang', ['Belum Mulai', 'Aktif'])->latest('id_peserta_magang')->first();
     }
 
-    /** Label peran di antarmuka: bedakan Calon Peserta dan Peserta Magang. */
     public function namaPeranTampil(): string
     {
         if ($this->kodePeran() === \App\Support\Peran::PESERTA) {

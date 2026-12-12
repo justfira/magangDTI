@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PeranSeeder::class,
             SeksiSeeder::class,
-            DemoSeeder::class,   // data contoh untuk mencoba sistem — hapus sebelum dipakai DTI
+            DemoSeeder::class,
         ]);
     }
 }

@@ -14,16 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/**
- * Tugas Magang (Mentor) (UC-07)
- * Aktor  : Mentor DTI
- * Tabel  : tugas, progres_tugas
- */
 class TugasController extends Controller
 {
-    /**
-     * Tugas Peserta Bimbingan — GET /mentor/tugas
-     */
     public function index(Request $request): View
     {
         $mentor = $this->pegawaiLogin();
@@ -70,9 +62,6 @@ class TugasController extends Controller
         ));
     }
 
-    /**
-     * Buat Tugas — GET /mentor/tugas/create
-     */
     public function create(Request $request): View
     {
         $mentor = $this->pegawaiLogin();
@@ -86,9 +75,6 @@ class TugasController extends Controller
         return view('mentor.tugas.create', compact('pesertaBimbingan'));
     }
 
-    /**
-     * Simpan Tugas — POST /mentor/tugas
-     */
     public function store(SimpanTugasRequest $request): RedirectResponse
     {
         $mentor = $this->pegawaiLogin();
@@ -129,7 +115,6 @@ class TugasController extends Controller
                     'status'            => 'Ditugaskan',
                 ]);
 
-                // TODO: notifikasi tugas baru ke peserta ($peserta->id_pengguna)
                 $daftarTugasBaru[] = $tugas;
             }
         });
@@ -145,9 +130,6 @@ class TugasController extends Controller
         return redirect()->route('mentor.tugas.index')->with('sukses', $pesan);
     }
 
-    /**
-     * Detail Tugas & Progres — GET /mentor/tugas/{tugas}
-     */
     public function show(Request $request, Tugas $tugas): View
     {
         $this->pastikanBimbingan($tugas->pesertaMagang);
@@ -160,9 +142,6 @@ class TugasController extends Controller
         return view('mentor.tugas.show', compact('tugas', 'progresTerakhir', 'bisaReview'));
     }
 
-    /**
-     * Form Ubah Tugas — GET /mentor/tugas/{tugas}/edit
-     */
     public function edit(Request $request, Tugas $tugas): View
     {
         $this->pastikanBimbingan($tugas->pesertaMagang);
@@ -174,9 +153,6 @@ class TugasController extends Controller
         return view('mentor.tugas.edit', compact('tugas'));
     }
 
-    /**
-     * Perbarui Tugas — PUT /mentor/tugas/{tugas}
-     */
     public function update(UbahTugasRequest $request, Tugas $tugas): RedirectResponse
     {
         $this->pastikanBimbingan($tugas->pesertaMagang);
@@ -242,9 +218,6 @@ class TugasController extends Controller
         return redirect()->route('mentor.tugas.show', $tugas)->with('sukses', 'Data tugas, tenggat waktu, dan tahapan progres berhasil diperbarui.');
     }
 
-    /**
-     * Hapus Tugas — DELETE /mentor/tugas/{tugas}
-     */
     public function destroy(Request $request, Tugas $tugas): RedirectResponse
     {
         $this->pastikanBimbingan($tugas->pesertaMagang);
@@ -264,9 +237,6 @@ class TugasController extends Controller
         return redirect()->route('mentor.tugas.index')->with('sukses', 'Tugas berhasil dihapus.');
     }
 
-    /**
-     * Berikan Nilai Akhir Tugas — POST /mentor/tugas/{tugas}/nilai
-     */
     public function nilai(Request $request, Tugas $tugas): RedirectResponse
     {
         $this->pastikanBimbingan($tugas->pesertaMagang);
@@ -294,14 +264,9 @@ class TugasController extends Controller
             'catatan_nilai' => $request->catatan_nilai,
         ]);
 
-        // TODO: notifikasi nilai tugas ke peserta ($tugas->pesertaMagang->id_pengguna)
-
         return redirect()->route('mentor.tugas.show', $tugas)->with('sukses', 'Penilaian tugas berhasil disimpan.');
     }
 
-    /**
-     * Simpan Review Progres — POST /mentor/progres/{progres}/review
-     */
     public function review(ReviewProgresRequest $request, ProgresTugas $progres): RedirectResponse
     {
         $tugas = $progres->tugas;
@@ -332,7 +297,6 @@ class TugasController extends Controller
                 }
             } elseif ($request->hasil_review === 'Perlu Perbaikan') {
                 $tugas->status = 'Perlu Perbaikan';
-                // Jika progres terakhir mendapat 'Perlu Perbaikan', jumlah_progres otomatis bertambah 1
                 if ($progres->urutan >= $tugas->jumlah_progres) {
                     $tugas->jumlah_progres += 1;
                 }
@@ -340,8 +304,6 @@ class TugasController extends Controller
 
             $tugas->save();
         });
-
-        // TODO: notifikasi hasil review ke peserta ($tugas->pesertaMagang->id_pengguna)
 
         return redirect()->route('mentor.tugas.show', $tugas)->with('sukses', 'Hasil pemeriksaan tersimpan.');
     }

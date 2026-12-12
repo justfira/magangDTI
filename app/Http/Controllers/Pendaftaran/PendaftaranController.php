@@ -19,16 +19,8 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Mendaftar Rekrutmen DTI (UC-03 / FR-04)
- * Aktor  : Calon Peserta
- * Tabel  : pengguna, pengajuan, calon_peserta, dokumen_pengajuan
- */
 class PendaftaranController extends Controller
 {
-    /**
-     * Form Pendaftaran — GET /daftar/{program}
-     */
     public function create(Request $request, ProgramMagang $program): View|RedirectResponse
     {
         if ($alasan = $program->alasanTidakBisaDaftar()) {
@@ -40,16 +32,12 @@ class PendaftaranController extends Controller
         return view('pendaftaran.create', compact('program'));
     }
 
-    /**
-     * Kirim Pendaftaran — POST /daftar/{program}
-     */
     public function store(PendaftaranRequest $request, ProgramMagang $program): RedirectResponse
     {
         if ($alasan = $program->alasanTidakBisaDaftar()) {
             return redirect()->route('informasi-program')->with('gagal', $alasan);
         }
 
-        // Cek duplikasi email
         if (Pengguna::where('email', $request->email)->exists()) {
             return back()->withInput()
                 ->withErrors(['email' => 'Email sudah terdaftar atau sudah mendaftar pada program ini.'])
@@ -58,7 +46,6 @@ class PendaftaranController extends Controller
 
         try {
             $pengguna = DB::transaction(function () use ($request, $program) {
-                // 1. Akun Pengguna (peran PESERTA)
                 $idPeranPeserta = Peran::where('kode_peran', \App\Support\Peran::PESERTA)->value('id_peran');
                 $pengguna = Pengguna::create([
                     'id_peran' => $idPeranPeserta,
@@ -68,7 +55,6 @@ class PendaftaranController extends Controller
                     'status_akun' => 'Aktif',
                 ]);
 
-                // 2. Buat kode pengajuan DTI-{TAHUN}-{URUT 4 DIGIT} dengan penguncian
                 $tahun = now()->format('Y');
                 $prefix = "DTI-{$tahun}-";
                 $terakhir = Pengajuan::where('kode_pengajuan', 'like', "{$prefix}%")
@@ -86,7 +72,6 @@ class PendaftaranController extends Controller
                     $kodePengajuan = sprintf('%s%04d', $prefix, $nomorUrut);
                 }
 
-                // 3. Simpan Pengajuan (jalur DTI, status Diajukan)
                 $pengajuan = Pengajuan::create([
                     'id_program' => $program->id_program,
                     'diajukan_oleh' => $pengguna->id_pengguna,
@@ -100,7 +85,6 @@ class PendaftaranController extends Controller
                     'tanggal_pengajuan' => now(),
                 ]);
 
-                // 4. Simpan Calon Peserta
                 CalonPeserta::create([
                     'id_pengajuan' => $pengajuan->id_pengajuan,
                     'nama_lengkap' => $request->nama_lengkap,
@@ -111,7 +95,6 @@ class PendaftaranController extends Controller
                     'jurusan_prodi' => $request->jurusan_prodi,
                 ]);
 
-                // 5. Simpan Dokumen Persyaratan ke disk privat (local)
                 $dokumenInput = $request->file('dokumen') ?? [];
                 foreach ($program->syaratDokumenProgram as $syarat) {
                     if (isset($dokumenInput[$syarat->id_syarat])) {
@@ -137,8 +120,6 @@ class PendaftaranController extends Controller
                         ]);
                     }
                 }
-
-                // TODO: notifikasi ke Superadmin (ada pengajuan baru)
 
                 return $pengguna;
             });

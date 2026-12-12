@@ -1,10 +1,4 @@
-/* ==========================================================================
-   penerimaan.css — UC-05 Memverifikasi dan Memutuskan Penerimaan
-   Dipakai: superadmin/verifikasi/*, kepala-seksi/rekomendasi/*, direktur/penerimaan/*, peserta/pendaftaran/*
-   Token warna & komponen dasar dari app.css. Kelas baru berawalan pn-.
-   ========================================================================== */
 
-/* ---------- Tata letak daftar + panel kanan (mockup A3: Rekomendasi & Persetujuan) ---------- */
 .pn-dua { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
 .pn-dua > * { min-width: 0; }
 .pn-dua > .kartu { margin-bottom: 0; }
@@ -14,8 +8,8 @@
 .pn-dua .kartu-tabel td:first-child { padding-left: 18px; }
 .pn-dua .kartu-tabel th:last-child,
 .pn-dua .kartu-tabel td:last-child { padding-right: 18px; }
-.pn-dua--rinci { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); }
-.pn-kolom { display: grid; gap: 18px; min-width: 0; }
+.pn-dua--rinci { grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr); gap: 24px; }
+.pn-kolom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
 .pn-kolom > .kartu { margin-bottom: 0; }
 .pn-lengket { position: sticky; top: 84px; }
 @media (max-width: 1280px) {
@@ -31,7 +25,6 @@
 tr.pn-terpilih td { background: #F3F8EF; }
 tr.pn-terpilih td:first-child { box-shadow: inset 3px 0 0 var(--utama); }
 
-/* ---------- Kepala panel detail ---------- */
 .pn-kepala { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .pn-kepala h2 { margin: 0; font-family: var(--display); font-size: 21px; color: var(--olive); }
 .pn-kepala p { margin: 4px 0 0; color: var(--redup); font-size: 13px; }
@@ -45,7 +38,6 @@ tr.pn-terpilih td:first-child { box-shadow: inset 3px 0 0 var(--utama); }
 .pn-dl dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .pn-dl { grid-template-columns: 1fr; gap: 2px; } .pn-dl dd { margin-bottom: 8px; } }
 
-/* ---------- Timeline alur persetujuan ---------- */
 .pn-alur { list-style: none; margin: 0; padding: 0; }
 .pn-alur li { position: relative; padding: 0 0 18px 30px; }
 .pn-alur li:last-child { padding-bottom: 0; }
@@ -64,15 +56,14 @@ tr.pn-terpilih td:first-child { box-shadow: inset 3px 0 0 var(--utama); }
 .pn-alur b { display: block; font-size: 14px; color: var(--teks); }
 .pn-alur span { display: block; font-size: 12.5px; color: var(--redup); margin-top: 2px; }
 
-/* ---------- Checklist dokumen ---------- */
-.pn-dok { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pn-dok { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .pn-dok-baris {
   border: 1px solid var(--garis); border-radius: var(--radius-kecil); background: #fff; padding: 12px 14px;
 }
-.pn-dok-atas { display: flex; align-items: center; gap: 12px; }
+.pn-dok-atas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .pn-dok-ikon { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: var(--peru-muda); color: var(--peru); font-size: 10.5px; font-weight: 700; letter-spacing: .03em; }
 .pn-dok-ikon.kosong { background: #F4F2EA; color: #A8A48F; }
-.pn-dok-nama { flex: 1; min-width: 0; }
+.pn-dok-nama { flex: 1 1 150px; min-width: 0; }
 .pn-dok-nama b { display: block; font-size: 14px; }
 .pn-dok-nama small { display: block; font-size: 12.5px; color: var(--redup); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pn-dok-hasil { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--garis); }
@@ -81,7 +72,6 @@ tr.pn-terpilih td:first-child { box-shadow: inset 3px 0 0 var(--utama); }
 .pn-dok-hasil .pesan-salah { flex-basis: 100%; }
 .pn-dok-catatan { margin: 8px 0 0; font-size: 12.5px; color: var(--gagal); }
 
-/* ---------- Form keputusan (panel bawah kanan) ---------- */
 .pn-form textarea { min-height: 96px; resize: vertical; }
 .pn-tombol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .pn-tombol .btn { justify-content: center; }
@@ -92,11 +82,9 @@ tr.pn-terpilih td:first-child { box-shadow: inset 3px 0 0 var(--utama); }
 
 .pn-banner { margin-bottom: 18px; }
 
-/* Kutipan catatan (rekomendasi / perbaikan) */
 .pn-kutip { margin: 6px 0 0; padding: 10px 12px; border-left: 3px solid var(--kuning); background: var(--floral); border-radius: 0 10px 10px 0; font-size: 13.5px; white-space: pre-line; }
 .pn-kutip.merah { border-left-color: var(--gagal); background: #FBF1F1; }
 
-/* ---------- Status pendaftar (peserta) ---------- */
 .pn-hasil { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 16px; margin-top: 16px; }
 .pn-hasil .ikon { width: 26px; height: 26px; flex-shrink: 0; }
 .pn-hasil b { display: block; font-size: 16px; }

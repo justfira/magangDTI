@@ -14,10 +14,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * Aturan tambahan hasil penelusuran Modul D: hari kerja & jam presensi, susulan yang sedang diproses,
- * izin tanggal lampau, serta koreksi presensi yang konsisten dengan rekap.
- */
 class AturanKehadiranTest extends TestCase
 {
     use RefreshDatabase;
@@ -55,13 +51,10 @@ class AturanKehadiranTest extends TestCase
         return app(KehadiranService::class)->rekapBulanan(today()->year, today()->month)->first();
     }
 
-    /** Aturan kantor sebenarnya: Senin–Jumat, 06:00–18:00. */
     private function aturanKantor(): void
     {
         config(['presensi.hari_kerja' => [1, 2, 3, 4, 5], 'presensi.jam_mulai' => '06:00', 'presensi.jam_selesai' => '18:00']);
     }
-
-    // ---------- hari kerja & jam presensi ----------
 
     public function test_hari_minggu_presensi_izin_dan_dinas_luar_ditolak(): void
     {
@@ -77,7 +70,7 @@ class AturanKehadiranTest extends TestCase
             ->assertSessionHasErrors('pengajuan');
         $this->assertSame(0, Presensi::count() + PengajuanKehadiran::count());
 
-        Carbon::setTestNow($minggu->copy()->subDays(2)->setTime(9, 0));           // Jumat: izin untuk hari Minggu
+        Carbon::setTestNow($minggu->copy()->subDays(2)->setTime(9, 0));
         $this->post('/peserta/pengajuan-kehadiran', ['jenis' => 'IZIN', 'tanggal_kegiatan' => $minggu->toDateString(), 'alasan' => 'Acara keluarga'])
             ->assertSessionHasErrors('pengajuan');
         $this->assertSame(0, PengajuanKehadiran::count());
@@ -96,12 +89,10 @@ class AturanKehadiranTest extends TestCase
 
         Carbon::setTestNow($senin->copy()->setTime(8, 0));
         $this->post('/peserta/presensi/check-in', $this->kantor())->assertSessionHas('sukses');
-        Carbon::setTestNow($senin->copy()->setTime(19, 30));                        // lembur: check-out tetap bisa
+        Carbon::setTestNow($senin->copy()->setTime(19, 30));
         $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('sukses');
         $this->assertNotNull(Presensi::firstOrFail()->waktu_checkout);
     }
-
-    // ---------- susulan yang sedang diproses ----------
 
     public function test_check_in_ditutup_saat_susulan_menunggu_verifikasi(): void
     {
@@ -114,7 +105,6 @@ class AturanKehadiranTest extends TestCase
         $this->post('/peserta/presensi/check-in', $this->kantor())->assertSessionHasErrors('presensi');
         $this->assertSame(0, Presensi::count());
 
-        // mentor tetap bisa menyetujui → satu hari hadir
         $id = PengajuanKehadiran::value('id_pengajuan_kehadiran');
         $this->actingAs($this->akun('mentor@dti.test'))->post("/mentor/verifikasi-kehadiran/{$id}/setujui")->assertSessionHas('sukses');
         $this->assertSame(1, (int) $this->rekapHariIni()->hadir);
@@ -132,8 +122,6 @@ class AturanKehadiranTest extends TestCase
         $this->get('/mentor/verifikasi-kehadiran?status=Dinas%20Luar')->assertDontSee('lupa mengajukan');
     }
 
-    // ---------- izin ----------
-
     public function test_izin_tanggal_yang_sudah_lewat_ditolak(): void
     {
         $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/pengajuan-kehadiran', ['jenis' => 'IZIN',
@@ -141,8 +129,6 @@ class AturanKehadiranTest extends TestCase
             ->assertSessionHasErrors(['tanggal_kegiatan' => 'Izin tidak dapat diajukan untuk tanggal yang sudah lewat.']);
         $this->assertSame(0, PengajuanKehadiran::count());
     }
-
-    // ---------- koreksi presensi ----------
 
     private function koreksi(Presensi $p, string $masuk, ?string $pulang)
     {

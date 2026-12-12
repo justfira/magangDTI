@@ -1,8 +1,3 @@
-{{--
-    Ambil lokasi perangkat sebelum form dikirim (UC-08 langkah 4–6, UC-09 langkah 6).
-    Pakai: tambahkan atribut data-butuh-lokasi pada <form>, dan sertakan @include('peserta.presensi._lokasi').
-    Catatan: browser hanya mengizinkan lokasi di HTTPS atau localhost/127.0.0.1.
---}}
 <p class="pr-catatan-lokasi" id="info-lokasi" hidden></p>
 <script>
 (function () {
@@ -11,7 +6,7 @@
 
     document.querySelectorAll('form[data-butuh-lokasi]').forEach((form) => {
         form.addEventListener('submit', (e) => {
-            if (form.dataset.lokasiSiap === '1') return;   // lokasi sudah diisi -> kirim
+            if (form.dataset.lokasiSiap === '1') return;
             e.preventDefault();
 
             if (!window.isSecureContext || !navigator.geolocation) {

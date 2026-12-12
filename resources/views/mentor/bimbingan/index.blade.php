@@ -12,7 +12,6 @@
     $adaFilter = $cari !== '' || $statusAktif !== null || $jalurAktif !== null;
 @endphp
 
-{{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
         <p class="kicker">
@@ -25,7 +24,6 @@
     </div>
 </div>
 
-{{-- ===== EMPTY STATE UTAMA: Mentor belum punya peserta bimbingan sama sekali ===== --}}
 @if ($ringkasan['total'] === 0)
     <div class="kartu">
         <div class="kosong">
@@ -37,7 +35,6 @@
     </div>
 @else
 
-    {{-- ===== STATISTIK RINGKAS ===== --}}
     <div class="statistik-grid">
         <div class="stat">
             <span class="ikon-bulat"><x-ikon nama="pengguna" /></span>
@@ -61,7 +58,6 @@
         </div>
     </div>
 
-    {{-- ===== FILTER & PENCARIAN ===== --}}
     <form class="kartu filter-bar" method="GET" action="{{ route('mentor.bimbingan.index') }}">
         <label>Cari peserta
             <span class="input-ikon">
@@ -97,7 +93,6 @@
         </div>
     </form>
 
-    {{-- ===== TABEL PESERTA BIMBINGAN ===== --}}
     <div class="kartu kartu-tabel">
         <div class="kartu-kepala">
             <div class="kartu-judul">
@@ -139,7 +134,6 @@
                         $evaluasi  = $p->evaluasiPeserta;
                     @endphp
                     <tr>
-                        {{-- Peserta --}}
                         <td>
                             <div class="sel-utama">
                                 <span class="inisial v{{ abs(crc32($nama)) % 5 }}">
@@ -160,7 +154,6 @@
                             </div>
                         </td>
 
-                        {{-- Institusi & Prodi --}}
                         <td>
                             <span class="chip {{ $jalur === 'DTI' ? 'chip-hijau' : '' }}">
                                 {{ $jalur === 'DTI' ? 'Rekrutmen DTI' : ($jalur === 'INSTITUSI' ? 'Institusi' : '—') }}
@@ -174,7 +167,6 @@
                             @endif
                         </td>
 
-                        {{-- Seksi & Periode --}}
                         <td>
                             @if ($p->seksi)
                                 <div style="font-weight:500">{{ $p->seksi->nama_seksi }}</div>
@@ -192,7 +184,6 @@
                             @endif
                         </td>
 
-                        {{-- Ringkasan Pembimbingan --}}
                         <td>
                             <div class="chip-grup">
                                 <span class="angka-pil">{{ $p->tugas_selesai_count }}/{{ $p->tugas_count }} tugas selesai</span>
@@ -205,14 +196,12 @@
                             @endif
                         </td>
 
-                        {{-- Status --}}
                         <td>
                             <span class="status {{ $p->kelasStatusTampilan() }}">
                                 {{ $p->statusBerdasarkanTanggal() }}
                             </span>
                         </td>
 
-                        {{-- Aksi --}}
                         <td class="aksi-tabel">
                             <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
                                 <a class="btn btn-garis btn-kecil"

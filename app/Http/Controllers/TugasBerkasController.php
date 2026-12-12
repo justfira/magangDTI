@@ -9,10 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TugasBerkasController extends Controller
 {
-    /**
-     * Unduh atau lihat berkas progres tugas dengan otorisasi (Mentor bimbingan atau Peserta pemilik).
-     * Jika ada query string ?unduh=1 maka dipaksa unduh, jika tidak maka ditampilkan inline (preview).
-     */
     public function unduh(ProgresTugas $progres): Response
     {
         $peserta = $progres->tugas?->pesertaMagang;
@@ -43,10 +39,6 @@ class TugasBerkasController extends Controller
         ]);
     }
 
-    /**
-     * Unduh atau lihat berkas dokumen instruksi tugas dari mentor dengan otorisasi (Mentor & Peserta).
-     * Jika ada query string ?unduh=1 maka dipaksa unduh, jika tidak maka ditampilkan inline (preview).
-     */
     public function unduhDokumenTugas(Tugas $tugas): Response
     {
         $peserta = $tugas->pesertaMagang;

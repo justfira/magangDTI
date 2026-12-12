@@ -5,14 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Presensi susulan dua tahap (UC-09 revisi):
- *  1. Peserta melapor DINAS LUAR dari lokasi kegiatan: foto bukti + lokasi GPS tempat dinas + waktu lapor
- *     → status 'Dinas Luar' (foto disimpan di path_lampiran).
- *  2. Setelah kembali ke kantor DTI pada hari yang sama, peserta mengajukan presensi susulan
- *     → lokasi kantor disimpan di latitude/longitude/akurasi_meter, status 'Menunggu Verifikasi'.
- * Tidak menambah tabel: cukup kolom baru pada pengajuan_kehadiran.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -43,7 +35,6 @@ SQL);
     public function down(): void
     {
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'])) {
-            // Laporan yang belum diajukan sebagai susulan tidak punya lokasi kantor, jadi dihapus agar aturan lama bisa dipasang lagi.
             DB::table('pengajuan_kehadiran')->where('status', 'Dinas Luar')->delete();
             DB::statement('ALTER TABLE `pengajuan_kehadiran` DROP CONSTRAINT `chk_kehadiran_dinas_luar`');
             DB::statement('ALTER TABLE `pengajuan_kehadiran` DROP CONSTRAINT `chk_kehadiran_susulan_lokasi`');

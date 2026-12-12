@@ -133,7 +133,6 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
 
     public function test_status_otomatis_berdasarkan_tanggal_wib_pada_periode_berjalan(): void
     {
-        // Simulasi waktu WIB: 07 Des 2026, periode 05 Des 2026 - 12 Des 2026
         Carbon::setTestNow(Carbon::create(2026, 12, 7, 10, 0, 0, 'Asia/Jakarta'));
 
         try {
@@ -147,19 +146,15 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
             $this->assertSame('Selesai', $pmSelesai->statusBerdasarkanTanggal());
             $this->assertSame('Dihentikan', $pmHenti->statusBerdasarkanTanggal());
 
-            // Uji batas WIB dini hari (00:05 WIB pada 05 Des = 04 Des 17:05 UTC)
             $wibAwalMulai = Carbon::create(2026, 12, 5, 0, 5, 0, 'Asia/Jakarta');
             $this->assertSame('Sedang Berlangsung', $pmBerjalan->statusBerdasarkanTanggal($wibAwalMulai));
 
-            // Uji batas tepat pada tanggal selesai (12 Des 2026 23:55 WIB -> masih Sedang Berlangsung)
             $wibAkhir = Carbon::create(2026, 12, 12, 23, 55, 0, 'Asia/Jakarta');
             $this->assertSame('Sedang Berlangsung', $pmBerjalan->statusBerdasarkanTanggal($wibAkhir));
 
-            // Uji lewat tanggal selesai (13 Des 2026 00:05 WIB -> Selesai)
             $wibLewat = Carbon::create(2026, 12, 13, 0, 5, 0, 'Asia/Jakarta');
             $this->assertSame('Selesai', $pmBerjalan->statusBerdasarkanTanggal($wibLewat));
 
-            // Verifikasi tampil di halaman Peserta Penempatan & Dashboard Peserta
             $this->actingAs($userBerjalan)
                 ->get(route('peserta.penempatan'))
                 ->assertOk()
@@ -171,7 +166,6 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
                 ->assertOk()
                 ->assertSee('Sedang Berlangsung');
 
-            // Verifikasi command sinkronisasi status otomatis
             $this->artisan('magang:sinkron-status')->assertSuccessful();
             $this->assertSame('Aktif', $pmBerjalan->fresh()->status_magang);
             $this->assertSame('Belum Mulai', $pmBelum->fresh()->status_magang);
@@ -189,7 +183,6 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
         try {
             [, $pm] = $this->buatPesertaDenganPeriode('DTI-PLACE', '2026-12-05', '2026-12-12', 'Belum Mulai', false);
 
-            // Index KaSi: tidak ada "UC-07", tidak ada angka di samping judul, badge tab menunggu tetap ada, dan ada tombol Atur Penempatan
             $this->actingAs($this->kasiUser)
                 ->get(route('kasi.penempatan.index'))
                 ->assertOk()
@@ -200,7 +193,6 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
                 ->assertDontSee('UC-07')
                 ->assertDontSee('Tempatkan peserta magang yang sudah diaktifkan');
 
-            // Edit KaSi: tidak ada "UC-07", hanya satu tombol kembali, custom modal konfirmasi ada (tanpa confirm bawaan browser)
             $responseEdit = $this->actingAs($this->kasiUser)
                 ->get(route('kasi.penempatan.edit', $pm))
                 ->assertOk()
@@ -218,7 +210,6 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
             $html = $responseEdit->getContent();
             $this->assertSame(1, substr_count($html, 'Kembali ke Daftar'));
 
-            // Simpan penempatan mentor tetap berjalan normal dan tampilkan notifikasi sukses tunggal
             $this->actingAs($this->kasiUser)
                 ->put(route('kasi.penempatan.update', $pm), ['id_mentor' => $this->mentor->id_pegawai])
                 ->assertRedirect(route('kasi.penempatan.index', ['tab' => 'riwayat']))
@@ -275,7 +266,6 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
             'institusi_asal'         => 'SMK Negeri 2 Padang',
         ]);
 
-        // Detail Permohonan Institusi (dengan email & tanpa email)
         $this->actingAs($this->admin)
             ->get(route('superadmin.permohonan.show', $adaEmail))
             ->assertOk()
@@ -289,14 +279,12 @@ class PerbaikanEvaluasiUiStatusTest extends TestCase
             ->assertSee('Email narahubung')
             ->assertSee('<dt>Email narahubung</dt><dd>-</dd>', false);
 
-        // Detail Verifikasi Pengajuan juga menampilkan Email narahubung
         $this->actingAs($this->admin)
             ->get(route('superadmin.verifikasi.show', $adaEmail))
             ->assertOk()
             ->assertSee('Email narahubung')
             ->assertSee('akademik@pnp.ac.id');
 
-        // Halaman status publik institusi juga menampilkan Email narahubung
         $this->post(route('publik.permohonan.masuk'), [
             'kode'  => 'INS-2026-0091',
             'email' => 'akademik@pnp.ac.id',

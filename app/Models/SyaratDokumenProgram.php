@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `syarat_dokumen_program` — Daftar berkas yang diminta per program.
- */
 class SyaratDokumenProgram extends Model
 {
     protected $table = 'syarat_dokumen_program';

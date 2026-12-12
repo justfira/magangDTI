@@ -1,11 +1,4 @@
-/* ==========================================================================
-   Sistem Pengelolaan Magang DTI — Universitas Andalas
-   Design system v2: lebih hidup & berlapis, tetap pada palet identitas UnAnd.
-   Palet resmi: Teal #029A4C · Floral White #FDFBEA · Peru #9C833B ·
-                Golden Rod #EDD130 · Dark Olive Green #48462E
-   ========================================================================== */
 
-/* ---------- 0. Font (di-host sendiri — OFL 1.1, lihat public/fonts/BACA-SAYA.md) ---------- */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -39,16 +32,13 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* ---------- 1. Token ---------- */
 :root {
-  /* warna resmi UnAnd */
   --unand-teal: #029A4C;
   --unand-floral: #FDFBEA;
   --unand-peru: #9C833B;
   --unand-kuning: #EDD130;
   --unand-olive: #48462E;
 
-  /* turunan sistem */
   --utama: #029A4C;
   --utama-tua: #037A3B;
   --utama-pekat: #0A4D28;
@@ -94,7 +84,6 @@
   --mulus: cubic-bezier(.2, .7, .2, 1);
 }
 
-/* ---------- 2. Dasar ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -126,7 +115,6 @@ hr { border: 0; border-top: 1px solid var(--garis); margin: 14px 0; }
 .ikon { width: 18px; height: 18px; flex-shrink: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 
-/* ---------- 3. Kerangka halaman (shell) ---------- */
 .tirai {
   position: fixed; inset: 0; z-index: 35;
   background: rgba(4, 30, 16, .5);
@@ -135,7 +123,6 @@ hr { border: 0; border-top: 1px solid var(--garis); margin: 14px 0; }
 }
 body.menu-buka .tirai { opacity: 1; pointer-events: auto; }
 
-/* Sidebar */
 .sidebar {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 40;
   width: var(--lebar-samping);
@@ -148,7 +135,7 @@ body.menu-buka .tirai { opacity: 1; pointer-events: auto; }
   color: #d8e4d3;
   overflow: hidden;
 }
-.sidebar::before {           /* tekstur titik halus */
+.sidebar::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -218,7 +205,6 @@ a.merek:hover { background: none; }
 }
 .sidebar-kaki b { display: block; color: #fff; font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
 
-/* Kolom utama */
 .kolom-utama { display: flex; flex-direction: column; min-height: 100vh; margin-left: var(--lebar-samping); }
 body.guest .kolom-utama { margin-left: 0; }
 
@@ -251,7 +237,6 @@ body.guest .kolom-utama { margin-left: 0; }
 .breadcrumb b { color: var(--teks); font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; }
 .breadcrumb a.asal { color: inherit; text-decoration: none; flex-shrink: 0; }
 .breadcrumb a.asal:hover { color: var(--teks); text-decoration: underline; }
-/* Dikunci di dalam breadcrumb agar gaya .pemisah milik halaman (garis <hr>) tidak ikut mengubah navbar. */
 .breadcrumb .pemisah { opacity: .5; display: inline-flex; border: 0; margin: 0; padding: 0; background: none; flex-shrink: 0; }
 .breadcrumb .pemisah .ikon { width: 14px; height: 14px; }
 .topbar-kanan { margin-left: auto; display: flex; align-items: center; gap: 10px; }
@@ -342,7 +327,6 @@ body.guest .kolom-utama { margin-left: 0; }
 .footer-legal { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .footer b { color: var(--olive); font-weight: 600; }
 
-/* ---------- 4. Kepala halaman ---------- */
 .kepala-halaman {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
   margin-bottom: 24px;
@@ -364,11 +348,9 @@ body.guest .kolom-utama { margin-left: 0; }
 .tautan-kembali .ikon { width: 16px; height: 16px; transition: transform .2s; }
 .tautan-kembali:hover .ikon { transform: translateX(-3px); }
 
-/* kompatibilitas */
 .judul-aksi { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
 .judul-aksi h1 { margin: 0; }
 
-/* ---------- 5. Kartu ---------- */
 .kartu {
   background: var(--permukaan);
   border: 1px solid rgba(72, 70, 46, .08);
@@ -398,7 +380,6 @@ body.guest .kolom-utama { margin-left: 0; }
 
 .grid-kartu { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 20px; }
 
-/* Statistik */
 .statistik-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 24px; }
 .stat {
   position: relative; overflow: hidden;
@@ -423,12 +404,10 @@ body.guest .kolom-utama { margin-left: 0; }
 .stat--peru { --aksen: var(--peru); --aksen-latar: var(--peru-muda); }
 .stat--olive { --aksen: var(--olive); --aksen-latar: var(--olive-muda); }
 
-/* kompatibilitas kartu angka lama */
 .angka { position: relative; overflow: hidden; margin-bottom: 0; }
 .angka .nilai { font-family: var(--display); font-size: 30px; font-weight: 600; color: var(--olive); line-height: 1.15; }
 .angka .label { color: var(--redup); font-size: 13px; margin-top: 3px; }
 
-/* Banner sambutan dashboard */
 .sambutan {
   position: relative; overflow: hidden; isolation: isolate;
   display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
@@ -442,7 +421,7 @@ body.guest .kolom-utama { margin-left: 0; }
     linear-gradient(125deg, var(--utama-gelap) 0%, var(--utama-pekat) 40%, var(--utama-tua) 78%, var(--utama) 100%);
   box-shadow: var(--bayangan-kuat);
 }
-.sambutan::before {          /* grid garis halus */
+.sambutan::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
   background-image:
     linear-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px),
@@ -450,7 +429,7 @@ body.guest .kolom-utama { margin-left: 0; }
   background-size: 34px 34px;
   mask-image: linear-gradient(100deg, transparent 20%, #000 75%);
 }
-.sambutan::after {            /* watermark logo, utuh di sisi kanan (tidak terpotong) */
+.sambutan::after {
   content: ''; position: absolute; z-index: -1;
   right: 320px; top: 50%; width: 150px; height: 150px; transform: translateY(-50%);
   background: url('../images/logo-unand.png') center/contain no-repeat;
@@ -489,7 +468,6 @@ body.guest .kolom-utama { margin-left: 0; }
 .baris-status { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
 .baris-status .status { padding: 7px 14px; font-size: 13px; background-color: #fff; }
 
-/* ---------- 6. Tombol ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: linear-gradient(180deg, #058a45 0%, var(--utama-tua) 100%);
@@ -523,7 +501,6 @@ body.guest .kolom-utama { margin-left: 0; }
 .btn-garis.btn-kecil, .btn-garis-bahaya.btn-kecil { padding: 6px 11px; }
 .btn-blok { width: 100%; }
 
-/* ---------- 7. Status & chip ---------- */
 .status {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 4px 11px; border-radius: 999px;
@@ -554,7 +531,6 @@ body.guest .kolom-utama { margin-left: 0; }
   font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
-/* ---------- 8. Alert ---------- */
 .alert {
   display: flex; align-items: flex-start; gap: 12px;
   padding: 13px 16px; border-radius: 14px; margin-bottom: 18px;
@@ -569,7 +545,6 @@ body.guest .kolom-utama { margin-left: 0; }
 .alert-gagal { background: #FBEAEA; color: var(--gagal); border-color: rgba(178, 58, 58, .2); }
 .alert-peringatan { background: #FBF3CD; color: var(--peringatan); border-color: rgba(205, 175, 20, .4); }
 
-/* ---------- 9. Tabel ---------- */
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--garis); vertical-align: middle; }
 th {
@@ -606,7 +581,6 @@ td .aksi-tabel, td.aksi-tabel { white-space: nowrap; }
 .inisial.v4 { background: #E4F0EF; color: var(--info); }
 td .kosong { padding: 36px 16px; }
 
-/* Pagination (Paginator::useBootstrapFive — markup Bootstrap 5) */
 nav[role=navigation] { margin-top: 16px; }
 nav[role=navigation] > div:first-child { display: none; }
 nav[role=navigation] .small, nav[role=navigation] p { font-size: 13px; color: var(--redup); margin: 0 0 8px; }
@@ -625,7 +599,6 @@ nav[role=navigation] .page-item.disabled .page-link { color: var(--redup); opaci
 nav[role=navigation] .page-link:focus { box-shadow: none; outline: 2px solid rgba(2, 154, 76, .35); }
 @media (max-width: 575px) { nav[role=navigation] > div:first-child { display: flex; } nav[role=navigation] > div:last-child { display: none; } }
 
-/* ---------- 10. Form ---------- */
 .form label, .login label, .kartu label { display: block; margin-bottom: 16px; font-weight: 600; font-size: 13.5px; color: var(--olive); }
 .form label small, .kartu label small { font-weight: 500; }
 input, select, textarea {
@@ -668,7 +641,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .form .aksi, .aksi { display: flex; justify-content: flex-end; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 
-/* Input dengan ikon di kiri */
 .input-ikon { position: relative; display: block; margin-top: 7px; }
 .input-ikon > .ikon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #9a9b83; pointer-events: none; transition: color .15s; }
 .input-ikon input { margin-top: 0; padding-left: 44px; }
@@ -681,7 +653,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .input-ikon .intip:hover { background: var(--olive-muda); color: var(--olive); }
 .input-ikon .intip + input, .input-ikon input:has(+ .intip) { padding-right: 46px; }
 
-/* Form berbagian (label kiri, isian kanan) */
 .form-kartu { padding: 0; overflow: hidden; }
 .form-bagian {
   display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 28px;
@@ -709,7 +680,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .info-kotak .ikon { color: var(--peru); margin-top: 1px; }
 .info-kotak p { margin: 0; }
 
-/* Bar filter */
 .filter-bar {
   display: grid; grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(150px, 1fr) auto;
   gap: 14px; align-items: end;
@@ -718,7 +688,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .filter-bar label { margin-bottom: 0; font-size: 12.5px; }
 .filter-bar .aksi { margin: 0; flex-wrap: nowrap; }
 
-/* ---------- 11. Tab, notifikasi, empty state ---------- */
 .tab-bar { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--olive-muda); margin-bottom: 18px; flex-wrap: wrap; }
 .tab {
   padding: 8px 15px;
@@ -753,7 +722,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .kosong b { display: block; color: var(--olive); font-size: 16px; margin-bottom: 4px; }
 .kosong .btn { margin-top: 18px; }
 
-/* ---------- 12. Timeline persetujuan ---------- */
 .langkah { list-style: none; margin: 0; padding: 0; }
 .langkah li { position: relative; padding: 0 0 20px 32px; }
 .langkah li:last-child { padding-bottom: 2px; }
@@ -770,7 +738,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .langkah b { display: block; font-size: 14px; color: var(--olive); }
 .langkah small { color: var(--redup); }
 
-/* ---------- 13. Hak akses (kartu peran) ---------- */
 .peran-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
 .kartu-peran { display: flex; flex-direction: column; gap: 14px; margin: 0; transition: transform .25s var(--mulus), box-shadow .25s; }
 .kartu-peran:hover { transform: translateY(-2px); box-shadow: var(--bayangan-angkat); }
@@ -784,7 +751,6 @@ textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
 .kartu-peran-angka .l::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--utama); }
 .kartu-peran-angka > div + div .l::before { background: var(--gagal); }
 
-/* ---------- 14. Login & halaman publik ---------- */
 .guest-konten { max-width: 1160px; padding: 28px 22px 56px; }
 .topbar .brand span, .topbar .tautan { white-space: nowrap; }
 body.guest .topbar { padding-inline: clamp(16px, 4vw, 44px); }
@@ -804,9 +770,7 @@ body.guest .topbar { padding-inline: clamp(16px, 4vw, 44px); }
 .hero h1 { color: #fff; }
 .hero p { color: rgba(255, 255, 255, .82); }
 
-/* Login */
 body.guest-masuk { background: var(--latar); }
-/* Halaman login pas satu layar: topbar + kartu login + footer tanpa perlu digeser. */
 body.guest-masuk .kolom-utama { min-height: 100vh; min-height: 100dvh; }
 body.guest-masuk .guest-konten { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 16px 22px; min-width: 0; }
 body.guest-masuk .footer { padding-block: 12px; }
@@ -833,7 +797,7 @@ body.guest-masuk .footer { padding-block: 12px; }
   background-size: 20px 20px;
   mask-image: linear-gradient(160deg, #000 10%, transparent 70%);
 }
-.login-hero::after {          /* watermark logo, utuh di tengah panel */
+.login-hero::after {
   content: ''; position: absolute; z-index: -1;
   left: 50%; top: 50%; width: 300px; height: 300px;
   transform: translate(-50%, -50%);
@@ -870,7 +834,6 @@ body.guest-masuk .footer { padding-block: 12px; }
 }
 .salam-ikon .ikon { width: 24px; height: 24px; }
 
-/* ---------- 15. Kartu rancangan (placeholder) ---------- */
 .kartu.rancangan {
   position: relative; overflow: hidden;
   border: 1.5px dashed var(--garis-kuat);
@@ -887,7 +850,6 @@ body.guest-masuk .footer { padding-block: 12px; }
 }
 .kartu.rancangan code { margin: 0 4px 6px 0; display: inline-block; }
 
-/* ---------- 16. Animasi masuk halaman ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .konten > * { animation: naik .45s var(--mulus) both; }
   .konten > *:nth-child(2) { animation-delay: .04s; }
@@ -901,7 +863,6 @@ body.guest-masuk .footer { padding-block: 12px; }
   @keyframes naik { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 }
 
-/* ---------- 17. Responsif ---------- */
 @media (max-width: 1100px) {
   .filter-bar { grid-template-columns: 1fr 1fr; }
   .filter-bar .aksi { justify-content: flex-start; }
@@ -953,13 +914,11 @@ body.guest-masuk .footer { padding-block: 12px; }
   .profil-menu { position: fixed; right: 12px; left: 12px; top: 66px; }
 }
 
-/* ---------- 18. Preferensi gerak ---------- */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
 
-/* Daftar syarat password (ganti password, akun pegawai, pendaftaran) */
 .syarat-sandi { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; font-size: 13px; color: var(--redup); }
 .syarat-sandi li { display: flex; align-items: center; gap: 8px; }
 .syarat-sandi li::before { content: ''; width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid currentColor; opacity: .6; }
@@ -967,7 +926,6 @@ body.guest-masuk .footer { padding-block: 12px; }
 .syarat-sandi li.terpenuhi::before { opacity: 1; border-color: var(--utama); background: var(--utama) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/10px no-repeat; }
 .form .wajib, label .wajib { color: var(--gagal); font-weight: 600; }
 
-/* Dialog konfirmasi aksi (nonaktifkan akun, ubah hak akses, dll.) — partials/dialog-aksi */
 .dialog-aksi {
   border: 0; padding: 0; border-radius: var(--radius);
   width: min(480px, calc(100vw - 32px));
@@ -1007,7 +965,6 @@ body.guest-masuk .footer { padding-block: 12px; }
 }
 @media (max-width: 480px) { .dialog-aksi .kaki .btn { flex: 1; } .dialog-aksi .isi { flex-direction: column; gap: 12px; } }
 
-/* Layar laptop yang pendek: rapatkan kartu login supaya tetap muat satu layar. */
 @media (min-width: 801px) and (max-height: 860px) {
   .login-hero { padding: 30px 34px; gap: 12px; }
   .login-hero h2 { font-size: 28px; }
@@ -1017,10 +974,8 @@ body.guest-masuk .footer { padding-block: 12px; }
   .login-kaki { margin-top: 16px; padding-top: 14px; }
 }
 
-/* Judul kecil pengelompok isian dalam satu bagian form (mis. Periode pendaftaran / Periode magang) */
 .label-kelompok { margin: 6px 0 -4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--peru, var(--redup)); }
 
-/* CAPTCHA (login & pendaftaran) — partials/captcha */
 .captcha { margin-bottom: 16px; }
 .captcha label { margin-bottom: 7px; }
 .captcha-baris { display: flex; align-items: stretch; gap: 8px; max-width: 460px; }

@@ -1,4 +1,3 @@
-{{-- Tanda centang langsung pada daftar syarat password saat diketik. Validasi sebenarnya tetap di server. --}}
 <script>
 (function () {
     var input = document.getElementById(@json($input));

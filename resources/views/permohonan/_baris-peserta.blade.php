@@ -1,4 +1,3 @@
-{{-- Satu baris peserta. $i = indeks (angka) atau '__I__' untuk templat JS; $b = nilai lama. --}}
 @php
     $kolomPeserta = [
         'nama_lengkap' => ['Nama lengkap', 'text', 'mis. Rani Putri', 150, true],

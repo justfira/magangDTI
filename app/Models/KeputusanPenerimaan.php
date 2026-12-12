@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `keputusan_penerimaan` — Rekomendasi Kepala Seksi + keputusan Direktur untuk satu calon (UC-05).
- */
 class KeputusanPenerimaan extends Model
 {
     protected $table = 'keputusan_penerimaan';

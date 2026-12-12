@@ -34,7 +34,6 @@
 <form class="kartu form form-kartu" method="POST" action="{{ route('pendaftaran.store', $program) }}" enctype="multipart/form-data">
     @csrf
 
-    {{-- 01. Informasi Program (Read-only) --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat"><x-ikon nama="koper" /></span> Program Magang</h2>
@@ -70,7 +69,6 @@
         </div>
     </div>
 
-    {{-- 02. Data Akun --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat kuning"><x-ikon nama="pengguna" /></span> Data Akun</h2>
@@ -111,7 +109,6 @@
         </div>
     </div>
 
-    {{-- 03. Data Diri Calon Peserta --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat olive"><x-ikon nama="papan-centang" /></span> Data Diri Calon Peserta</h2>
@@ -141,7 +138,6 @@
         </div>
     </div>
 
-    {{-- 04. Dokumen Persyaratan --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat"><x-ikon nama="berkas" /></span> Dokumen Persyaratan</h2>
@@ -174,7 +170,6 @@
     </div>
 
     @if (\App\Support\Captcha::aktif())
-    {{-- 05. CAPTCHA --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat kuning"><x-ikon nama="perisai" /></span> Verifikasi</h2>
@@ -186,7 +181,6 @@
     </div>
     @endif
 
-    {{-- Kaki Formulir --}}
     <div class="form-kaki">
         <a class="btn btn-halus" href="{{ route('informasi-program') }}">Batal</a>
         <button type="submit" class="btn btn-kuning">

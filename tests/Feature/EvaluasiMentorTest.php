@@ -208,7 +208,6 @@ class EvaluasiMentorTest extends TestCase
             'status' => 'Selesai',
         ]);
 
-        // Form edit tampil dengan tugas & opsi jalur DTI
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.edit', $peserta))
             ->assertOk()
@@ -216,14 +215,12 @@ class EvaluasiMentorTest extends TestCase
             ->assertSee('Memenuhi')
             ->assertSee('Belum Memenuhi');
 
-        // Gagal jika status dari jalur INSTITUSI dikirim ke peserta DTI
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Sudah Dinilai',
             ])
             ->assertSessionHasErrors('status_evaluasi');
 
-        // Gagal jika Belum Memenuhi tanpa catatan
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Belum Memenuhi',
@@ -231,7 +228,6 @@ class EvaluasiMentorTest extends TestCase
             ])
             ->assertSessionHasErrors('catatan');
 
-        // Berhasil Belum Memenuhi dengan catatan
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Belum Memenuhi',
@@ -247,7 +243,6 @@ class EvaluasiMentorTest extends TestCase
             'path_dokumen_evaluasi' => null,
         ]);
 
-        // Perbarui ke Memenuhi (updateOrCreate tetap 1 baris) tanpa catatan wajib
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Memenuhi',
@@ -274,21 +269,18 @@ class EvaluasiMentorTest extends TestCase
 
         $peserta = $this->buatPeserta('INST-EVAL', 'INSTITUSI', $this->mentor1, 'Aktif', 'Citra SMK');
 
-        // Form edit tampil dengan opsi jalur INSTITUSI
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.edit', $peserta))
             ->assertOk()
             ->assertSee('Belum Dinilai')
             ->assertSee('Sudah Dinilai');
 
-        // Gagal jika Sudah Dinilai tanpa dokumen
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Sudah Dinilai',
             ])
             ->assertSessionHasErrors('dokumen_evaluasi');
 
-        // Berhasil jika Belum Dinilai tanpa dokumen
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Belum Dinilai',
@@ -297,7 +289,6 @@ class EvaluasiMentorTest extends TestCase
             ->assertRedirect(route('mentor.evaluasi.index'))
             ->assertSessionHas('sukses');
 
-        // Gagal jika format berkas tidak valid (mis. .exe)
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Sudah Dinilai',
@@ -305,7 +296,6 @@ class EvaluasiMentorTest extends TestCase
             ])
             ->assertSessionHasErrors('dokumen_evaluasi');
 
-        // Berhasil jika Sudah Dinilai dengan PDF valid
         $file1 = UploadedFile::fake()->create('nilai.pdf', 100, 'application/pdf');
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
@@ -321,7 +311,6 @@ class EvaluasiMentorTest extends TestCase
         $this->assertNotNull($path1);
         Storage::disk('public')->assertExists($path1);
 
-        // Berhasil update catatan saat Sudah Dinilai tanpa unggah ulang (berkas lama tetap dipertahankan)
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
                 'status_evaluasi' => 'Sudah Dinilai',
@@ -334,7 +323,6 @@ class EvaluasiMentorTest extends TestCase
         $this->assertSame($path1, $evaluasi->path_dokumen_evaluasi);
         Storage::disk('public')->assertExists($path1);
 
-        // Ganti dokumen baru (DOCX valid) -> berkas lama dihapus, berkas baru tersimpan
         $file2 = UploadedFile::fake()->create('nilai-revisi.docx', 120, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
@@ -379,7 +367,6 @@ class EvaluasiMentorTest extends TestCase
             'waktu_evaluasi' => now(),
         ]);
 
-        // Filter jalur INSTITUSI
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.index', ['jalur' => 'INSTITUSI']))
             ->assertOk()
@@ -387,7 +374,6 @@ class EvaluasiMentorTest extends TestCase
             ->assertSee('Nadia Poltek')
             ->assertDontSee('Budi Santoso DTI');
 
-        // Filter status Belum Dievaluasi
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.index', ['status' => 'Belum Dievaluasi']))
             ->assertOk()
@@ -395,7 +381,6 @@ class EvaluasiMentorTest extends TestCase
             ->assertDontSee('Budi Santoso DTI')
             ->assertDontSee('Nadia Poltek');
 
-        // Filter status Memenuhi
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.index', ['status' => 'Memenuhi']))
             ->assertOk()
@@ -403,7 +388,6 @@ class EvaluasiMentorTest extends TestCase
             ->assertDontSee('Citra SMK')
             ->assertDontSee('Nadia Poltek');
 
-        // Filter pencarian nama
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.index', ['cari' => 'Nadia']))
             ->assertOk()
@@ -411,7 +395,6 @@ class EvaluasiMentorTest extends TestCase
             ->assertDontSee('Citra SMK')
             ->assertDontSee('Budi Santoso DTI');
 
-        // Filter tanpa hasil tetap mempertahankan ringkasan total peserta
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.evaluasi.index', ['cari' => 'TidakAdaNamaIni']))
             ->assertOk()

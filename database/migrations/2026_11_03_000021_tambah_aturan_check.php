@@ -3,10 +3,6 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Aturan bisnis yang dijaga langsung oleh database (CHECK constraint).
- * Butuh MySQL 8.0.16+ atau MariaDB 10.2+ (XAMPP terbaru sudah memenuhi).
- */
 return new class extends Migration
 {
     public function up(): void

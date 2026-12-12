@@ -1,8 +1,3 @@
-{{--
-    Memperkecil foto di browser sebelum dikirim (sisi terpanjang maks. 1280 px, JPEG kualitas 0,8 → biasanya 200–400 KB),
-    supaya hemat kuota peserta dan penyimpanan server. Pakai: <input type="file" data-kompres-foto data-pratinjau="#id-img">.
-    Jika browser tidak mendukung, foto asli tetap dikirim dan dibatasi ukurannya oleh server.
---}}
 <script>
 (function () {
     const SISI_MAKS = 1280, KUALITAS = 0.8;

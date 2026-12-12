@@ -4,10 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Periode pelaksanaan magang per program (berbeda dari periode pendaftaran tanggal_buka/tanggal_tutup).
- * Nullable agar program lama tetap valid; form program mewajibkannya untuk program baru/yang diubah.
- */
 return new class extends Migration
 {
     public function up(): void

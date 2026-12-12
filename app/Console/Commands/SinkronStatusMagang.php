@@ -6,11 +6,6 @@ use App\Models\PesertaMagang;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
-/**
- * Sinkronkan kolom status_magang di database berdasarkan tanggal periode (WIB).
- * - Belum Mulai -> Aktif  : jika sudah ditempatkan dan tanggal_mulai <= hari ini <= tanggal_selesai
- * - Belum Mulai/Aktif -> Selesai : jika hari ini > tanggal_selesai
- */
 class SinkronStatusMagang extends Command
 {
     protected $signature = 'magang:sinkron-status';

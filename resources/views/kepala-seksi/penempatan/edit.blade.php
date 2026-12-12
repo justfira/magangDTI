@@ -2,7 +2,6 @@
 @section('judul', 'Atur Penempatan Peserta')
 @section('konten')
 
-{{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Seksi {{ $seksiKasi?->nama_seksi ?? '—' }}</p>
@@ -30,10 +29,8 @@
         : null;
 @endphp
 
-{{-- ===== LAYOUT DUA KOLOM ===== --}}
 <div class="layout-dua-kolom">
 
-    {{-- ── KOLOM KIRI: Informasi Peserta ── --}}
     <div class="kolom-kiri">
         <div class="kartu">
             <div class="kartu-kepala">
@@ -46,7 +43,6 @@
             </div>
             <div class="kartu-isi">
 
-                {{-- Avatar + nama --}}
                 <div class="profil-ringkas">
                     <span class="inisial v{{ abs(crc32($calon?->nama_lengkap ?? '')) % 5 }} inisial-besar">
                         {{ mb_strtoupper(mb_substr($calon?->nama_lengkap ?? '?', 0, 1)) }}
@@ -62,7 +58,6 @@
 
                 <div class="pemisah"></div>
 
-                {{-- Detail peserta --}}
                 <dl class="detail-list">
                     <dt><x-ikon nama="berkas" /> Nomor Induk</dt>
                     <dd>{{ $calon?->nomor_induk_pendidikan ?? '—' }}</dd>
@@ -99,7 +94,6 @@
         </div>
     </div>
 
-    {{-- ── KOLOM KANAN: Form Penempatan ── --}}
     <div class="kolom-kanan">
         <div class="kartu kartu-form-penempatan">
             <div class="kartu-kepala">
@@ -112,7 +106,6 @@
             </div>
             <div class="kartu-isi">
 
-                {{-- Info seksi (read-only) --}}
                 <div class="panel-seksi-tujuan" style="margin-bottom:18px">
                     <span class="ikon-bulat" style="flex-shrink:0"><x-ikon nama="perisai" /></span>
                     <div>
@@ -122,7 +115,6 @@
                 </div>
 
                 @if ($daftarMentor->isEmpty())
-                    {{-- Empty state: tidak ada mentor --}}
                     <div class="kosong" style="padding:32px 16px">
                         <div class="ilustrasi"><x-ikon nama="pengguna" /></div>
                         <b>Tidak ada mentor aktif</b>
@@ -131,7 +123,6 @@
                         Hubungi Superadmin untuk menambahkan atau mengaktifkan mentor.
                     </div>
                 @else
-                    {{-- Form penempatan --}}
                     <form
                         id="form-penempatan"
                         method="POST"
@@ -140,13 +131,11 @@
                         @csrf
                         @method('PUT')
 
-                        {{-- Pilih mentor --}}
                         <div class="grup-form {{ $errors->has('id_mentor') ? 'grup-form-error' : '' }}">
                             <label for="id_mentor" class="label-form">
                                 Mentor Pembimbing <span class="wajib">*</span>
                             </label>
 
-                            {{-- Select asli (tetap sinkron untuk submit & fallback tanpa JS) --}}
                             <select
                                 id="id_mentor"
                                 name="id_mentor"
@@ -166,7 +155,6 @@
                                 @endforeach
                             </select>
 
-                            {{-- Dropdown modern kustom (diaktifkan lewat JS) --}}
                             <div class="mentor-dropdown" id="mentor-dropdown" hidden>
                                 <button
                                     type="button"
@@ -260,7 +248,6 @@
                             <p class="pesan-error" id="mentor-error-klien" hidden></p>
                         </div>
 
-                        {{-- Konfirmasi & aksi --}}
                         <div class="panel-konfirmasi">
                             <div class="panel-rek-isi" style="font-size:13px;color:var(--redup)">
                                 <x-ikon nama="perisai" />
@@ -318,7 +305,6 @@
 </dialog>
 @endif
 
-{{-- ===== CSS TAMBAHAN ===== --}}
 <style>
 .konf-peringatan {
     margin-top: 12px;
@@ -339,7 +325,6 @@
     flex-shrink: 0;
     margin-top: 2px;
 }
-/* Layout dua kolom */
 .layout-dua-kolom {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -352,7 +337,6 @@
     .kolom-kanan { order: 1; }
 }
 
-/* Profil ringkas */
 .profil-ringkas {
     display: flex;
     align-items: center;
@@ -376,14 +360,12 @@
     flex-shrink: 0;
 }
 
-/* Pemisah */
 .pemisah {
     border: none;
     border-top: 1px solid var(--garis, #E6E7DA);
     margin: 14px 0;
 }
 
-/* Detail list */
 .detail-list {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -406,7 +388,6 @@
     word-break: break-word;
 }
 
-/* Panel seksi tujuan */
 .panel-seksi-tujuan {
     display: flex;
     align-items: center;
@@ -429,7 +410,6 @@
     color: var(--teks, #25261B);
 }
 
-/* Panel konfirmasi */
 .panel-konfirmasi {
     background: rgba(237, 209, 48, .12);
     border: 1px solid rgba(156, 131, 59, .26);
@@ -442,7 +422,6 @@
     gap: 10px;
 }
 
-/* Form & Dropdown Mentor */
 .kartu-form-penempatan {
     overflow: visible;
     position: relative;
@@ -699,7 +678,6 @@
 }
 </style>
 
-{{-- ===== JS: Dropdown kustom Mentor & konfirmasi submit ===== --}}
 <script>
 (function () {
     var form       = document.getElementById('form-penempatan');

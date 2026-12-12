@@ -10,21 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Periksa Logbook (UC-12)
- * Aktor  : Mentor DTI
- * Tabel  : logbook
- *
- * Status : IMPLEMENTASI — mentor hanya dapat memeriksa peserta bimbingannya
- *          (pastikanBimbingan). Hasil pemeriksaan terakhir menyimpan pada baris
- *          logbook yang sama (keputusan desain satu tabel, tanpa tabel riwayat).
- */
 class PeriksaLogbookController extends Controller
 {
-    /**
-     * Periksa Logbook — GET /mentor/logbook
-     * Antrean logbook berstatus Dikirim + logbook bimbingan yang sudah diperiksa.
-     */
     public function index(Request $request): View|RedirectResponse
     {
         $pegawai = $this->pegawaiLogin();
@@ -48,9 +35,6 @@ class PeriksaLogbookController extends Controller
         return view('mentor.logbook.index', compact('antrean', 'terdahulu'));
     }
 
-    /**
-     * Detail Logbook Bimbingan — GET /mentor/logbook/{logbook}
-     */
     public function show(Request $request, Logbook $logbook): View|RedirectResponse
     {
         $this->pastikanBimbingan($logbook->pesertaMagang);
@@ -58,10 +42,6 @@ class PeriksaLogbookController extends Controller
         return view('mentor.logbook.show', ['logbook' => $logbook]);
     }
 
-    /**
-     * Simpan Pemeriksaan Logbook — POST /mentor/logbook/{logbook}/periksa
-     * Disetujui / Perlu Perbaikan (+ catatan wajib), isi waktu_periksa; notifikasi ke peserta.
-     */
     public function periksa(Request $request, Logbook $logbook): RedirectResponse
     {
         $this->pastikanBimbingan($logbook->pesertaMagang);

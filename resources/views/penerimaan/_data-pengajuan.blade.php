@@ -1,7 +1,3 @@
-{{--
-    Data pendaftar / institusi untuk satu pengajuan.
-    Variabel: $pengajuan, opsional $calon (CalonPeserta yang sedang dibahas — untuk jalur institusi)
---}}
 @php $c = $calon ?? $pengajuan->calonPeserta->first(); @endphp
 <dl class="pn-dl">
     <dt>Kode</dt><dd>{{ $pengajuan->kode_pengajuan }}</dd>

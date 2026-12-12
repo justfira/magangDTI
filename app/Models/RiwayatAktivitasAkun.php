@@ -5,9 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Tabel `riwayat_aktivitas_akun` — Jejak audit aktivasi peserta dan reset password sementara oleh Superadmin.
- */
 class RiwayatAktivitasAkun extends Model
 {
     protected $table = 'riwayat_aktivitas_akun';
@@ -44,7 +41,6 @@ class RiwayatAktivitasAkun extends Model
         return $this->belongsTo(Pengguna::class, 'dilakukan_oleh', 'id_pengguna');
     }
 
-    /** Label ringkas jenis aktivitas untuk tampilan UI. */
     public function labelJenis(): string
     {
         return match ($this->jenis_aktivitas) {
@@ -54,7 +50,6 @@ class RiwayatAktivitasAkun extends Model
         };
     }
 
-    /** Catat peristiwa aktivitas akun (tanpa menyimpan data sensitif seperti password). */
     public static function catat(
         int $idPengguna,
         ?int $idPesertaMagang,

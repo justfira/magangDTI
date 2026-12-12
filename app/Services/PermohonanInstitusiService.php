@@ -16,33 +16,23 @@ use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 use Throwable;
 
-/**
- * UC-04 Mencatat Permohonan Magang Institusi — logika bersama untuk dua pintu masuk:
- *   - Superadmin mencatat surat fisik  (Superadmin\PermohonanInstitusiController)
- *   - Institusi mengisi form online    (Publik\PermohonanInstitusiController)
- *
- * Tabel: pengajuan (jalur INSTITUSI) + calon_peserta (bisa banyak) + dokumen_pengajuan (SURAT_PENGAJUAN),
- * disimpan dalam SATU transaksi (A3 langkah 8). Gagal di tengah jalan -> semua dibatalkan & berkas dihapus (E1).
- */
 class PermohonanInstitusiService
 {
     public const JENIS_DOKUMEN = 'SURAT_PENGAJUAN';
-    public const DISK = 'local';                     // storage/app/private — tidak bisa diakses publik
+    public const DISK = 'local';
     public const FOLDER = 'permohonan-institusi';
     public const FORMAT_SURAT = ['pdf', 'jpg', 'jpeg', 'png'];
-    public const MAKS_KB = 2048;                     // 2 MB
+    public const MAKS_KB = 2048;
     public const KUNCI_KUOTA_FORM = 'kuota_maks_permohonan_institusi';
     public const KUOTA_DEFAULT = 20;
 
     public const PESAN_SUKSES = 'Permohonan berhasil dicatat.';
-    public const PESAN_TIDAK_VALID = 'Data belum lengkap atau berkas tidak sesuai.';   // A1
-    public const PESAN_GAGAL_SIMPAN = 'Gagal menyimpan permohonan, silakan coba lagi.'; // E1
-    public const PESAN_GAGAL_UNGGAH = 'Berkas gagal diunggah, silakan coba lagi.';      // E2
+    public const PESAN_TIDAK_VALID = 'Data belum lengkap atau berkas tidak sesuai.';
+    public const PESAN_GAGAL_SIMPAN = 'Gagal menyimpan permohonan, silakan coba lagi.';
+    public const PESAN_GAGAL_UNGGAH = 'Berkas gagal diunggah, silakan coba lagi.';
 
-    /** Kolom per baris peserta pada tabel form. */
     public const KOLOM_PESERTA = ['nama_lengkap', 'nomor_induk_pendidikan', 'jurusan_prodi', 'email', 'no_hp'];
 
-    /** Ambil batas maksimal pendaftar per form dari pengaturan database (minimal 1). */
     public function kuotaMaksPeserta(bool $kunci = false): int
     {
         $kuota = $kunci
@@ -52,7 +42,6 @@ class PermohonanInstitusiService
         return max(1, $kuota);
     }
 
-    /** Simpan pengaturan batas maksimal pendaftar per form oleh Superadmin. */
     public function simpanKuotaMaksPeserta(int $kuota, ?int $idPengguna = null): int
     {
         $kuotaValid = max(1, $kuota);
@@ -61,11 +50,6 @@ class PermohonanInstitusiService
         return $kuotaValid;
     }
 
-    /**
-     * Validasi A1 dengan pesan error per kolom. Baris peserta yang dibiarkan kosong seluruhnya diabaikan.
-     *
-     * @return \Illuminate\Validation\Validator
-     */
     public function validator(Request $request, array $aturanTambahan = [], array $pesanTambahan = [])
     {
         $request->merge(['peserta' => $this->barisTerisi($request->input('peserta', []))]);
@@ -119,14 +103,6 @@ class PermohonanInstitusiService
         ]);
     }
 
-    /**
-     * Simpan permohonan dengan status awal "Diajukan".
-     *
-     * @param  Pegawai|null  $pencatat  Superadmin yang mencatat; null = diisi institusi lewat form online.
-     *
-     * @throws GagalUnggahSurat jika berkas tidak bisa disimpan (E2)
-     * @throws Throwable jika transaksi database gagal (E1)
-     */
     public function simpan(array $data, UploadedFile $surat, ?Pegawai $pencatat): Pengajuan
     {
         $path = $this->unggah($surat);
@@ -184,17 +160,13 @@ class PermohonanInstitusiService
                 return $pengajuan;
             });
         } catch (Throwable $e) {
-            Storage::disk(self::DISK)->delete($path);   // jangan tinggalkan berkas yatim
+            Storage::disk(self::DISK)->delete($path);
             throw $e;
         }
 
         return $pengajuan;
     }
 
-    /**
-     * Cek status (publik): cari permohonan institusi lewat kode + email narahubung.
-     * Kode berurutan sehingga mudah ditebak — karena itu email wajib cocok juga.
-     */
     public function cariUntukInstitusi(string $kode, string $email): ?Pengajuan
     {
         $pengajuan = Pengajuan::where('jalur', 'INSTITUSI')
@@ -208,7 +180,6 @@ class PermohonanInstitusiService
         return $pengajuan;
     }
 
-    /** Email dibandingkan dengan bagian email di kontak_institusi ("Nama · email · telp"), tanpa beda huruf besar/kecil. */
     public function emailCocok(Pengajuan $pengajuan, string $email): bool
     {
         $email = mb_strtolower(trim($email));
@@ -217,7 +188,6 @@ class PermohonanInstitusiService
         return $email !== '' && $kontak['email'] !== '' && hash_equals(mb_strtolower($kontak['email']), $email);
     }
 
-    /** Kebalikan gabungKontak(): pisahkan nama, email, dan telepon. */
     public function pecahKontak(?string $kontak): array
     {
         $hasil = ['nama' => '', 'email' => '', 'telepon' => ''];
@@ -237,14 +207,6 @@ class PermohonanInstitusiService
         return $hasil;
     }
 
-    /**
-     * Institusi mengirim perbaikan (status Perlu Perbaikan -> Diajukan lagi).
-     * Nama institusi dikunci. Peserta diganti dengan isi tabel terbaru (aman: rekomendasi baru ada setelah status Lengkap).
-     * Surat baru (opsional) ditambahkan sebagai berkas terbaru; berkas lama tetap tersimpan sebagai riwayat.
-     *
-     * @throws GagalUnggahSurat
-     * @throws Throwable
-     */
     public function perbaiki(Pengajuan $pengajuan, array $data, ?UploadedFile $surat): Pengajuan
     {
         $path = $surat ? $this->unggah($surat) : null;
@@ -307,7 +269,6 @@ class PermohonanInstitusiService
         return $pengajuan->fresh();
     }
 
-    /** Surat wajib diunggah ulang bila surat terakhir ditandai Tidak Sesuai oleh Superadmin. */
     public function suratWajibDiganti(Pengajuan $pengajuan): bool
     {
         return $pengajuan->dokumenPengajuan()
@@ -316,7 +277,6 @@ class PermohonanInstitusiService
             ->value('hasil_pemeriksaan') === 'Tidak Sesuai';
     }
 
-    /** Kontak institusi disimpan dalam satu kolom (kontak_institusi, maks 150) sesuai ERD. */
     public function gabungKontak(array $data): string
     {
         return mb_substr(implode(' · ', array_filter([
@@ -326,7 +286,6 @@ class PermohonanInstitusiService
         ])), 0, 150);
     }
 
-    /** E2: unggah gagal (koneksi terputus / disk penuh) -> GagalUnggahSurat. */
     private function unggah(UploadedFile $surat): string
     {
         if (! $surat->isValid()) {
@@ -345,7 +304,6 @@ class PermohonanInstitusiService
         return $path;
     }
 
-    /** Kode unik: INS-2026-0001, INS-2026-0002, ... (berurutan per tahun). */
     private function kodeBaru(): string
     {
         $awalan = 'INS-'.now()->year.'-';
@@ -358,7 +316,6 @@ class PermohonanInstitusiService
         return $awalan.str_pad((string) $nomor, 4, '0', STR_PAD_LEFT);
     }
 
-    /** Notifikasi lonceng ke semua Superadmin aktif bahwa ada permohonan online baru. */
     private function beritahuSuperadmin(Pengajuan $pengajuan, int $jumlahPeserta): void
     {
         Pengguna::where('status_akun', 'Aktif')
@@ -373,7 +330,6 @@ class PermohonanInstitusiService
             ));
     }
 
-    /** Buang baris peserta yang seluruh kolomnya kosong (baris tambahan yang tidak diisi). */
     private function barisTerisi(mixed $peserta): array
     {
         if (! is_array($peserta)) {

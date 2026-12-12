@@ -21,7 +21,6 @@
 @section('konten')
 @php
     $status = $pengajuan->status_pengajuan;
-    // Status yang ditampilkan ke institusi: "Lengkap" masih proses internal, jadi disebut "Sedang Ditinjau".
     $labelStatus = match ($status) { 'Lengkap' => 'Sedang Ditinjau', default => $status };
     $sudahDiputuskan = $status === 'Selesai Diputuskan';
 @endphp

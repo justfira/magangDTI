@@ -4,11 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Menyusulkan perubahan skema tabel tugas (commit 14bc9c1) ke database yang sudah
- * terlanjur menjalankan 2026_11_03_000013_create_tugas_table versi lama.
- * Setiap kolom dicek dulu, jadi aman untuk database baru yang sudah punya kolomnya.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -43,6 +38,5 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Sengaja kosong: kolom-kolom ini bagian dari skema resmi create_tugas_table.
     }
 };

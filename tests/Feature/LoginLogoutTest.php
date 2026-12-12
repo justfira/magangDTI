@@ -9,7 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** Pengujian UC-01 Melakukan Login dan Logout (FR-01). */
 class LoginLogoutTest extends TestCase
 {
     use RefreshDatabase;
@@ -97,7 +96,7 @@ class LoginLogoutTest extends TestCase
             'KEPALA_SEKSI' => 'Dashboard Kepala Seksi',
             'DIREKTUR' => 'Dashboard Direktur',
             'MENTOR' => 'Dashboard Mentor',
-            'PESERTA' => 'Dashboard Calon Peserta',   // belum diterima = calon peserta
+            'PESERTA' => 'Dashboard Calon Peserta',
         ];
 
         foreach ($judul as $kode => $teks) {

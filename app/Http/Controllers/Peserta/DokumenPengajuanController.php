@@ -10,10 +10,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DokumenPengajuanController extends Controller
 {
-    /**
-     * Unduh berkas dokumen pengajuan dengan otorisasi:
-     * Pemilik pengajuan (calon/peserta) atau pemeriksa (Superadmin, Kepala Seksi, Direktur).
-     */
     public function unduh(DokumenPengajuan $dokumen): StreamedResponse
     {
         $pengguna = auth()->user();

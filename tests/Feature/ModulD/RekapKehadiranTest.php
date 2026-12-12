@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC-10 Rekap kehadiran bulanan & ekspor CSV */
 class RekapKehadiranTest extends TestCase
 {
     use RefreshDatabase;
@@ -40,18 +39,17 @@ class RekapKehadiranTest extends TestCase
             'akurasi_meter' => $jenis === 'SUSULAN' ? 10 : null,
         ]);
 
-        $buat(2, 'REGULER');                     // hadir
-        $buat(3, 'REGULER');                     // hadir
-        $buat(4, 'REGULER', checkout: false);    // tidak dihitung (belum check-out)
-        $buat(5, 'SUSULAN', idPengajuan: $pengajuan(5, 'SUSULAN', null, 'Disetujui')->id_pengajuan_kehadiran);   // hadir
-        $buat(6, 'KOREKSI');                     // hadir
-        $buat(7, 'KOREKSI', checkout: false);    // dikoreksi tetapi tetap tanpa check-out: tidak dihitung
-        $buat(8, 'KOREKSI', checkout: false, idPengajuan: $pengajuan(8, 'SUSULAN', null, 'Disetujui')->id_pengajuan_kehadiran);   // susulan yang jamnya dikoreksi: tetap hadir & susulan
-        $pengajuan(9, 'IZIN', 'Penuh', 'Disetujui');      // izin penuh
-        $pengajuan(10, 'IZIN', 'Penuh', 'Ditolak');       // tidak dihitung
-        $pengajuan(11, 'IZIN', 'Sebagian', 'Disetujui');  // data lama "izin sebagian" tetap dihitung izin
-        $buat(1, 'REGULER');                     // hadir
-        // presensi bulan lain tidak ikut
+        $buat(2, 'REGULER');
+        $buat(3, 'REGULER');
+        $buat(4, 'REGULER', checkout: false);
+        $buat(5, 'SUSULAN', idPengajuan: $pengajuan(5, 'SUSULAN', null, 'Disetujui')->id_pengajuan_kehadiran);
+        $buat(6, 'KOREKSI');
+        $buat(7, 'KOREKSI', checkout: false);
+        $buat(8, 'KOREKSI', checkout: false, idPengajuan: $pengajuan(8, 'SUSULAN', null, 'Disetujui')->id_pengajuan_kehadiran);
+        $pengajuan(9, 'IZIN', 'Penuh', 'Disetujui');
+        $pengajuan(10, 'IZIN', 'Penuh', 'Ditolak');
+        $pengajuan(11, 'IZIN', 'Sebagian', 'Disetujui');
+        $buat(1, 'REGULER');
         Presensi::create(['id_peserta_magang' => $this->peserta->id_peserta_magang, 'tanggal' => '2026-10-31', 'sumber' => 'REGULER',
             'waktu_checkin' => '2026-10-31 08:00:00', 'waktu_checkout' => '2026-10-31 16:00:00']);
     }
@@ -60,10 +58,10 @@ class RekapKehadiranTest extends TestCase
     {
         $r = app(KehadiranService::class)->rekapBulanan(2026, 11)->firstWhere('id_peserta_magang', $this->peserta->id_peserta_magang);
 
-        $this->assertSame(6, (int) $r->hadir);            // 1, 2, 3 (reguler) + 5, 8 (susulan) + 6 (koreksi lengkap)
-        $this->assertSame(2, (int) $r->hadir_susulan);    // 5 dan 8 (walau jamnya dikoreksi)
-        $this->assertSame(2, (int) $r->belum_checkout);   // 4 (reguler) dan 7 (koreksi tanpa check-out)
-        $this->assertSame(2, (int) $r->izin);             // 9 dan 11; yang ditolak tidak dihitung
+        $this->assertSame(6, (int) $r->hadir);
+        $this->assertSame(2, (int) $r->hadir_susulan);
+        $this->assertSame(2, (int) $r->belum_checkout);
+        $this->assertSame(2, (int) $r->izin);
     }
 
     public function test_halaman_rekap_dan_ekspor_csv(): void

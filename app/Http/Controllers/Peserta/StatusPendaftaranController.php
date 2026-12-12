@@ -14,16 +14,8 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Status & Perbaikan Pendaftaran (UC-03 / UC-05)
- * Aktor  : Calon Peserta
- * Tabel  : pengajuan, dokumen_pengajuan, keputusan_penerimaan
- */
 class StatusPendaftaranController extends Controller
 {
-    /**
-     * Status Pendaftaran — GET /peserta/pendaftaran   (UC-03 / UC-05)
-     */
     public function index(Request $request): View
     {
         $daftarPengajuan = $request->user()
@@ -43,9 +35,6 @@ class StatusPendaftaranController extends Controller
         ]);
     }
 
-    /**
-     * Cetak Bukti Pendaftaran — GET /peserta/pendaftaran/{pengajuan}/cetak
-     */
     public function cetak(Request $request, Pengajuan $pengajuan): View
     {
         abort_unless($pengajuan->diajukan_oleh === $request->user()->id_pengguna, 403, 'Anda tidak memiliki akses ke pengajuan ini.');
@@ -59,9 +48,6 @@ class StatusPendaftaranController extends Controller
         return view('peserta.pendaftaran.cetak', compact('pengajuan'));
     }
 
-    /**
-     * Form Perbaikan Pendaftaran — GET /peserta/pendaftaran/{pengajuan}/perbaikan
-     */
     public function edit(Request $request, Pengajuan $pengajuan): View
     {
         abort_unless($pengajuan->diajukan_oleh === $request->user()->id_pengguna, 403, 'Anda tidak memiliki akses ke pengajuan ini.');
@@ -76,9 +62,6 @@ class StatusPendaftaranController extends Controller
         return view('peserta.pendaftaran.edit', compact('pengajuan'));
     }
 
-    /**
-     * Kirim Perbaikan — PUT /peserta/pendaftaran/{pengajuan}/perbaikan
-     */
     public function update(PerbaikanPendaftaranRequest $request, Pengajuan $pengajuan): RedirectResponse
     {
         abort_unless($pengajuan->diajukan_oleh === $request->user()->id_pengguna, 403, 'Anda tidak memiliki akses ke pengajuan ini.');
@@ -88,7 +71,6 @@ class StatusPendaftaranController extends Controller
 
         try {
             DB::transaction(function () use ($request, $pengajuan, &$berkasLamaAkanDihapus) {
-                // 1. Perbarui calon_peserta
                 $calon = $pengajuan->calonPeserta()->first();
                 if ($calon) {
                     $calon->update([
@@ -100,13 +82,11 @@ class StatusPendaftaranController extends Controller
                     ]);
                 }
 
-                // Sinkronkan nama lengkap pengguna akun jika berubah
                 $pengguna = $pengajuan->diajukanOleh;
                 if ($pengguna && $pengguna->nama_lengkap !== $request->nama_lengkap) {
                     $pengguna->update(['nama_lengkap' => $request->nama_lengkap]);
                 }
 
-                // 2. Unggah ulang berkas yang diganti (MENIMPA baris dokumen_pengajuan untuk syarat yang sama)
                 $dokumenInput = $request->file('dokumen') ?? [];
                 $syaratList = $pengajuan->program?->syaratDokumenProgram ?? collect();
 
@@ -151,15 +131,12 @@ class StatusPendaftaranController extends Controller
                     }
                 }
 
-                // 3. Kembalikan status pengajuan menjadi Diajukan
                 $pengajuan->update([
                     'status_pengajuan' => 'Diajukan',
                 ]);
 
-                // TODO: notifikasi ke Superadmin (perbaikan pendaftaran dikirim)
             });
 
-            // Hapus berkas fisik lama setelah transaksi sukses
             foreach ($berkasLamaAkanDihapus as $pathLama) {
                 if ($pathLama && Storage::disk('local')->exists($pathLama)) {
                     Storage::disk('local')->delete($pathLama);

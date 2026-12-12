@@ -2,7 +2,6 @@
 @section('judul', 'Informasi Penempatan')
 @section('konten')
 
-{{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Peserta Magang</p>
@@ -14,7 +13,6 @@
 </div>
 
 @if ($daftarPeserta->isEmpty())
-    {{-- ===== EMPTY STATE: Belum ada data peserta_magang ===== --}}
     <div class="kartu">
         <div class="empty-state" style="padding: 48px 24px">
             <x-ikon nama="orang" />
@@ -42,7 +40,6 @@
 
         <div class="kartu kartu-penempatan" style="margin-bottom: 20px">
 
-            {{-- ── Kepala kartu: identitas & status ── --}}
             <div class="kartu-kepala">
                 <div class="kartu-judul">
                     <span class="inisial v{{ abs(crc32($calon?->nama_lengkap ?? '')) % 5 }} inisial-besar">
@@ -62,7 +59,6 @@
 
             <div class="kartu-isi">
 
-                {{-- ── Info identitas & periode ── --}}
                 <div class="grid-info" style="margin-bottom: 20px">
                     @if ($calon?->institusi_asal || $pengaj?->nama_institusi)
                         <div class="info-item">
@@ -104,19 +100,15 @@
                     @endif
                 </div>
 
-                {{-- ── Pemisah ── --}}
                 <hr class="pemisah">
 
-                {{-- ── Status penempatan ── --}}
                 <h3 class="subjudul-seksi">
                     <x-ikon nama="tambah-orang" /> Penempatan Seksi &amp; Mentor
                 </h3>
 
                 @if ($sudahDitempatkan)
-                    {{-- ✅ Sudah ditempatkan sepenuhnya --}}
                     <div class="grid-penempatan">
 
-                        {{-- Seksi --}}
                         <div class="kartu-info-penempatan kartu-penempatan-sukses">
                             <div class="kartu-info-ikon">
                                 <x-ikon nama="perisai" />
@@ -134,7 +126,6 @@
                             </div>
                         </div>
 
-                        {{-- Mentor --}}
                         <div class="kartu-info-penempatan kartu-penempatan-sukses">
                             <div class="kartu-info-ikon">
                                 <x-ikon nama="orang" />
@@ -159,7 +150,6 @@
 
                     </div>
 
-                    {{-- Ditetapkan oleh & tanggal --}}
                     @if ($pm->tanggal_penempatan || $pm->ditetapkanOleh?->pengguna)
                         <div class="ditetapkan-info">
                             <x-ikon nama="centang-lingkaran" />
@@ -176,7 +166,6 @@
                     @endif
 
                 @elseif ($adaSeksi && ! $adaMentor)
-                    {{-- ⚠️ Ada seksi, belum ada mentor --}}
                     <div class="grid-penempatan">
                         <div class="kartu-info-penempatan kartu-penempatan-sukses">
                             <div class="kartu-info-ikon"><x-ikon nama="perisai" /></div>
@@ -202,7 +191,6 @@
                     </div>
 
                 @else
-                    {{-- ⏳ Belum ada penempatan sama sekali --}}
                     <div class="banner-menunggu">
                         <span class="ikon-bulat"><x-ikon nama="tugas" /></span>
                         <div>
@@ -216,15 +204,13 @@
                     </div>
                 @endif
 
-            </div>{{-- /kartu-isi --}}
-        </div>{{-- /kartu --}}
+            </div>
+        </div>
 
     @endforeach
 @endif
 
-{{-- ===== CSS TAMBAHAN ===== --}}
 <style>
-/* Kartu identitas */
 .kartu-judul {
     display: flex;
     align-items: center;
@@ -242,7 +228,6 @@
     flex-shrink: 0;
 }
 
-/* Grid info identitas */
 .grid-info {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -269,14 +254,12 @@
     color: var(--teks, #111);
 }
 
-/* Pemisah */
 .pemisah {
     border: none;
     border-top: 1px solid var(--batas, #e5e7eb);
     margin: 0 0 18px;
 }
 
-/* Subjudul seksi */
 .subjudul-seksi {
     display: flex;
     align-items: center;
@@ -287,7 +270,6 @@
     margin: 0 0 14px;
 }
 
-/* Grid penempatan */
 .grid-penempatan {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -298,7 +280,6 @@
     .grid-penempatan { grid-template-columns: 1fr; }
 }
 
-/* Kartu info penempatan */
 .kartu-info-penempatan {
     display: flex;
     align-items: flex-start;
@@ -350,7 +331,6 @@
     margin-top: 2px;
 }
 
-/* Ditetapkan info */
 .ditetapkan-info {
     display: flex;
     align-items: center;
@@ -362,7 +342,6 @@
     border-radius: 6px;
 }
 
-/* Banner menunggu */
 .banner-menunggu {
     display: flex;
     align-items: flex-start;
@@ -373,7 +352,6 @@
     border-radius: 10px;
 }
 
-/* Status info (jalur INSTITUSI) */
 .status-info { background: rgba(37,99,235,.1); color: #1d4ed8; }
 </style>
 

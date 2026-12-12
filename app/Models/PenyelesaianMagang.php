@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `penyelesaian_magang` — Rekomendasi Kasi + keputusan Direktur + sertifikat (UC-14, UC-15).
- */
 class PenyelesaianMagang extends Model
 {
     protected $table = 'penyelesaian_magang';

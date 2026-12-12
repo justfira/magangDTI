@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `pengajuan_kehadiran` — Pengajuan IZIN atau presensi SUSULAN, diverifikasi mentor peserta (UC-09, UC-11).
- */
 class PengajuanKehadiran extends Model
 {
     protected $table = 'pengajuan_kehadiran';
@@ -18,9 +15,7 @@ class PengajuanKehadiran extends Model
 
     public $timestamps = false;
     public const JENIS = ['IZIN', 'SUSULAN'];
-    /** Izin selalu sehari penuh (datang terlambat/pulang cepat cukup lewat jam check-in/check-out). 'Sebagian' hanya untuk data lama. */
     public const JENIS_IZIN = ['Penuh'];
-    /** 'Dinas Luar' = tahap 1 presensi susulan: peserta sudah melapor dari lokasi kegiatan, belum kembali ke kantor. */
     public const DINAS_LUAR = 'Dinas Luar';
     public const STATUS = ['Dinas Luar', 'Menunggu Verifikasi', 'Disetujui', 'Ditolak'];
 
@@ -61,7 +56,6 @@ class PengajuanKehadiran extends Model
         ];
     }
 
-    /** Laporan dinas luar yang tidak dilanjutkan menjadi presensi susulan sampai hari berganti. */
     public function dinasLuarKedaluwarsa(): bool
     {
         return $this->status === self::DINAS_LUAR && $this->tanggal_kegiatan->lt(today());

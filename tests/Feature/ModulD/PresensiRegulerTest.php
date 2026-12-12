@@ -8,7 +8,6 @@ use App\Models\PesertaMagang;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC-08 Presensi Reguler */
 class PresensiRegulerTest extends TestCase
 {
     use RefreshDatabase;

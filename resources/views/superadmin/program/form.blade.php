@@ -96,7 +96,6 @@
 </form>
 
 <script>
-// Batas tanggal mengikuti urutan: buka ≤ tutup ≤ mulai magang < selesai magang; tampilkan lama magang.
 (function () {
     var buka = document.getElementById('tanggal_buka'), tutup = document.getElementById('tanggal_tutup');
     var mulai = document.getElementById('tanggal_mulai_magang'), selesai = document.getElementById('tanggal_selesai_magang');

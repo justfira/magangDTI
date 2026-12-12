@@ -12,13 +12,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * UC-02 Mengelola Program Magang (Superadmin) — SELESAI.
- * Dipakai juga sebagai CONTOH POLA untuk modul lain: index -> form -> validasi -> simpan (transaksi) -> notifikasi sukses.
- *
- * Alur: A1 (data/periode tidak valid) ditangani validasi; E1 (gagal simpan, mis. koneksi database) ditangani
- * di method simpan() — data tidak tersimpan dan pesan error ditampilkan.
- */
 class ProgramMagangController extends Controller
 {
     private const PESAN_SUKSES = 'Program berhasil disimpan.';
@@ -72,7 +65,6 @@ class ProgramMagangController extends Controller
         });
     }
 
-    /** E1: jika penyimpanan gagal (mis. koneksi database bermasalah), transaksi dibatalkan dan form tetap terisi. */
     private function simpan(callable $aksi): RedirectResponse
     {
         try {
@@ -86,10 +78,8 @@ class ProgramMagangController extends Controller
         return redirect()->route('superadmin.program-magang.index')->with('sukses', self::PESAN_SUKSES);
     }
 
-    /** UC-02 langkah 6 / A1: data wajib, periode pendaftaran valid, dan periode magang dimulai setelah pendaftaran ditutup. */
     private function validasi(Request $request, ?ProgramMagang $program = null): array
     {
-        // Kuota tidak boleh lebih kecil dari peserta yang sudah diterima.
         $minKuota = max(1, $program?->kuotaTerisi() ?? 0);
 
         return $request->validate([
@@ -119,7 +109,6 @@ class ProgramMagangController extends Controller
         ]);
     }
 
-    /** Menambah syarat dokumen baru (satu per baris). Syarat lama tidak dihapus agar dokumen yang merujuknya tetap valid. */
     private function simpanSyarat(ProgramMagang $program, ?string $teks): void
     {
         $urutan = (int) $program->syaratDokumenProgram()->max('urutan');

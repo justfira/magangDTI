@@ -8,15 +8,6 @@ use App\Models\Peran;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Akun Superadmin awal (untuk produksi, tanpa data demo).
- * Isi di .env lalu jalankan:  php artisan db:seed --class=SuperadminSeeder
- *   SUPERADMIN_EMAIL=admin@unand.ac.id
- *   SUPERADMIN_PASSWORD=<kata sandi kuat, minimal 8 karakter>
- *   SUPERADMIN_NAMA="Superadmin DTI"      (opsional)
- * Superadmin inilah yang kemudian membuat akun Mentor, Kepala Seksi, dan Direktur lewat menu Manajemen Akun.
- * Aman dijalankan berulang: akun dengan email yang sama hanya diperbarui, tidak digandakan.
- */
 class SuperadminSeeder extends Seeder
 {
     public function run(): void

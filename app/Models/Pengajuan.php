@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `pengajuan` — Pengajuan magang jalur DTI (perorangan) atau INSTITUSI (surat). Kesimpulan cek kelengkapan disimpan di sini (UC-03, UC-04, UC-05).
- */
 class Pengajuan extends Model
 {
     protected $table = 'pengajuan';

@@ -14,15 +14,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * UC-09 Mengajukan dan Memverifikasi Presensi Susulan — dua tahap:
- * (1) lapor dinas luar dari lokasi kegiatan (foto + lokasi), (2) ajukan susulan setelah kembali ke kantor, lalu mentor memverifikasi.
- */
 class PresensiSusulanTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** ± 2 km dari kantor DTI (lokasi kegiatan di luar kantor) */
     private const LUAR = ['latitude' => -0.9047, 'longitude' => 100.4683, 'akurasi' => 20];
 
     protected function setUp(): void
@@ -59,7 +54,6 @@ class PresensiSusulanTest extends TestCase
         ], $this->kantor(), $ubah));
     }
 
-    /** Tahap 1 + 2 sekaligus, menghasilkan pengajuan berstatus Menunggu Verifikasi. */
     private function laporDanAjukan(): PengajuanKehadiran
     {
         $this->lapor();
@@ -67,8 +61,6 @@ class PresensiSusulanTest extends TestCase
 
         return PengajuanKehadiran::firstOrFail();
     }
-
-    // ---------- Tahap 1: lapor dinas luar ----------
 
     public function test_lapor_dinas_luar_menyimpan_foto_lokasi_dan_waktu(): void
     {
@@ -134,8 +126,6 @@ class PresensiSusulanTest extends TestCase
         $this->get('/peserta/presensi')->assertOk()->assertSee('Presensi Susulan')->assertSee('melapor dinas luar');
     }
 
-    // ---------- Tahap 2: ajukan setelah kembali ke kantor ----------
-
     public function test_susulan_tanpa_laporan_dinas_luar_ditolak(): void
     {
         $this->ajukan()->assertSessionHasErrors('pengajuan');
@@ -162,7 +152,6 @@ class PresensiSusulanTest extends TestCase
         $this->assertSame('Kembali ke kantor pukul 14.00.', $p->keterangan);
         $this->assertTrue(Notifikasi::where('pesan', 'like', '%mengajukan presensi susulan%')->exists());
 
-        // diajukan dua kali: laporan sudah tidak berstatus Dinas Luar
         $this->ajukan()->assertSessionHasErrors('pengajuan');
         $this->assertSame(1, PengajuanKehadiran::count());
     }
@@ -177,8 +166,6 @@ class PresensiSusulanTest extends TestCase
         $this->assertSame('Dinas Luar', $p->status);
         $this->assertTrue($p->dinasLuarKedaluwarsa());
     }
-
-    // ---------- Verifikasi mentor ----------
 
     public function test_mentor_belum_bisa_memverifikasi_saat_peserta_masih_dinas_luar(): void
     {
@@ -215,7 +202,6 @@ class PresensiSusulanTest extends TestCase
         $this->assertSame('SUSULAN', $presensi->sumber);
         $this->assertSame($p->id_pengajuan_kehadiran, $presensi->id_pengajuan_kehadiran);
 
-        // disetujui dua kali tidak membuat presensi kedua
         $this->post("/mentor/verifikasi-kehadiran/{$p->id_pengajuan_kehadiran}/setujui")->assertSessionHasErrors('verifikasi');
         $this->assertSame(1, Presensi::count());
     }

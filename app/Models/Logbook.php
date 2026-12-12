@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `logbook` — Kegiatan harian peserta, diperiksa mentor (UC-12).
- */
 class Logbook extends Model
 {
     protected $table = 'logbook';

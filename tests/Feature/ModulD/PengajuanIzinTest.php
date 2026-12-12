@@ -9,7 +9,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** UC-11 Mengajukan Izin (sisi peserta) */
 class PengajuanIzinTest extends TestCase
 {
     use RefreshDatabase;

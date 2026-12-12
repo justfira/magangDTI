@@ -9,22 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * Peserta Bimbingan (Mentor)
- * Aktor  : Mentor DTI
- * Tabel  : peserta_magang, seksi, pegawai, pengguna, keputusan_penerimaan, calon_peserta, pengajuan
- *
- * Menampilkan daftar peserta magang yang ditempatkan di bawah bimbingan
- * mentor yang sedang login (peserta_magang.id_mentor = pegawai.id_pegawai).
- */
 class PesertaBimbinganController extends Controller
 {
-    /**
-     * Peserta Bimbingan — GET /mentor/peserta-bimbingan
-     *
-     * Mengambil hanya peserta magang milik mentor yang sedang login,
-     * lengkap dengan filter status, jalur, pencarian, dan pagination.
-     */
     public function index(Request $request): View|RedirectResponse
     {
         $pegawai = $this->pegawaiLogin();
@@ -44,7 +30,6 @@ class PesertaBimbinganController extends Controller
             ? $request->query('jalur')
             : null;
 
-        // Ringkasan statistik khusus peserta bimbingan milik mentor login
         $statStatus = PesertaMagang::where('id_mentor', $pegawai->id_pegawai)
             ->selectRaw('status_magang, COUNT(*) as jumlah')
             ->groupBy('status_magang')

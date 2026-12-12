@@ -30,7 +30,6 @@
     @csrf
     @method('PUT')
 
-    {{-- 01. Peserta Bimbingan (Read-only) --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat"><x-ikon nama="pengguna" /></span> Peserta Bimbingan</h2>
@@ -43,7 +42,6 @@
         </div>
     </div>
 
-    {{-- 02. Rincian Penugasan --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat kuning"><x-ikon nama="tugas" /></span> Rincian Penugasan</h2>
@@ -109,7 +107,6 @@
                 </div>
             </label>
 
-            {{-- 03. Tahapan Progres Dinamis --}}
             <div style="margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--garis);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                     <div>
@@ -149,7 +146,6 @@
         </div>
     </div>
 
-    {{-- Kaki Formulir --}}
     <div class="form-kaki">
         <a class="btn btn-halus" href="{{ route('mentor.tugas.show', $tugas) }}">Batal</a>
         <button class="btn btn-kuning" type="submit">

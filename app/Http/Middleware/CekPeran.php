@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Pemakaian di route: ->middleware('peran:SUPERADMIN,KEPALA_SEKSI'). Penolakan terjadi di sisi server (UC-17 E2). */
 class CekPeran
 {
     public function handle(Request $request, Closure $next, string ...$peran): Response

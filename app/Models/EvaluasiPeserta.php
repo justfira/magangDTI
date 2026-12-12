@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `evaluasi_peserta` — Evaluasi akhir oleh mentor (UC-13).
- */
 class EvaluasiPeserta extends Model
 {
     protected $table = 'evaluasi_peserta';

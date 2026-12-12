@@ -231,7 +231,6 @@ class SertifikatController extends Controller
         return 'sertifikat-'.$penyelesaian->id_penyelesaian.'-'.Str::uuid().'.pdf';
     }
 
-
     private function tahunNomor(PenyelesaianMagang $penyelesaian): int
     {
         return (int) ($penyelesaian->waktu_keputusan ?? now())->year;
@@ -258,7 +257,6 @@ class SertifikatController extends Controller
 
         return $this->susunNomor($terbesar + 1, $tahun);
     }
-
 
     private function dataSertifikat(PenyelesaianMagang $penyelesaian, string $nomor): array
     {

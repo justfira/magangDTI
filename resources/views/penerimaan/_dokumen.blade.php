@@ -1,7 +1,3 @@
-{{--
-    Checklist dokumen persyaratan (hanya-baca) dengan tautan "Lihat".
-    Variabel: $checklist dari AlurPenerimaanService::checklistDokumen()
---}}
 @php
     $ukuran = fn ($b) => $b ? ($b >= 1048576 ? number_format($b / 1048576, 1, ',', '.').' MB' : number_format(max(1, ceil($b / 1024)), 0, ',', '.').' KB') : null;
 @endphp

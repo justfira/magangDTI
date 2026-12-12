@@ -54,7 +54,6 @@
                 </div>
             </div>
 
-            {{-- Status Keputusan / Hasil Verifikasi (Vania + Shafa) --}}
             @if ($keputusan?->keputusan === 'Diterima')
                 <div class="pn-hasil diterima" style="margin: 16px 0 20px;">
                     <x-ikon nama="medali" />
@@ -101,7 +100,6 @@
                 </div>
             @endif
 
-            {{-- Alur Persetujuan (Modul A/F Vania) --}}
             <div style="padding: 16px; border: 1px solid var(--garis); border-radius: 12px; margin-bottom: 20px;">
                 <h3 style="margin: 0 0 12px; font-size: 14.5px; display: flex; align-items: center; gap: 8px;">
                     <x-ikon nama="jam" /> Alur Persetujuan
@@ -109,7 +107,6 @@
                 @include('penerimaan._alur', ['langkah' => Alur::langkahAlur($pengajuan)])
             </div>
 
-            {{-- Ringkasan Data Diri --}}
             <div style="padding: 16px; background: var(--permukaan-2); border-radius: 12px; margin-bottom: 20px;">
                 <h3 style="margin: 0 0 12px; font-size: 14.5px; display: flex; align-items: center; gap: 8px;">
                     <x-ikon nama="pengguna" /> {{ $keputusan?->pesertaMagang ? 'Data Peserta Magang' : 'Data Calon Peserta' }}
@@ -124,7 +121,6 @@
                 </div>
             </div>
 
-            {{-- Tabel Dokumen Pengajuan --}}
             <h3 style="margin: 18px 0 10px; font-size: 14.5px; display: flex; align-items: center; gap: 8px;">
                 <x-ikon nama="berkas" /> Dokumen yang Diunggah
             </h3>

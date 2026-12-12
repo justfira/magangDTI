@@ -12,7 +12,6 @@
     </div>
 </div>
 
-{{-- Kartu Ringkasan Statistik --}}
 <div class="grid-kartu" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
     <div class="kartu" style="margin: 0; padding: 18px 20px;">
         <span class="redup" style="font-size: 13px;">Total Seluruh Penugasan</span>
@@ -32,7 +31,6 @@
     </div>
 </div>
 
-{{-- Form Pencarian & Filter Status --}}
 <div class="kartu" style="padding: 16px 20px; margin-bottom: 20px;">
     <form method="GET" action="{{ route('mentor.tugas.index') }}" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 240px; position: relative;">
@@ -56,7 +54,6 @@
     </form>
 </div>
 
-{{-- Antarmuka Berdasarkan Judul Tugas (Dikelompokkan Terlebih Dahulu) --}}
 @if ($kelompokTugas->isEmpty())
     <div class="kartu" style="text-align: center; padding: 48px 24px;">
         <div class="ilustrasi" style="margin-bottom: 12px;"><x-ikon nama="tugas" /></div>
@@ -78,7 +75,6 @@
             @endphp
 
             <div class="kartu" style="margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--garis);">
-                {{-- Kepala Judul Tugas --}}
                 <div style="padding: 18px 22px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; cursor: pointer;" onclick="toggleKelompok('{{ $groupId }}')">
                     <div style="display: flex; gap: 14px; align-items: flex-start; flex: 1; min-width: 280px;">
                         <span class="ikon-bulat" style="width: 44px; height: 44px; border-radius: 10px; margin-top: 2px;">
@@ -96,7 +92,6 @@
                         </div>
                     </div>
 
-                    {{-- Ringkasan Status & Tombol Expand --}}
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         @if ($countDiserahkan > 0)
                             <span class="status status-peringatan" style="font-size: 12px;">{{ $countDiserahkan }} Butuh Review</span>
@@ -114,7 +109,6 @@
                     </div>
                 </div>
 
-                {{-- Daftar Mahasiswa Penerima Tugas Ini (Expandable / Terbuka) --}}
                 <div id="{{ $groupId }}" style="border-top: 1px solid var(--garis); background: var(--permukaan-2); padding: 0;">
                     <div class="tabel-wadah" style="margin: 0;">
                         <table style="width: 100%; border-collapse: collapse;">

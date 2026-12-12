@@ -12,16 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
-/**
- * Tugas Magang (Peserta) (UC-07)
- * Aktor  : Peserta Magang
- * Tabel  : tugas, progres_tugas
- */
 class TugasController extends Controller
 {
-    /**
-     * Daftar Tugas — GET /peserta/tugas
-     */
     public function index(Request $request): View
     {
         $peserta = $this->pesertaLogin();
@@ -57,9 +49,6 @@ class TugasController extends Controller
         ));
     }
 
-    /**
-     * Detail Tugas — GET /peserta/tugas/{tugas}
-     */
     public function show(Request $request, Tugas $tugas): View
     {
         $this->pastikanMilikSendiri($tugas->pesertaMagang);
@@ -71,9 +60,6 @@ class TugasController extends Controller
         return view('peserta.tugas.show', compact('tugas', 'bisaKirim', 'urutanBerikutnya'));
     }
 
-    /**
-     * Kirim Progres — POST /peserta/tugas/{tugas}/progres
-     */
     public function kirimProgres(KirimProgresRequest $request, Tugas $tugas): RedirectResponse
     {
         $this->pastikanMilikSendiri($tugas->pesertaMagang);
@@ -109,8 +95,6 @@ class TugasController extends Controller
             $tugas->status = 'Diserahkan';
             $tugas->save();
         });
-
-        // TODO: notifikasi progres dikirim ke mentor ($tugas->pesertaMagang->id_mentor)
 
         return redirect()->route('peserta.tugas.show', $tugas)->with('sukses', 'Progres berhasil dikirim.');
     }

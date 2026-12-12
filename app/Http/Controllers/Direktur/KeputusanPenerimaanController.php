@@ -14,15 +14,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * UC-05 (FR-08) Persetujuan Penerimaan — Direktur DTI.
- * Tabel : keputusan_penerimaan (+ pengajuan.status_pengajuan -> "Selesai Diputuskan" bila semua calon sudah diputuskan)
- *
- * Main flow 9–12 : daftar rekomendasi -> detail riwayat pemeriksaan & rekomendasi -> Terima/Tolak (catatan opsional)
- *                  -> simpan keputusan + id & waktu Direktur -> hasil terlihat di akun pendaftar / oleh Superadmin.
- * A3             : Direktur menolak -> keputusan "Ditolak", tetap lanjut ke langkah 12.
- * Banner         : alur ini masih menunggu konfirmasi DTI.
- */
 class KeputusanPenerimaanController extends Controller
 {
     public function index(Request $request): View
@@ -100,10 +91,7 @@ class KeputusanPenerimaanController extends Controller
                 $calon = $terkunci->calon()->with('pengajuan.program')->first();
                 Alur::tutupJikaSemuaDiputuskan($calon->pengajuan);
 
-                // Jalur DTI: pendaftar sudah punya akun sejak daftar, sehingga saat Diterima langsung aktif sebagai Peserta Magang
-                // (Aktivasi manual Superadmin dikhususkan untuk jalur Institusi).
                 if ($data['keputusan'] === 'Diterima' && $calon?->pengajuan?->jalur === 'DTI' && $calon->pengajuan->diajukan_oleh) {
-                    // Periode magang mengikuti program; bila program belum mengaturnya, pakai hari ini s.d. 3 bulan.
                     $program = $calon->pengajuan->program;
                     $pakaiProgram = $program?->tanggal_mulai_magang && $program?->tanggal_selesai_magang;
                     \App\Models\PesertaMagang::firstOrCreate(
@@ -133,7 +121,6 @@ class KeputusanPenerimaanController extends Controller
             ->with('sukses', "Keputusan tersimpan: {$keputusan->calon->nama_lengkap} {$data['keputusan']}.");
     }
 
-    /** Langkah 12: hasil ke akun pendaftar (jalur DTI) atau ke Superadmin (jalur institusi). */
     private function kirimHasil($calon, string $hasil): void
     {
         $p = $calon->pengajuan;
@@ -147,7 +134,6 @@ class KeputusanPenerimaanController extends Controller
                 'pengajuan', $p->id_pengajuan);
         }
 
-        // Superadmin selalu diberi tahu untuk jalur institusi, dan untuk calon Diterima (perlu aktivasi akun peserta, UC-17).
         if ($p->jalur === 'INSTITUSI' || $hasil === 'Diterima') {
             Alur::beritahuPeran(Peran::SUPERADMIN, 'HASIL_PENERIMAAN',
                 "{$calon->nama_lengkap} ({$p->kode_pengajuan}".($p->jalur === 'INSTITUSI' ? ", {$p->nama_institusi}" : '').") {$teks} oleh Direktur.",

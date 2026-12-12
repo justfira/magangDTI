@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `calon_peserta` — Orang yang diajukan dalam satu pengajuan.
- */
 class CalonPeserta extends Model
 {
     protected $table = 'calon_peserta';
@@ -31,7 +28,6 @@ class CalonPeserta extends Model
     protected function casts(): array
     {
         return [
-            
         ];
     }
 

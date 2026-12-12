@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** Pengujian UC-02 Mengelola Program Magang (FR-03): sisi Superadmin dan Calon Peserta. */
 class ProgramMagangTest extends TestCase
 {
     use RefreshDatabase;
@@ -56,8 +55,6 @@ class ProgramMagangTest extends TestCase
     {
         return ProgramMagang::create(array_merge($this->data(), ['dibuat_oleh' => $this->pegawai->id_pegawai], $timpa));
     }
-
-    // ------------------------------------------------------------ Superadmin
 
     public function test_superadmin_melihat_daftar_program_dengan_periode_dan_status(): void
     {
@@ -124,7 +121,6 @@ class ProgramMagangTest extends TestCase
         $this->assertSame(0, ProgramMagang::count());
         $this->assertSame('Data belum lengkap atau periode tidak valid.', session('errors')->first('nama_program'));
 
-        // Pesan yang sama tidak diulang-ulang di halaman form.
         $halaman = $this->followingRedirects()->get('/superadmin/program-magang/create')->getContent();
         $this->assertSame(1, substr_count($halaman, 'Data belum lengkap atau periode tidak valid.'));
     }
@@ -155,7 +151,7 @@ class ProgramMagangTest extends TestCase
 
     public function test_e1_gagal_menyimpan_menampilkan_pesan_dan_form_tetap_terisi(): void
     {
-        Schema::drop('syarat_dokumen_program');   // meniru gangguan database di tengah transaksi
+        Schema::drop('syarat_dokumen_program');
 
         $this->actingAs($this->admin)->from('/superadmin/program-magang/create')
             ->post('/superadmin/program-magang', $this->data(['nama_program' => 'Tidak Boleh Tersimpan', 'syarat_baru' => 'KTM']))
@@ -189,8 +185,6 @@ class ProgramMagangTest extends TestCase
         $this->get('/superadmin/program-magang')->assertRedirect('/login');
     }
 
-    // ------------------------------------------------------------ Calon Peserta
-
     public function test_calon_peserta_melihat_program_dipublikasikan_yang_sedang_dibuka(): void
     {
         $dibuka = $this->program(['nama_program' => 'Program Dibuka']);
@@ -198,8 +192,8 @@ class ProgramMagangTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee('Program Dibuka')
-            ->assertSee('Mahasiswa aktif semester 5 ke atas.')   // persyaratan (teks)
-            ->assertSee('KTM')                                   // syarat dokumen
+            ->assertSee('Mahasiswa aktif semester 5 ke atas.')
+            ->assertSee('KTM')
             ->assertSee(now()->subDay()->translatedFormat('d M Y'))
             ->assertSee(now()->addDays(10)->translatedFormat('d M Y'));
     }

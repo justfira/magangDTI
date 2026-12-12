@@ -123,7 +123,6 @@ class KuotaPermohonanInstitusiTest extends TestCase
             ->assertSee('data-maks="15"', false)
             ->assertDontSee('name="kuota_maks_peserta"', false);
 
-        // Tetap terbaca setelah halaman dimuat ulang maupun pengguna logout
         auth()->logout();
         $this->get(route('publik.permohonan.create'))
             ->assertOk()
@@ -155,14 +154,12 @@ class KuotaPermohonanInstitusiTest extends TestCase
     {
         Pengaturan::simpan(PermohonanInstitusiService::KUNCI_KUOTA_FORM, '5', $this->superadmin->id_pengguna);
 
-        // 6 peserta > kuota 5 => ditolak dengan info kuota penuh
         $this->from(route('publik.permohonan.create'))
             ->post(route('publik.permohonan.store'), $this->dataForm(6, 'pub6', true))
             ->assertSessionHasErrors('peserta');
 
         $this->assertDatabaseCount('pengajuan', 0);
 
-        // Tepat 5 peserta => berhasil disimpan
         $this->post(route('publik.permohonan.store'), $this->dataForm(5, 'pub5', true))
             ->assertRedirect(route('publik.permohonan.terkirim'));
 
@@ -196,7 +193,6 @@ class KuotaPermohonanInstitusiTest extends TestCase
             ->assertSee('(maks. 1)')
             ->assertSee('data-maks="1"', false);
 
-        // 2 peserta saat kuota = 1 => ditolak
         $this->actingAs($this->superadmin)
             ->from(route('superadmin.permohonan.create'))
             ->post(route('superadmin.permohonan.store'), $this->dataForm(2, 'adm2', false))
@@ -204,7 +200,6 @@ class KuotaPermohonanInstitusiTest extends TestCase
 
         $this->assertDatabaseCount('pengajuan', 0);
 
-        // 1 peserta saat kuota = 1 => diterima
         $this->actingAs($this->superadmin)
             ->post(route('superadmin.permohonan.store'), $this->dataForm(1, 'adm1', false))
             ->assertRedirect(route('superadmin.permohonan.index'))
@@ -227,7 +222,6 @@ class KuotaPermohonanInstitusiTest extends TestCase
             'catatan_perbaikan' => 'Kurangi peserta menjadi sesuai kuota terbaru.',
         ]);
 
-        // Superadmin menurunkan kuota menjadi 2
         Pengaturan::simpan(PermohonanInstitusiService::KUNCI_KUOTA_FORM, '2', $this->superadmin->id_pengguna);
 
         $this->post(route('publik.permohonan.masuk'), [
@@ -239,12 +233,10 @@ class KuotaPermohonanInstitusiTest extends TestCase
             ->assertOk()
             ->assertSee('data-maks="2"', false);
 
-        // Kirim perbaikan dengan 3 peserta saat kuota 2 => ditolak
         $this->from(route('publik.permohonan.perbaikan'))
             ->put(route('publik.permohonan.perbaikan.kirim'), $this->dataForm(3, 'rev3', false))
             ->assertSessionHasErrors('peserta');
 
-        // Kirim perbaikan dengan 2 peserta => diterima
         $this->put(route('publik.permohonan.perbaikan.kirim'), $this->dataForm(2, 'rev2', false))
             ->assertRedirect(route('publik.permohonan.status'))
             ->assertSessionHas('sukses');

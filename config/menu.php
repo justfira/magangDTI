@@ -1,6 +1,5 @@
 <?php
 
-/** Menu samping per peran (mengikuti mockup A3 bagian 3.4). CALON = peserta yang belum diterima. */
 return [
     'SUPERADMIN' => [
         ['label' => 'Dashboard', 'route' => 'dashboard'],

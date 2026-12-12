@@ -12,21 +12,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
-/**
- * Presensi Reguler (UC-08)
- * Aktor  : Peserta Magang
- * Tabel  : presensi
- *
- * Satu baris presensi per peserta per tanggal: check-in membuat baris, check-out mengisi baris yang sama.
- * Waktu selalu memakai waktu server (now()), bukan waktu dari perangkat peserta.
- */
 class PresensiController extends Controller
 {
     public function __construct(private KehadiranService $kehadiran)
     {
     }
 
-    /** Presensi Harian — status hari ini & riwayat bulan berjalan. */
     public function index(Request $request): View
     {
         $peserta = $this->pesertaLogin();
@@ -48,15 +39,14 @@ class PresensiController extends Controller
         ]);
     }
 
-    /** Check-in (UC-08 langkah 3–10). */
     public function checkIn(Request $request): RedirectResponse
     {
         $peserta = $this->pesertaLogin();
         if ($alasan = $this->kehadiran->alasanTidakBoleh($peserta, today())) {
-            return back()->withErrors(['presensi' => $alasan]);                       // E3
+            return back()->withErrors(['presensi' => $alasan]);
         }
         if ($this->kehadiran->sudahTercatat($peserta, today())) {
-            return back()->with('info', 'Anda sudah check-in hari ini.');               // A1
+            return back()->with('info', 'Anda sudah check-in hari ini.');
         }
         if ($this->kehadiran->izinPenuhDisetujui($peserta, today())) {
             return back()->withErrors(['presensi' => 'Anda memiliki izin penuh yang disetujui untuk hari ini.']);
@@ -71,7 +61,7 @@ class PresensiController extends Controller
         }
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
-            return back()->withErrors(['presensi' => $salahLokasi]);                  // E1 / E2
+            return back()->withErrors(['presensi' => $salahLokasi]);
         }
 
         try {
@@ -79,13 +69,12 @@ class PresensiController extends Controller
                 'id_peserta_magang' => $peserta->id_peserta_magang,
                 'tanggal' => today()->toDateString(),
                 'sumber' => 'REGULER',
-                'waktu_checkin' => now(),                                             // waktu server
+                'waktu_checkin' => now(),
                 'lat_checkin' => $lokasi['latitude'],
                 'long_checkin' => $lokasi['longitude'],
                 'akurasi_checkin' => $lokasi['akurasi'],
             ]);
         } catch (UniqueConstraintViolationException) {
-            // dua klik bersamaan: baris kedua ditolak UNIQUE (id_peserta_magang, tanggal)
             return back()->with('info', 'Anda sudah check-in hari ini.');
         }
 
@@ -94,7 +83,6 @@ class PresensiController extends Controller
         return back()->with('sukses', 'Check-in berhasil pukul '.$presensi->waktu_checkin->format('H:i').'.');
     }
 
-    /** Check-out (UC-08 langkah 11–14) — mengisi baris presensi yang sama. */
     public function checkOut(Request $request): RedirectResponse
     {
         $peserta = $this->pesertaLogin();
@@ -104,7 +92,7 @@ class PresensiController extends Controller
 
         $presensi = $peserta->presensi()->whereDate('tanggal', today())->first();
         if (! $presensi || ! $presensi->waktu_checkin) {
-            return back()->withErrors(['presensi' => 'Anda belum check-in hari ini, check-out tidak dapat dilakukan.']);   // E4
+            return back()->withErrors(['presensi' => 'Anda belum check-in hari ini, check-out tidak dapat dilakukan.']);
         }
         if ($presensi->dariSusulan()) {
             return back()->withErrors(['presensi' => 'Kehadiran hari ini tercatat dari presensi susulan, tidak perlu check-out.']);
@@ -114,7 +102,7 @@ class PresensiController extends Controller
         }
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
-            return back()->withErrors(['presensi' => $salahLokasi]);                  // UC-08 langkah 12
+            return back()->withErrors(['presensi' => $salahLokasi]);
         }
 
         $presensi->update([

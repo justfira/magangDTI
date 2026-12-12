@@ -44,7 +44,6 @@
 @section('konten')
 <div class="publik">
 
-    {{-- 01 · Hero --}}
     <section class="publik-bagian publik-bagian--gelap publik-hero" id="atas">
         <div class="publik-wadah publik-hero-grid">
             <div class="publik-hero-teks">
@@ -77,7 +76,6 @@
         </div>
     </section>
 
-    {{-- 03 · Formulir --}}
     <section class="publik-bagian publik-bagian--terang inst-bagian-form" id="formulir">
         <div class="publik-wadah">
             <form class="inst-form" method="POST" action="{{ route('publik.permohonan.store') }}" enctype="multipart/form-data" novalidate>
@@ -102,12 +100,10 @@
                     </div>
                 @endif
 
-                {{-- Honeypot anti-bot: disembunyikan dari manusia & pembaca layar --}}
                 <div class="inst-madu" aria-hidden="true">
                     <label>Situs web <input type="text" name="situs_web" tabindex="-1" autocomplete="off"></label>
                 </div>
 
-                {{-- Bagian 1 --}}
                 <fieldset class="inst-kartu">
                     <legend class="inst-judul-bagian"><span class="inst-no">1</span> Data institusi</legend>
                     <label>Nama institusi <span class="wajib">*</span>
@@ -126,7 +122,6 @@
                     </div>
                 </fieldset>
 
-                {{-- Bagian 2 --}}
                 <fieldset class="inst-kartu">
                     <legend class="inst-judul-bagian"><span class="inst-no">2</span> Narahubung institusi</legend>
                     <p class="inst-ket">Orang yang akan dihubungi DTI terkait hasil permohonan, mis. dosen pembimbing atau bagian akademik.</p>
@@ -146,14 +141,12 @@
                     </div>
                 </fieldset>
 
-                {{-- Bagian 3 --}}
                 <fieldset class="inst-kartu">
                     <legend class="inst-judul-bagian"><span class="inst-no">3</span> Data peserta</legend>
                     <p class="inst-ket">Satu baris untuk satu peserta (maks. {{ $maksPeserta }} pendaftar per form), sesuai nama yang tercantum di surat. Klik <b>Tambah peserta</b> untuk menambah baris.</p>
                     @include('permohonan._tabel-peserta', ['maksPeserta' => $maksPeserta])
                 </fieldset>
 
-                {{-- Bagian 4 --}}
                 <fieldset class="inst-kartu">
                     <legend class="inst-judul-bagian"><span class="inst-no">4</span> Surat pengajuan</legend>
                     <label>Scan surat pengajuan resmi <span class="wajib">*</span>
@@ -167,7 +160,6 @@
                     </label>
                 </fieldset>
 
-                {{-- Kirim --}}
                 <div class="inst-kartu inst-kirim">
                     <label class="inst-centang">
                         <input type="checkbox" name="pernyataan" value="1" @checked(old('pernyataan'))>

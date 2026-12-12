@@ -11,27 +11,13 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Logbook Harian (Peserta) (UC-12)
- * Aktor  : Peserta Magang
- * Tabel  : logbook
- *
- * Status : IMPLEMENTASI — satu logbook per peserta per tanggal (UNIQUE). Hasil
- *          pemeriksaan terakhir disimpan pada baris logbook yang sama
- *          (catatan_mentor + waktu_periksa), tanpa tabel riwayat.
- */
 class LogbookController extends Controller
 {
-    /** Peserta magang yang sedang berjalan milik pengguna login (Belum Mulai / Aktif). */
     private function pesertaBerjalan(): ?\App\Models\PesertaMagang
     {
         return auth()->user()?->pesertaMagangBerjalan();
     }
 
-    /**
-     * Logbook Harian — GET /peserta/logbook
-     * Daftar logbook & hari hadir yang belum punya logbook.
-     */
     public function index(Request $request): View|RedirectResponse
     {
         $peserta = $this->pesertaBerjalan();
@@ -42,7 +28,6 @@ class LogbookController extends Controller
         $logbook = $peserta->logbook()->orderByDesc('tanggal_kegiatan')->get();
         $tanggalTerisi = $logbook->map->tanggal_kegiatan->map->toDateString();
 
-        // Tanggal izin penuh berstatus Disetujui tidak diwajibkan memiliki logbook (A2 bagian E).
         $izinPenuh = $peserta->pengajuanKehadiran()
             ->where('jenis', 'IZIN')
             ->where('jenis_izin', 'Penuh')
@@ -50,7 +35,6 @@ class LogbookController extends Controller
             ->pluck('tanggal_kegiatan')
             ->map->toDateString();
 
-        // Hari hadir (ada presensi) yang belum punya logbook dan bukan izin penuh.
         $hariKosong = $peserta->presensi()
             ->orderByDesc('tanggal')
             ->get()
@@ -60,9 +44,6 @@ class LogbookController extends Controller
         return view('peserta.logbook.index', compact('peserta', 'logbook', 'hariKosong'));
     }
 
-    /**
-     * Isi Logbook — GET /peserta/logbook/create
-     */
     public function create(Request $request): View|RedirectResponse
     {
         $peserta = $this->pesertaBerjalan();
@@ -73,10 +54,6 @@ class LogbookController extends Controller
         return view('peserta.logbook.create', ['peserta' => $peserta]);
     }
 
-    /**
-     * Simpan Logbook — POST /peserta/logbook
-     * Satu logbook per peserta per tanggal (UNIQUE) (A2). Notifikasi ke mentor.
-     */
     public function store(Request $request): RedirectResponse
     {
         $peserta = $this->pesertaBerjalan();
@@ -110,7 +87,6 @@ class LogbookController extends Controller
                 'waktu_kirim' => now(),
             ]);
         } catch (UniqueConstraintViolationException) {
-            // Perlindungan tambahan dari UNIQUE (id_peserta_magang, tanggal_kegiatan).
             return back()->withInput()->withErrors([
                 'tanggal_kegiatan' => 'Logbook untuk tanggal ini sudah ada.',
             ]);
@@ -129,9 +105,6 @@ class LogbookController extends Controller
         return redirect()->route('peserta.logbook.index')->with('sukses', 'Logbook terkirim untuk diperiksa mentor.');
     }
 
-    /**
-     * Detail Logbook — GET /peserta/logbook/{logbook}
-     */
     public function show(Request $request, Logbook $logbook): View|RedirectResponse
     {
         $this->pastikanMilikSendiri($logbook->pesertaMagang);
@@ -139,10 +112,6 @@ class LogbookController extends Controller
         return view('peserta.logbook.show', ['logbook' => $logbook]);
     }
 
-    /**
-     * Perbaiki Logbook — GET /peserta/logbook/{logbook}/edit
-     * Hanya untuk logbook milik sendiri berstatus Perlu Perbaikan (A1).
-     */
     public function edit(Request $request, Logbook $logbook): View|RedirectResponse
     {
         $this->pastikanMilikSendiri($logbook->pesertaMagang);
@@ -154,10 +123,6 @@ class LogbookController extends Controller
         return view('peserta.logbook.edit', ['logbook' => $logbook]);
     }
 
-    /**
-     * Kirim Ulang Logbook — PUT /peserta/logbook/{logbook}
-     * Perbarui uraian; status kembali Dikirim; hasil pemeriksaan terkini dibersihkan.
-     */
     public function update(Request $request, Logbook $logbook): RedirectResponse
     {
         $this->pastikanMilikSendiri($logbook->pesertaMagang);
@@ -177,7 +142,7 @@ class LogbookController extends Controller
         $logbook->update($data + [
             'status' => 'Dikirim',
             'waktu_kirim' => now(),
-            'catatan_mentor' => null,   // hasil pemeriksaan terkini dibersihkan (desain satu hasil terakhir)
+            'catatan_mentor' => null,
             'waktu_periksa' => null,
         ]);
 

@@ -19,9 +19,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * Pengujian UC-07 Mengelola Tugas Magang (FR-10, FR-11, FR-12)
- */
 class KelolaTugasTest extends TestCase
 {
     use RefreshDatabase;
@@ -37,14 +34,12 @@ class KelolaTugasTest extends TestCase
         $this->seed(PeranSeeder::class);
         Storage::fake('local');
 
-        // Mentor
         $this->mentorUser = $this->buatAkun('MENTOR', 'mentor@dti.test', 'Budi Santoso');
         $this->mentorPegawai = Pegawai::create([
             'id_pengguna'  => $this->mentorUser->id_pengguna,
             'nama_lengkap' => 'Budi Santoso',
         ]);
 
-        // Peserta & Pengajuan
         $this->pesertaUser = $this->buatAkun('PESERTA', 'peserta@dti.test', 'Rani Putri');
 
         $program = ProgramMagang::create([
@@ -225,7 +220,6 @@ class KelolaTugasTest extends TestCase
         Storage::disk('local')->assertExists($progres->path_berkas);
         $this->assertStringContainsString('laporan-tahap-satu.pdf', $progres->path_berkas);
 
-        // Uji coba kirim progres kedua TANPA tautan_hasil (tautan bersifat opsional)
         $tugas->update(['status' => 'Ditugaskan']);
         $file2 = UploadedFile::fake()->create('dokumen2.zip', 300, 'application/zip');
         $responseTanpaLink = $this->actingAs($this->pesertaUser)->post(route('peserta.tugas.progres', $tugas), [
@@ -352,7 +346,6 @@ class KelolaTugasTest extends TestCase
         $response->assertSessionHas('sukses');
         $tugas->refresh();
         $this->assertEquals('Perlu Perbaikan', $tugas->status);
-        // Otomatis bertambah 1 dari 1 menjadi 2 agar peserta dapat mengirim revisi sebagai progres ke-2
         $this->assertEquals(2, $tugas->jumlah_progres);
     }
 
@@ -378,15 +371,12 @@ class KelolaTugasTest extends TestCase
             'waktu_kirim'     => now(),
         ]);
 
-        // 1. Mentor pembimbing bisa unduh
         $responseMentor = $this->actingAs($this->mentorUser)->get(route('tugas.progres.berkas', $progres));
         $responseMentor->assertOk();
 
-        // 2. Peserta pemilik bisa unduh
         $responsePeserta = $this->actingAs($this->pesertaUser)->get(route('tugas.progres.berkas', $progres));
         $responsePeserta->assertOk();
 
-        // 3. Pengguna lain ditolak (403)
         $userAsing = $this->buatAkun('PESERTA', 'peserta.asing@dti.test', 'Orang Asing');
         $responseAsing = $this->actingAs($userAsing)->get(route('tugas.progres.berkas', $progres));
         $responseAsing->assertForbidden();
@@ -404,13 +394,11 @@ class KelolaTugasTest extends TestCase
             'status'            => 'Ditugaskan',
         ]);
 
-        // 1. Halaman edit dapat diakses mentor
         $responseEdit = $this->actingAs($this->mentorUser)->get(route('mentor.tugas.edit', $tugas));
         $responseEdit->assertOk()
             ->assertSee('Ubah Tugas dan Tahapan Progres')
             ->assertSee('Tugas Lama');
 
-        // 2. Mentor memperbarui judul, tenggat waktu, dan menambah tahapan progres menjadi 2
         $tenggatBaru = now()->addDays(14)->toDateString();
         $responseUpdate = $this->actingAs($this->mentorUser)->put(route('mentor.tugas.update', $tugas), [
             'judul'         => 'Tugas Diperbarui',
@@ -461,11 +449,9 @@ class KelolaTugasTest extends TestCase
             'status'            => 'Selesai',
         ]);
 
-        // Coba akses edit -> 403 Forbidden
         $responseEdit = $this->actingAs($this->mentorUser)->get(route('mentor.tugas.edit', $tugas));
         $responseEdit->assertStatus(403);
 
-        // Coba kirim update -> 403 Forbidden
         $responseUpdate = $this->actingAs($this->mentorUser)->put(route('mentor.tugas.update', $tugas), [
             'judul'         => 'Ganti Judul',
             'deskripsi'     => 'Deskripsi baru',
@@ -474,7 +460,6 @@ class KelolaTugasTest extends TestCase
         ]);
         $responseUpdate->assertStatus(403);
 
-        // Coba hapus -> 403 Forbidden
         $responseDelete = $this->actingAs($this->mentorUser)->delete(route('mentor.tugas.destroy', $tugas));
         $responseDelete->assertStatus(403);
 
@@ -505,7 +490,6 @@ class KelolaTugasTest extends TestCase
         $this->assertEquals(95, $tugas->nilai);
         $this->assertEquals('Hasil pekerjaan sangat baik dan rapi.', $tugas->catatan_nilai);
 
-        // Koreksi nilai (Ubah Nilai) termasuk nilai desimal (koma)
         $responseKoreksi = $this->actingAs($this->mentorUser)->post(route('mentor.tugas.nilai', $tugas), [
             'nilai'         => '92,5',
             'catatan_nilai' => 'Revisi nilai setelah evaluasi tambahan: sangat memuaskan.',
@@ -532,7 +516,6 @@ class KelolaTugasTest extends TestCase
             'status'            => 'Ditugaskan',
         ]);
 
-        // Progres tepat waktu (dikirim 1 jam sebelum tenggat)
         $progresTepat = ProgresTugas::create([
             'id_tugas'        => $tugas->id_tugas,
             'urutan'          => 1,
@@ -544,7 +527,6 @@ class KelolaTugasTest extends TestCase
         $this->assertFalse($progresTepat->apakahTerlambat());
         $this->assertNull($progresTepat->selisihKeterlambatan());
 
-        // Progres terlambat (dikirim 3 jam setelah tenggat)
         $progresTerlambat = ProgresTugas::create([
             'id_tugas'        => $tugas->id_tugas,
             'urutan'          => 2,
@@ -581,7 +563,6 @@ class KelolaTugasTest extends TestCase
 
     public function test_mentor_dapat_membuat_satu_tugas_untuk_banyak_peserta(): void
     {
-        // Buat peserta kedua
         $pesertaUser2 = $this->buatAkun('PESERTA', 'peserta2@dti.test', 'Dimas Pratama');
 
         $pengajuan2 = Pengajuan::create([
@@ -670,7 +651,6 @@ class KelolaTugasTest extends TestCase
         Storage::disk('local')->assertExists($tugas->path_dokumen);
         $namaFile = basename($tugas->path_dokumen);
 
-        // Mentor dapat melihat / unduh dokumen instruksi
         $responseMentorLihat = $this->actingAs($this->mentorUser)->get(route('tugas.dokumen', $tugas));
         $responseMentorLihat->assertOk()
             ->assertHeader('content-disposition', "inline; filename={$namaFile}");
@@ -679,16 +659,13 @@ class KelolaTugasTest extends TestCase
         $responseMentorUnduh->assertOk()
             ->assertHeader('content-disposition', "attachment; filename={$namaFile}");
 
-        // Peserta dapat melihat dokumen instruksi
         $responsePeserta = $this->actingAs($this->pesertaUser)->get(route('tugas.dokumen', $tugas));
         $responsePeserta->assertOk();
 
-        // Pengguna lain ditolak 403
         $userLain = $this->buatAkun('PESERTA', 'lain@dti.test', 'Pengguna Lain');
         $responseLain = $this->actingAs($userLain)->get(route('tugas.dokumen', $tugas));
         $responseLain->assertStatus(403);
 
-        // Mentor dapat menghapus berkas lampiran saat edit tugas
         $responseHapusBerkas = $this->actingAs($this->mentorUser)->put(route('mentor.tugas.update', $tugas), [
             'judul'         => $tugas->judul,
             'deskripsi'     => $tugas->deskripsi,

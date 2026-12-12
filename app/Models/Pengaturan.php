@@ -5,9 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Tabel `pengaturan` — Menyimpan konfigurasi dinamis aplikasi oleh Superadmin.
- */
 class Pengaturan extends Model
 {
     protected $table = 'pengaturan';
@@ -32,7 +29,6 @@ class Pengaturan extends Model
         return $this->belongsTo(Pengguna::class, 'diperbarui_oleh', 'id_pengguna');
     }
 
-    /** Ambil nilai integer positif (>= 1) dari pengaturan, atau fallback ke default. */
     public static function ambilInt(string $kunci, int $default): int
     {
         $nilai = self::whereKey($kunci)->value('nilai');
@@ -40,7 +36,6 @@ class Pengaturan extends Model
         return self::konversiIntPositif($nilai, $default);
     }
 
-    /** Ambil nilai integer positif dengan row-level lock untuk dipakai di dalam transaksi. */
     public static function ambilIntTerkunci(string $kunci, int $default): int
     {
         $nilai = self::whereKey($kunci)->lockForUpdate()->value('nilai');
@@ -48,7 +43,6 @@ class Pengaturan extends Model
         return self::konversiIntPositif($nilai, $default);
     }
 
-    /** Simpan atau perbarui pasangan kunci-nilai pengaturan. */
     public static function simpan(string $kunci, string|int $nilai, ?int $oleh = null): void
     {
         self::updateOrCreate(

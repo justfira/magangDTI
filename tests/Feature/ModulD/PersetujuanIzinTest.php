@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** UC-11 Memverifikasi Izin (sisi mentor) */
 class PersetujuanIzinTest extends TestCase
 {
     use RefreshDatabase;
@@ -58,7 +57,7 @@ class PersetujuanIzinTest extends TestCase
         $this->setujui($p)->assertSessionHas('sukses');
 
         $this->assertSame('Disetujui', $p->fresh()->status);
-        $this->assertSame(0, Presensi::count());                       // izin bukan hari hadir
+        $this->assertSame(0, Presensi::count());
         $this->assertTrue(Notifikasi::where('id_pengguna', $this->akun('peserta@mail.test')->id_pengguna)
             ->where('jenis', 'VERIFIKASI_KEHADIRAN')->exists());
     }
@@ -82,10 +81,9 @@ class PersetujuanIzinTest extends TestCase
     public function test_persetujuan_ditolak_jika_peserta_ternyata_hadir(): void
     {
         $p = $this->ajukanIzin();
-        // izin masih menunggu, peserta ternyata datang dan check-in
         $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/presensi/check-in', $this->lokasi());
 
-        $this->setujui($p)->assertSessionHasErrors('verifikasi');      // E2
+        $this->setujui($p)->assertSessionHasErrors('verifikasi');
         $this->assertSame('Menunggu Verifikasi', $p->fresh()->status);
     }
 

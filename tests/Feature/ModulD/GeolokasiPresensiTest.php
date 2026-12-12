@@ -8,7 +8,6 @@ use App\Services\GeofenceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC-08 E1/E2 — validasi lokasi presensi */
 class GeolokasiPresensiTest extends TestCase
 {
     use RefreshDatabase;
@@ -30,7 +29,6 @@ class GeolokasiPresensiTest extends TestCase
 
     public function test_di_luar_radius_ditolak(): void
     {
-        // ± 1,1 km ke utara dari kantor
         $this->post('/peserta/presensi/check-in', ['latitude' => -0.9047, 'longitude' => 100.4583, 'akurasi' => 10])
             ->assertSessionHasErrors('presensi');
         $this->assertSame(0, Presensi::count());
@@ -55,17 +53,17 @@ class GeolokasiPresensiTest extends TestCase
     public function test_rumus_jarak_haversine(): void
     {
         $jarak = app(GeofenceService::class)->jarakMeter(-0.9147, 100.4583, -0.9047, 100.4583);
-        $this->assertEqualsWithDelta(1112, $jarak, 5);   // 0,01 derajat lintang ≈ 1,11 km
+        $this->assertEqualsWithDelta(1112, $jarak, 5);
     }
 
     public function test_lokasi_tambahan_dari_env_bisa_untuk_presensi(): void
     {
-        $lokasiUji = ['latitude' => -0.8715, 'longitude' => 100.3699, 'akurasi' => 15];   // ± 10,9 km dari kantor
+        $lokasiUji = ['latitude' => -0.8715, 'longitude' => 100.3699, 'akurasi' => 15];
 
         $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHasErrors('presensi');
 
         config(['presensi.lokasi_tambahan' => 'Lokasi Uji|-0.8715036|100.3699377|100; salah tulis|abc']);
-        $this->assertCount(2, app(GeofenceService::class)->lokasiPresensi());              // baris salah tulis diabaikan
+        $this->assertCount(2, app(GeofenceService::class)->lokasiPresensi());
         $this->get('/peserta/presensi')->assertSee('lingkaran berdiameter 200 m (radius 100 m dari titik lokasi)')
             ->assertSee('Akurasi GPS maksimal 100 m.')->assertDontSee('Lokasi Uji');
         $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHas('sukses');
@@ -84,14 +82,13 @@ class GeolokasiPresensiTest extends TestCase
 
     public function test_titik_lain_area_kantor_dti(): void
     {
-        // titik bawaan: Gedung DTI (utama), Parkiran DTI, Perpustakaan Unand — masing-masing radius 100 m
         config(['presensi.kantor' => array_merge(config('presensi.kantor'), ['latitude' => -0.9134875, 'longitude' => 100.4603281,
             'titik_lain' => 'Parkiran DTI|-0.9136875|100.4605156|100;Perpustakaan Unand|-0.9133625|100.4604219|100'])]);
         $geofence = app(GeofenceService::class);
 
         $this->assertSame(['Kantor DTI', 'Parkiran DTI', 'Perpustakaan Unand'], array_column($geofence->lokasiPresensi(), 'nama'));
-        $this->assertTrue($geofence->periksa(-0.9145, 100.4605, 10)['valid']);    // ± 90 m ke selatan parkiran, ± 114 m dari gedung DTI
-        $this->assertFalse($geofence->periksa(-0.9147, 100.4583, 10)['valid']);   // titik lama yang meleset ± 265 m
+        $this->assertTrue($geofence->periksa(-0.9145, 100.4605, 10)['valid']);
+        $this->assertFalse($geofence->periksa(-0.9147, 100.4583, 10)['valid']);
         $this->assertSame('Parkiran DTI', $geofence->terdekat(-0.9145, 100.4605)['lokasi']['nama']);
     }
 }

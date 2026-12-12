@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `seksi` — Seksi di DTI.
- */
 class Seksi extends Model
 {
     protected $table = 'seksi';
@@ -26,7 +23,6 @@ class Seksi extends Model
     protected function casts(): array
     {
         return [
-            
         ];
     }
 

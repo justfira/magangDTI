@@ -14,18 +14,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * UC-05 (FR-07) Rekomendasi Penerimaan — Kepala Seksi DTI.
- * Tabel : calon_peserta, keputusan_penerimaan
- *
- * Main flow 6–8 : daftar calon dari pengajuan berstatus Lengkap -> detail -> rekomendasi Terima/Tolak + catatan
- *                 -> simpan rekomendasi + identitas Kepala Seksi.
- * A2            : pengajuan belum Lengkap -> ditolak "Pengajuan belum dinyatakan lengkap".
- * E1            : gagal simpan -> "Gagal menyimpan, silakan coba lagi".
- *
- * Rekomendasi diberikan PER CALON, karena satu permohonan institusi bisa memuat banyak peserta.
- * Detail ditampilkan di panel kanan halaman yang sama (?calon=ID), sesuai mockup A3.
- */
 class RekomendasiPenerimaanController extends Controller
 {
     public function index(Request $request): View
@@ -71,7 +59,6 @@ class RekomendasiPenerimaanController extends Controller
     {
         $kembali = redirect()->route('kasi.rekomendasi.index', ['calon' => $calon->id_calon]);
 
-        // A2 — server tetap menolak walau tombol disembunyikan di tampilan.
         if ($calon->pengajuan?->status_pengajuan !== 'Lengkap') {
             return $kembali->with('gagal', Alur::PESAN_BELUM_LENGKAP);
         }
@@ -109,7 +96,7 @@ class RekomendasiPenerimaanController extends Controller
                     'calon_peserta', $calon->id_calon);
             });
         } catch (Throwable $e) {
-            report($e);   // termasuk unique id_calon bila dua kasi menyimpan bersamaan
+            report($e);
 
             return $kembali->withInput()->with('gagal', Alur::PESAN_GAGAL_SIMPAN);
         }

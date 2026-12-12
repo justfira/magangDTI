@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `presensi` — Kehadiran sah, satu baris per peserta per hari (UC-08, UC-10).
- */
 class Presensi extends Model
 {
     protected $table = 'presensi';
@@ -49,11 +46,6 @@ class Presensi extends Model
         ];
     }
 
-    /**
-     * Syarat satu baris presensi dihitung HADIR (dipakai rekap Modul D, monitoring, dan penyelesaian):
-     * berasal dari presensi susulan yang disetujui, ATAU punya check-in dan check-out (reguler maupun hasil koreksi).
-     * Bisa dipakai pada Eloquent maupun query builder biasa.
-     */
     public static function syaratHadir($q)
     {
         return $q->where(fn ($w) => $w
@@ -62,13 +54,11 @@ class Presensi extends Model
             ->orWhere(fn ($r) => $r->whereNotNull('presensi.waktu_checkin')->whereNotNull('presensi.waktu_checkout')));
     }
 
-    /** Berasal dari presensi susulan (tidak perlu check-out), walaupun jamnya kemudian dikoreksi. */
     public function dariSusulan(): bool
     {
         return $this->id_pengajuan_kehadiran !== null || $this->sumber === 'SUSULAN';
     }
 
-    /** Sudah check-in tetapi belum check-out (dan bukan dari susulan). */
     public function belumCheckout(): bool
     {
         return ! $this->dariSusulan() && $this->waktu_checkin !== null && $this->waktu_checkout === null;

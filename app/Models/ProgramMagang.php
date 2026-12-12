@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-/**
- * Tabel `program_magang` — Program & periode rekrutmen jalur DTI (UC-02).
- */
 class ProgramMagang extends Model
 {
     protected $table = 'program_magang';
@@ -53,20 +50,17 @@ class ProgramMagang extends Model
         return $this->tanggal_buka <= $today && $this->tanggal_tutup >= $today;
     }
 
-    /** Calon yang sudah berstatus Diterima; inilah yang mengisi kuota. */
     public function calonDiterima(): HasManyThrough
     {
         return $this->hasManyThrough(CalonPeserta::class, Pengajuan::class, 'id_program', 'id_pengajuan', 'id_program', 'id_pengajuan')
             ->whereHas('keputusanPenerimaan', fn (Builder $q) => $q->where('keputusan', 'Diterima'));
     }
 
-    /** Jumlah kuota terpakai. Untuk daftar, muat dulu dengan withCount('calonDiterima') agar tidak query berulang. */
     public function kuotaTerisi(): int
     {
         return (int) ($this->calon_diterima_count ?? $this->calonDiterima()->count());
     }
 
-    /** Sisa kuota; null = program lama yang kuotanya belum diatur (tidak dibatasi). */
     public function sisaKuota(): ?int
     {
         return $this->kuota === null ? null : max(0, $this->kuota - $this->kuotaTerisi());
@@ -77,7 +71,6 @@ class ProgramMagang extends Model
         return $this->sisaKuota() === 0;
     }
 
-    /** Alasan pendaftaran tidak bisa dilakukan; null = boleh mendaftar. */
     public function alasanTidakBisaDaftar(): ?string
     {
         return match (true) {

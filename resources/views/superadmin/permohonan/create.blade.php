@@ -2,7 +2,6 @@
 @section('judul', 'Tambah Permohonan Institusi')
 @section('konten')
 
-{{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
         <a class="tautan-kembali" href="{{ route('superadmin.permohonan.index') }}">
@@ -25,7 +24,6 @@
 >
 @csrf
 
-{{-- ===== BAGIAN 1: INFORMASI INSTITUSI ===== --}}
 <div class="kartu form form-kartu">
     <div class="form-bagian">
         <div class="form-bagian-ket">
@@ -37,7 +35,6 @@
         </div>
         <div class="form-bagian-isi">
 
-            {{-- nama_institusi: varchar(180) NOT NULL --}}
             <label>
                 Nama Institusi <span class="label-wajib">*</span>
                 <input
@@ -55,7 +52,6 @@
                 @enderror
             </label>
 
-            {{-- kontak_institusi: varchar(150) NULLABLE --}}
             <label>
                 Kontak / PIC Institusi
                 <input
@@ -76,7 +72,6 @@
     </div>
 </div>
 
-{{-- ===== BAGIAN 2: INFORMASI SURAT PERMOHONAN ===== --}}
 <div class="kartu form form-kartu">
     <div class="form-bagian">
         <div class="form-bagian-ket">
@@ -89,7 +84,6 @@
         <div class="form-bagian-isi">
 
             <div class="dua-kolom">
-                {{-- nomor_surat: varchar(100) NOT NULL, UNIQUE --}}
                 <label>
                     Nomor Surat <span class="label-wajib">*</span>
                     <input
@@ -106,7 +100,6 @@
                     @enderror
                 </label>
 
-                {{-- tanggal_surat: date NULLABLE --}}
                 <label>
                     Tanggal Surat <span class="label-wajib">*</span>
                     <input
@@ -123,7 +116,6 @@
                 </label>
             </div>
 
-            {{-- Upload scan surat (dokumen_pengajuan: jenis_dokumen = SURAT_PENGAJUAN) --}}
             <label>
                 Scan / File Surat Permohonan <span class="label-wajib">*</span>
                 <div class="zona-unggah" id="zona-unggah">
@@ -155,7 +147,6 @@
     </div>
 </div>
 
-{{-- ===== BAGIAN 3: DATA CALON PESERTA ===== --}}
 <div class="kartu">
     <div class="kartu-kepala">
         <div class="kartu-judul">
@@ -189,14 +180,12 @@
                 </tr>
             </thead>
             <tbody id="tbody-calon">
-                {{-- Baris pertama: dirender Blade (mendukung old() setelah validasi gagal) --}}
                 @php $barisBlade = old('calon', [[]]); @endphp
                 @foreach ($barisBlade as $i => $c)
                 <tr class="baris-calon" data-index="{{ $i }}">
                     <td style="padding:8px 12px;text-align:center;font-weight:600;color:var(--redup);font-size:13px" class="nomor-urut">
                         {{ $loop->iteration }}
                     </td>
-                    {{-- nama_lengkap: varchar(150) NOT NULL --}}
                     <td style="padding:6px 8px">
                         <input
                             type="text"
@@ -208,7 +197,6 @@
                             style="width:100%;min-width:160px"
                         >
                     </td>
-                    {{-- email: varchar(191) NULLABLE --}}
                     <td style="padding:6px 8px">
                         <input
                             type="email"
@@ -219,7 +207,6 @@
                             style="width:100%;min-width:160px"
                         >
                     </td>
-                    {{-- no_hp: varchar(30) NULLABLE --}}
                     <td style="padding:6px 8px">
                         <input
                             type="text"
@@ -230,7 +217,6 @@
                             style="width:100%;min-width:110px"
                         >
                     </td>
-                    {{-- nomor_induk_pendidikan: varchar(40) NULLABLE --}}
                     <td style="padding:6px 8px">
                         <input
                             type="text"
@@ -241,7 +227,6 @@
                             style="width:100%;min-width:110px"
                         >
                     </td>
-                    {{-- institusi_asal: varchar(180) NULLABLE --}}
                     <td style="padding:6px 8px">
                         <input
                             type="text"
@@ -252,7 +237,6 @@
                             style="width:100%;min-width:150px"
                         >
                     </td>
-                    {{-- jurusan_prodi: varchar(150) NULLABLE --}}
                     <td style="padding:6px 8px">
                         <input
                             type="text"
@@ -290,7 +274,6 @@
     </p>
 </div>
 
-{{-- ===== TOMBOL AKSI ===== --}}
 <div class="form-kaki" style="margin-top:0">
     <a class="btn btn-halus" href="{{ route('superadmin.permohonan.index') }}">
         <x-ikon nama="kembali" /> Batal
@@ -302,7 +285,6 @@
 
 </form>
 
-{{-- ===== TEMPLATE BARIS CALON (tersembunyi, diklon JS) ===== --}}
 <template id="tmpl-baris-calon">
     <tr class="baris-calon">
         <td style="padding:8px 12px;text-align:center;font-weight:600;color:var(--redup);font-size:13px" class="nomor-urut"></td>
@@ -332,15 +314,11 @@
     </tr>
 </template>
 
-{{-- ===== STYLES HALAMAN ===== --}}
 <style>
-/* Label wajib */
 .label-wajib { color: var(--gagal, #dc2626); }
 
-/* Teks error per field */
 .teks-gagal { color: var(--gagal, #dc2626); display:block; margin-top:3px; font-size:12px; }
 
-/* Zona upload surat */
 .zona-unggah {
     position: relative;
     display: flex;
@@ -361,7 +339,6 @@
 }
 .zona-unggah .ikon { width: 28px; height: 28px; color: var(--redup, #6b7280); flex-shrink: 0; }
 
-/* Tombol hapus baris calon */
 .btn-hapus-calon {
     display: inline-flex;
     align-items: center;
@@ -381,7 +358,6 @@
 }
 .btn-hapus-calon .ikon { width: 15px; height: 15px; }
 
-/* Input di dalam tabel calon */
 #tabel-calon input {
     padding: 6px 10px;
     border: 1px solid var(--garis, #d1d5db);
@@ -406,19 +382,17 @@
 #tabel-calon .baris-calon:hover { background: var(--bg, #fafaf8); }
 </style>
 
-{{-- ===== JAVASCRIPT ===== --}}
 <script>
 (function () {
     'use strict';
 
-    // Field name sesuai schema calon_peserta (array key → kolom DB)
     var FIELDS = [
-        'nama_lengkap',          // varchar(150) required
-        'email',                 // varchar(191) nullable
-        'no_hp',                 // varchar(30)  nullable
-        'nomor_induk_pendidikan',// varchar(40)  nullable
-        'institusi_asal',        // varchar(180) nullable
-        'jurusan_prodi',         // varchar(150) nullable
+        'nama_lengkap',
+        'email',
+        'no_hp',
+        'nomor_induk_pendidikan',
+        'institusi_asal',
+        'jurusan_prodi',
     ];
 
     var tbody        = document.getElementById('tbody-calon');
@@ -427,7 +401,6 @@
     var pesanMin     = document.getElementById('pesan-min-calon');
     var form         = document.getElementById('form-permohonan');
 
-    // ── Hitung indeks tertinggi yang sudah ada ────────────────────────────
     function indeksTertinggi() {
         var baris = tbody.querySelectorAll('.baris-calon');
         var maks = baris.length - 1;
@@ -438,48 +411,41 @@
         return maks;
     }
 
-    // ── Perbarui nomor urut tampilan ──────────────────────────────────────
     function perbarui() {
         var baris = tbody.querySelectorAll('.baris-calon');
         baris.forEach(function (b, i) {
             var el = b.querySelector('.nomor-urut');
             if (el) el.textContent = i + 1;
         });
-        // Sembunyikan pesan minimal jika sudah ada baris
         if (baris.length > 0 && pesanMin) pesanMin.style.display = 'none';
     }
 
-    // ── Tambah baris baru ────────────────────────────────────────────────
     function tambahBaris() {
         var idx    = indeksTertinggi() + 1;
         var klon   = tmpl.content.cloneNode(true);
         var barisTr = klon.querySelector('tr');
         barisTr.dataset.index = idx;
 
-        // Beri name yang benar pada setiap input sesuai urutan FIELDS
         var inputs = barisTr.querySelectorAll('input[type="text"], input[type="email"]');
         inputs.forEach(function (inp, i) {
             if (FIELDS[i]) inp.name = 'calon[' + idx + '][' + FIELDS[i] + ']';
         });
 
-        // Pasang listener hapus
         var btnHapus = barisTr.querySelector('.btn-hapus-calon');
         if (btnHapus) btnHapus.addEventListener('click', hapusBaris);
 
         tbody.appendChild(klon);
         perbarui();
 
-        // Fokus ke input nama pada baris baru
         var inputNama = tbody.querySelector('.baris-calon:last-child input[type="text"]');
         if (inputNama) inputNama.focus();
     }
 
-    // ── Hapus baris ───────────────────────────────────────────────────────
     function hapusBaris() {
         var baris = tbody.querySelectorAll('.baris-calon');
         if (baris.length <= 1) {
             if (pesanMin) pesanMin.style.display = '';
-            return; // jangan hapus baris terakhir
+            return;
         }
         var barisTr = this.closest('.baris-calon');
         if (barisTr) {
@@ -488,15 +454,12 @@
         }
     }
 
-    // ── Pasang listener hapus pada baris yang dirender Blade ─────────────
     tbody.querySelectorAll('.btn-hapus-calon').forEach(function (btn) {
         btn.addEventListener('click', hapusBaris);
     });
 
-    // ── Tombol tambah ────────────────────────────────────────────────────
     if (btnTambah) btnTambah.addEventListener('click', tambahBaris);
 
-    // ── Validasi sebelum submit ───────────────────────────────────────────
     if (form) {
         form.addEventListener('submit', function (e) {
             var baris = tbody.querySelectorAll('.baris-calon');
@@ -506,7 +469,6 @@
                 tbody.closest('.kartu').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
-            // Pastikan minimal satu nama tidak kosong
             var adaNama = false;
             baris.forEach(function (b) {
                 var inp = b.querySelector('input[name$="[nama_lengkap]"]');
@@ -523,14 +485,13 @@
         });
     }
 
-    // ── Upload surat — tampilan nama file ─────────────────────────────────
     var inputSurat  = document.getElementById('input-surat');
     var zonaUnggah  = document.getElementById('zona-unggah');
     var labelFile   = document.getElementById('label-file');
     var infoFile    = document.getElementById('info-file');
     var namaFile    = document.getElementById('nama-file-dipilih');
     var ukuranFile  = document.getElementById('ukuran-file-dipilih');
-    var BATAS_BYTE  = 5 * 1024 * 1024; // 5 MB
+    var BATAS_BYTE  = 5 * 1024 * 1024;
 
     function formatBytes(bytes) {
         if (bytes < 1024) return bytes + ' B';
@@ -560,7 +521,6 @@
             if (infoFile) infoFile.style.display = '';
         });
 
-        // Drag & drop visual
         zonaUnggah.addEventListener('dragover', function (e) {
             e.preventDefault();
             zonaUnggah.classList.add('aktif');
@@ -578,7 +538,6 @@
         });
     }
 
-    // Inisialisasi nomor urut
     perbarui();
 })();
 </script>

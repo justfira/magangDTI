@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** Pengujian Manajemen Akun & Hak Akses oleh Superadmin (UC-17). */
 class KelolaAkunTest extends TestCase
 {
     use RefreshDatabase;
@@ -70,7 +69,6 @@ class KelolaAkunTest extends TestCase
             $this->assertNotNull($baru->pegawai);
         }
 
-        // Direktur tidak membawa seksi meski dikirim.
         $this->assertNull(Pengguna::where('email', 'u2@dti.test')->first()->pegawai->id_seksi);
     }
 
@@ -120,10 +118,8 @@ class KelolaAkunTest extends TestCase
         ]))->assertRedirect(route('superadmin.akun.index'));
 
         $this->assertSame('KEPALA_SEKSI', $mentor->fresh()->kodePeran());
-        // Kata sandi lama tetap berlaku bila field dikosongkan.
         $this->assertTrue(Hash::check('password', $mentor->fresh()->password_hash));
 
-        // Hak akses benar-benar berubah: kini boleh ke halaman Kasi, tidak lagi ke halaman Mentor.
         auth()->logout();
         $this->actingAs($mentor->fresh())->get('/kepala-seksi/penempatan')->assertOk();
         $this->get('/mentor/tugas')->assertForbidden();
@@ -150,7 +146,6 @@ class KelolaAkunTest extends TestCase
         ]))->assertSessionHasErrors('kode_peran');
         $this->assertSame('SUPERADMIN', $admin->fresh()->kodePeran());
 
-        // Superadmin lain mencoba menurunkan satu-satunya superadmin aktif lain yang tersisa.
         $lain = $this->akun('SUPERADMIN', 'lain@dti.test');
         $admin->update(['status_akun' => 'Nonaktif']);
         $this->actingAs($this->akun('SUPERADMIN', 'ketiga@dti.test', 'Nonaktif'));
@@ -165,7 +160,6 @@ class KelolaAkunTest extends TestCase
         $mentor = $this->akun('MENTOR', 'm@dti.test');
         $peserta = $this->akun('PESERTA', 'p@mail.test');
 
-        // Rantai keputusan->pengajuan tidak relevan di sini: cek FK ditunda sampai commit (tidak pernah terjadi, tes di-rollback).
         DB::statement('PRAGMA defer_foreign_keys = ON');
         DB::table('peserta_magang')->insert([
             'id_keputusan' => 1, 'id_pengguna' => $peserta->id_pengguna, 'id_mentor' => $mentor->pegawai->id_pegawai,
@@ -222,7 +216,6 @@ class KelolaAkunTest extends TestCase
         $kedua->update(['status_akun' => 'Nonaktif']);
         $kedua->update(['status_akun' => 'Aktif']);
 
-        // Dua superadmin aktif: boleh. Setelah satu nonaktif, yang terakhir dilindungi.
         $this->actingAs($admin)->post("/superadmin/akun/{$kedua->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password'])->assertSessionHas('sukses');
         $this->actingAs($kedua)->post("/superadmin/akun/{$admin->id_pengguna}/nonaktifkan", ['verifikasi_password' => 'password']);
         $this->assertSame('Aktif', $admin->fresh()->status_akun);
@@ -254,10 +247,9 @@ class KelolaAkunTest extends TestCase
         $admin = $this->akun('SUPERADMIN', 'admin@dti.test');
 
         $this->actingAs($admin)->get('/superadmin/akun')->assertOk()
-            ->assertSee('<b>Akun &amp; Hak Akses</b>', false)       // breadcrumb: "&" di-escape sekali saja
+            ->assertSee('<b>Akun &amp; Hak Akses</b>', false)
             ->assertDontSee('&amp;amp;', false)
             ->assertSee('Persetujuan Penerimaan')->assertSee('Periksa Logbook');
-        // Alamat lama halaman Hak Akses diarahkan ke halaman gabungan.
         $this->get('/superadmin/hak-akses')->assertRedirect(route('superadmin.akun.index'));
     }
 
@@ -297,7 +289,6 @@ class KelolaAkunTest extends TestCase
         ]))->assertSessionHasErrors('verifikasi_password');
         $this->assertSame('MENTOR', $mentor->fresh()->kodePeran());
 
-        // Ubah data biasa (tanpa ganti peran) juga wajib verifikasi.
         $this->put("/superadmin/akun/{$mentor->id_pengguna}", $this->dataBaru([
             'email' => 'm@dti.test', 'nama_lengkap' => 'Nama Baru', 'password' => '', 'password_confirmation' => '', 'verifikasi_password' => '',
         ]))->assertSessionHasErrors('verifikasi_password');
@@ -349,7 +340,7 @@ class KelolaAkunTest extends TestCase
         $_ENV['SUPERADMIN_PASSWORD'] = 'sandiawal123';
 
         $this->seed(SuperadminSeeder::class);
-        $this->seed(SuperadminSeeder::class);   // idempotent
+        $this->seed(SuperadminSeeder::class);
 
         $this->assertSame(1, Pengguna::where('email', 'awal@dti.test')->count());
         $akun = Pengguna::where('email', 'awal@dti.test')->first();

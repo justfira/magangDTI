@@ -11,7 +11,6 @@
 <form class="kartu form form-kartu" method="POST" action="{{ route('mentor.tugas.store') }}" enctype="multipart/form-data">
     @csrf
 
-    {{-- 01. Peserta Bimbingan (Bisa Pilih Banyak / Multi-Select) --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat"><x-ikon nama="pengguna" /></span> Peserta Bimbingan</h2>
@@ -55,7 +54,6 @@
         </div>
     </div>
 
-    {{-- 02. Rincian Penugasan --}}
     <div class="form-bagian">
         <div class="form-bagian-ket">
             <h2><span class="ikon-bulat kuning"><x-ikon nama="tugas" /></span> Rincian Penugasan</h2>
@@ -93,7 +91,6 @@
                 </label>
             </div>
 
-            {{-- Tahapan Progres --}}
             <div style="margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--garis);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                     <div>

@@ -207,7 +207,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
         $this->assertNotEmpty($passwordSementara);
         $this->assertStringNotContainsString('<code>', $passwordSementara);
 
-        // Ikuti redirect sekali -> modal muncul, tidak ada banner hijau lama dan tidak ada tombol detail hilang
         $halamanRiwayat = $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.diterima', ['tab' => 'riwayat']))
             ->assertOk()
@@ -224,13 +223,11 @@ class AktivasiDetailResetPasswordTest extends TestCase
             ->assertDontSee('&lt;code&gt;', false)
             ->assertSee('Detail');
 
-        // Refresh ulang -> pop-up tidak muncul lagi
         $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.diterima', ['tab' => 'riwayat']))
             ->assertOk()
             ->assertDontSee('id="modal-kredensial-hasil"', false);
 
-        // Audit aktivasi tercatat tanpa menyimpan password mentah
         $pm = PesertaMagang::where('id_keputusan', $keputusan->id_keputusan)->firstOrFail();
         $this->assertDatabaseHas('riwayat_aktivitas_akun', [
             'id_peserta_magang' => $pm->id_peserta_magang,
@@ -241,7 +238,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
         $riwayatTeks = RiwayatAktivitasAkun::where('id_peserta_magang', $pm->id_peserta_magang)->value('keterangan');
         $this->assertStringNotContainsString($passwordSementara, (string) $riwayatTeks);
 
-        // Akun baru bisa langsung login dengan password sementara
         auth()->logout();
         $this->post('/login', [
             'email' => 'siti.institusi@student.test',
@@ -286,7 +282,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
         $pm = PesertaMagang::where('id_keputusan', $keputusan->id_keputusan)->firstOrFail();
         $jumlahAkunSebelum = Pengguna::count();
 
-        // Non-Superadmin dilarang mengakses detail dan reset password
         $this->actingAs($this->nonAdmin)
             ->get(route('superadmin.akun.peserta.detail', $pm))
             ->assertForbidden();
@@ -294,7 +289,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
             ->post(route('superadmin.akun.peserta.reset-password', $pm))
             ->assertForbidden();
 
-        // Superadmin membuka halaman detail peserta
         $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.peserta.detail', $pm))
             ->assertOk()
@@ -311,7 +305,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
             ->assertSee('Admin Aktivasi')
             ->assertDontSee($passwordAwal);
 
-        // Superadmin reset password sementara
         $resetRes = $this->actingAs($this->superadmin)
             ->post(route('superadmin.akun.peserta.reset-password', $pm));
 
@@ -324,7 +317,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
         $this->assertNotSame($passwordAwal, $passwordBaru);
         $this->assertSame($jumlahAkunSebelum, Pengguna::count());
 
-        // Pop-up modal muncul di halaman detail sekali, beserta riwayat reset password
         $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.peserta.detail', $pm))
             ->assertOk()
@@ -341,7 +333,6 @@ class AktivasiDetailResetPasswordTest extends TestCase
             'jenis_aktivitas' => RiwayatAktivitasAkun::JENIS_RESET_PASSWORD,
         ]);
 
-        // Password lama tidak berlaku lagi; password baru berhasil untuk login
         auth()->logout();
         $this->post('/login', [
             'email' => 'detail.peserta@student.test',

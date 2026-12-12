@@ -4,12 +4,6 @@ namespace App\Support;
 
 use Closure;
 
-/**
- * CAPTCHA gambar (SVG) tanpa layanan luar, API key, maupun ekstensi GD.
- *
- * Kode disimpan di session per form dan hanya sekali pakai. Huruf digambar sebagai garis (bukan teks),
- * sehingga kodenya tidak bisa dibaca langsung dari sumber halaman.
- */
 class Captcha
 {
     public const FORM = ['login', 'pendaftaran'];
@@ -19,7 +13,6 @@ class Captcha
     private const LEBAR = 170;
     private const TINGGI = 52;
 
-    /** Bentuk huruf pada kisi 4 x 6; karakter yang mirip (0/O, 1/I/7, 2/Z, 5/S, 8/B) tidak dipakai. */
     private const HURUF = [
         'A' => [[[0, 6], [2, 0], [4, 6]], [[1, 4], [3, 4]]],
         'C' => [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5]]],
@@ -46,7 +39,6 @@ class Captcha
         return (bool) config('captcha.aktif');
     }
 
-    /** Buat kode baru untuk sebuah form (kode lama hangus) dan kembalikan gambar SVG-nya. */
     public static function buat(string $form): string
     {
         $karakter = array_map('strval', array_keys(self::HURUF));
@@ -62,7 +54,6 @@ class Captcha
         return self::gambar($kode);
     }
 
-    /** Cocokkan jawaban tanpa menghanguskan kode (huruf besar/kecil tidak dibedakan). */
     public static function cocok(string $form, mixed $jawaban): bool
     {
         $data = session(self::kunci($form));
@@ -72,7 +63,6 @@ class Captcha
             && hash_equals($data['kode'], strtoupper(trim($jawaban)));
     }
 
-    /** Aturan validasi kolom `captcha`; kode langsung hangus setelah diperiksa. Kosong bila CAPTCHA dimatikan. */
     public static function aturan(string $form): array
     {
         if (! self::aktif()) {
@@ -126,7 +116,7 @@ class Captcha
             $garis[] = sprintf('<path d="M%.1F %.1FQ%.1F %.1F %.1F %.1F" stroke="%s" stroke-width="1.1" opacity=".55"/>',
                 $acak(0, 40), $acak(4, 48), $acak(50, 120), $acak(-10, 62), $acak(130, 170), $acak(4, 48), $warna[array_rand($warna)]);
         }
-        shuffle($garis);   // urutan elemen tidak membocorkan urutan huruf
+        shuffle($garis);
 
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '.self::LEBAR.' '.self::TINGGI.'" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Gambar kode CAPTCHA">'
             .implode('', $garis).'</svg>';

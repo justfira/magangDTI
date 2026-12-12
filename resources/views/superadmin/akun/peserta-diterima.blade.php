@@ -2,7 +2,6 @@
 @section('judul', 'Aktivasi Peserta Magang')
 @section('konten')
 
-{{-- ===== KEPALA HALAMAN ===== --}}
 <div class="kepala-halaman">
     <div>
         <p class="kicker">Manajemen Akun</p>
@@ -19,7 +18,6 @@
     @include('superadmin.akun._modal-kredensial', ['dataModal' => session('aktivasi_berhasil')])
 @endif
 
-{{-- ===== TAB ===== --}}
 <div class="tab-bar">
     @foreach ($daftarTab as $kunci => $label)
         <a class="tab {{ $tab === $kunci ? 'aktif' : '' }}"
@@ -32,7 +30,6 @@
     @endforeach
 </div>
 
-{{-- ===== PENCARIAN ===== --}}
 <form class="kartu filter-bar" method="GET" action="{{ route('superadmin.akun.diterima') }}">
     <input type="hidden" name="tab" value="{{ $tab }}">
     <label>{{ $tab === 'riwayat' ? 'Cari peserta magang' : 'Cari calon peserta' }}
@@ -54,7 +51,6 @@
     </div>
 </form>
 
-{{-- ===== TABEL ===== --}}
 <div class="kartu kartu-tabel">
 
     @if ($cari !== '')
@@ -106,7 +102,6 @@
 
                     $modalId = 'modal-aktivasi-' . $k->id_keputusan;
 
-                    // Isian awal tanggal aktivasi dari periode magang program (jalur DTI), bila belum lewat.
                     $prog = $p?->program;
                     $awalMulai = $prog?->tanggal_mulai_magang && ! $prog->tanggal_mulai_magang->isPast()
                         ? $prog->tanggal_mulai_magang->format('Y-m-d') : null;
@@ -117,9 +112,7 @@
                     $kelasStatus  = $pm?->kelasStatusTampilan() ?? 'status-netral';
                 @endphp
 
-                {{-- ── Baris utama ── --}}
                 <tr>
-                    {{-- Calon --}}
                     <td>
                         <div class="sel-utama">
                             <span class="inisial v{{ abs(crc32($c?->nama_lengkap ?? '')) % 5 }}">
@@ -134,7 +127,6 @@
                         </div>
                     </td>
 
-                    {{-- Email --}}
                     <td>
                         <span style="font-size:13px">{{ $c?->email ?? '—' }}</span>
                         @if ($tab === 'riwayat' && $pm?->pengguna)
@@ -142,7 +134,6 @@
                         @endif
                     </td>
 
-                    {{-- Institusi / Program --}}
                     <td>
                         <span>{{ $labelSumber }}</span>
                         @if ($c?->jurusan_prodi)
@@ -150,14 +141,12 @@
                         @endif
                     </td>
 
-                    {{-- Jalur --}}
                     <td>
                         <span class="status {{ $jalur === 'INSTITUSI' ? 'status-info' : 'status-netral' }}">
                             {{ $jalur }}
                         </span>
                     </td>
 
-                    {{-- Tanggal Keputusan --}}
                     <td>
                         <span style="font-size:13px">
                             {{ $k->waktu_keputusan?->format('d M Y') ?? '—' }}
@@ -165,20 +154,16 @@
                     </td>
 
                     @if ($tab === 'riwayat')
-                        {{-- Tanggal Mulai --}}
                         <td>{{ $pm?->tanggal_mulai?->format('d M Y') ?? '—' }}</td>
 
-                        {{-- Tanggal Selesai --}}
                         <td>{{ $pm?->tanggal_selesai?->format('d M Y') ?? '—' }}</td>
 
-                        {{-- Status Magang --}}
                         <td>
                             <span class="status {{ $kelasStatus }}">
                                 {{ $statusTampil ?? '—' }}
                             </span>
                         </td>
 
-                        {{-- Tombol Detail --}}
                         <td class="aksi-tabel">
                             @if ($pm)
                                 <a class="btn btn-garis btn-kecil"
@@ -189,7 +174,6 @@
                         </td>
 
                     @else
-                        {{-- Tombol Aktifkan --}}
                         <td class="aksi-tabel">
                             <button type="button"
                                     class="btn btn-kecil"
@@ -200,13 +184,11 @@
                     @endif
                 </tr>
 
-                {{-- ── Panel form aktivasi (hanya tab menunggu) ── --}}
                 @if ($tab === 'menunggu')
                 <tr class="baris-panel" id="baris-{{ $modalId }}" style="display:none">
                     <td colspan="6" style="padding:0">
                         <div class="panel-rekomendasi">
 
-                            {{-- Header panel --}}
                             <div class="panel-rek-kepala">
                                 <span class="ikon-bulat hijau"><x-ikon nama="centang-saja" /></span>
                                 <div>
@@ -230,7 +212,6 @@
                                 </button>
                             </div>
 
-                            {{-- Peringatan jalur INSTITUSI --}}
                             @if ($jalur === 'INSTITUSI')
                                 <div class="kartu-info" style="margin:12px 20px 0;padding:10px 14px;background:rgba(234,179,8,.08);border-left:3px solid #ca8a04;border-radius:0 4px 4px 0;font-size:13px">
                                     <b>Catatan jalur INSTITUSI:</b> Jika email <code>{{ $c?->email }}</code>
@@ -240,7 +221,6 @@
                                 </div>
                             @endif
 
-                            {{-- Form isi tanggal --}}
                             <form method="POST"
                                   id="form-{{ $modalId }}"
                                   action="{{ route('superadmin.akun.aktivasi', $k) }}"
@@ -318,7 +298,6 @@
         </table>
     </div>
 
-    {{-- Pagination --}}
     @if ($keputusan->hasPages())
         <div class="pagination-bar">
             {{ $keputusan->links() }}
@@ -351,9 +330,7 @@
     </div>
 </dialog>
 
-{{-- ===== CSS TAMBAHAN ===== --}}
 <style>
-/* Warisi .panel-rekomendasi dari kepala-seksi/rekomendasi/index.blade.php */
 .panel-rekomendasi {
     background: var(--permukaan, #f9fafb);
     border-top: 2px solid var(--utama, #166534);
@@ -430,7 +407,6 @@
 .tab.aktif .badge-tab { background: #fff; color: var(--utama, #166534); }
 </style>
 
-{{-- ===== JAVASCRIPT ===== --}}
 <script>
 function bukaPanel(id) {
     document.querySelectorAll('.baris-panel').forEach(function (el) {
@@ -448,7 +424,6 @@ function tutupPanel(id) {
     if (baris) baris.style.display = 'none';
 }
 
-/** Sesuaikan min tanggal_selesai ketika tanggal_mulai berubah. */
 function updateMinSelesai(modalId, tanggalMulai) {
     var inp = document.getElementById('selesai-' + modalId);
     if (inp) {
@@ -461,7 +436,6 @@ function updateMinSelesai(modalId, tanggalMulai) {
 
 var formAktivasiTertunda = null;
 
-/** Konfirmasi melalui modal aplikasi sebelum submit form aktivasi. */
 function konfirmasiAktivasi(form, nama) {
     if (form.dataset.sudahKonfirmasi === '1') {
         return true;
@@ -469,7 +443,7 @@ function konfirmasiAktivasi(form, nama) {
     var mulai   = form.querySelector('[name="tanggal_mulai"]')?.value;
     var selesai = form.querySelector('[name="tanggal_selesai"]')?.value;
     if (!mulai || !selesai) {
-        return true; // biarkan HTML5 required menangani
+        return true;
     }
 
     var modal = document.getElementById('modal-konfirmasi-aktivasi');
@@ -499,7 +473,6 @@ function kirimFormAktivasi() {
     form.submit();
 }
 
-// ESC menutup semua panel
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
         document.querySelectorAll('.baris-panel').forEach(function (el) {

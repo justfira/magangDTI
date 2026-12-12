@@ -1,12 +1,3 @@
-{{--
-    Dialog konfirmasi untuk form aksi penting. Pakai pada <form data-dialog-aksi ...>:
-      data-judul    judul dialog
-      data-pesan    penjelasan singkat
-      data-tombol   teks tombol konfirmasi (default "Lanjutkan")
-      data-jenis    "bahaya" untuk aksi merusak (warna merah)
-      data-rincian  JSON {"Label": "Nilai", ...} yang ditampilkan sebagai ringkasan
-      data-sandi    "1" = wajib mengetik password Superadmin; dikirim sebagai verifikasi_password
---}}
 <dialog class="dialog-aksi" id="dialog-aksi" aria-labelledby="dialog-aksi-judul" aria-describedby="dialog-aksi-pesan">
     <form method="dialog" id="dialog-aksi-form">
         <div class="isi">
@@ -33,7 +24,7 @@
 <script>
 (function () {
     var dialog = document.getElementById('dialog-aksi');
-    if (! dialog || typeof dialog.showModal !== 'function') { return; }   // browser lama: form langsung terkirim
+    if (! dialog || typeof dialog.showModal !== 'function') { return; }
     var judul = document.getElementById('dialog-aksi-judul');
     var pesan = document.getElementById('dialog-aksi-pesan');
     var rincian = document.getElementById('dialog-aksi-rincian');

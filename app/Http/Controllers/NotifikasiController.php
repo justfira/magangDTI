@@ -7,7 +7,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Lonceng notifikasi — SUDAH DIIMPLEMENTASIKAN. Buat notifikasi lewat App\Support\Notifikasi::kirim(). */
 class NotifikasiController extends Controller
 {
     public function index(Request $request): View

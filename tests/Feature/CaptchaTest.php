@@ -12,7 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** CAPTCHA pada form login (UC-01) dan pendaftaran (UC-03). */
 class CaptchaTest extends TestCase
 {
     use RefreshDatabase;

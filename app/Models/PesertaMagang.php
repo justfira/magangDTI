@@ -9,9 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `peserta_magang` — Hanya dibuat dari keputusan penerimaan. Pusat semua kegiatan magang (UC-06, UC-17).
- */
 class PesertaMagang extends Model
 {
     protected $table = 'peserta_magang';
@@ -103,7 +100,6 @@ class PesertaMagang extends Model
         return $this->hasMany(RiwayatAktivitasAkun::class, 'id_peserta_magang', 'id_peserta_magang');
     }
 
-    /** Data diri peserta diambil dari calon_peserta lewat keputusan penerimaan. */
     public function calonPeserta(): ?CalonPeserta
     {
         return $this->keputusan?->calon;
@@ -114,7 +110,6 @@ class PesertaMagang extends Model
         return $query->where('status_magang', 'Aktif');
     }
 
-    /** Peserta yang sedang berlangsung sesuai status DB atau periode tanggal magang (WIB). */
     public function scopeBerlangsung($query, ?CarbonInterface $referensi = null)
     {
         $hariIni = ($referensi
@@ -131,22 +126,11 @@ class PesertaMagang extends Model
             });
     }
 
-    /** Pemeriksa tugas, logbook, izin/susulan, dan evaluasi = mentor peserta ini. */
     public function dibimbingOleh(?Pegawai $pegawai): bool
     {
         return $pegawai !== null && $this->id_mentor === $pegawai->id_pegawai;
     }
 
-    /**
-     * Tentukan status tampilan magang secara otomatis berdasarkan tanggal mulai & selesai
-     * menggunakan zona waktu Indonesia (WIB / Asia/Jakarta).
-     *
-     * - Dihentikan tetap "Dihentikan"
-     * - Selesai (final) tetap "Selesai"
-     * - Sebelum tanggal_mulai -> "Belum Dimulai"
-     * - Dari tanggal_mulai sampai tanggal_selesai -> "Sedang Berlangsung"
-     * - Setelah tanggal_selesai -> "Selesai"
-     */
     public function statusBerdasarkanTanggal(?CarbonInterface $referensi = null): string
     {
         if ($this->status_magang === 'Dihentikan') {
@@ -187,7 +171,6 @@ class PesertaMagang extends Model
         };
     }
 
-    /** Kelas badge CSS yang sesuai dengan status tampilan berbasis tanggal. */
     public function kelasStatusTampilan(?CarbonInterface $referensi = null): string
     {
         return match ($this->statusBerdasarkanTanggal($referensi)) {

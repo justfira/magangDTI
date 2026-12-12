@@ -10,10 +10,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
-/**
- * Ganti kata sandi akun sendiri (semua peran).
- * Wajib memasukkan kata sandi lama; kata sandi baru mengikuti AturanKataSandi.
- */
 class KataSandiController extends Controller
 {
     public function edit(): View
@@ -41,7 +37,6 @@ class KataSandiController extends Controller
         $request->session()->regenerate();
         Log::channel('aktivitas')->info('password_diganti', ['id_pengguna' => $pengguna->id_pengguna]);
 
-        // Dashboard sudah menampilkan isi sesuai peran pengguna.
         return redirect()->route('dashboard')->with('sukses', 'Kata sandi berhasil diganti.');
     }
 }

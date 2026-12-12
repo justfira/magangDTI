@@ -12,15 +12,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * UC-04 sisi publik — Landing page + form online permohonan magang institusi (tanpa login, seperti Google Form).
- *
- * Institusi (kampus/sekolah) mengisi data institusi, daftar peserta, dan mengunggah scan surat pengajuan.
- * Hasilnya masuk ke tabel yang sama dengan pencatatan Superadmin (pengajuan jalur INSTITUSI, status "Diajukan",
- * dicatat_oleh = NULL) lalu Superadmin mendapat notifikasi dan memprosesnya lewat UC-05.
- *
- * Pengamanan: rate limit di route (throttle) + honeypot "situs_web" untuk menahan bot spam.
- */
 class PermohonanInstitusiController extends Controller
 {
     public function __construct(private PermohonanInstitusiService $layanan)
@@ -37,7 +28,6 @@ class PermohonanInstitusiController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // Honeypot: kolom tersembunyi ini hanya diisi bot. Pura-pura berhasil tanpa menyimpan apa pun.
         if (filled($request->input('situs_web'))) {
             return redirect()->route('publik.permohonan.create');
         }
@@ -80,13 +70,11 @@ class PermohonanInstitusiController extends Controller
         ]);
     }
 
-    /** Kembali ke form (langsung ke bagian #formulir) dengan isian yang sudah diketik tetap terisi. */
     private function kembaliKeForm(): RedirectResponse
     {
         return redirect()->to(route('publik.permohonan.create').'#formulir')->withInput();
     }
 
-    /** Halaman konfirmasi setelah kirim. Hanya bisa dibuka tepat setelah berhasil mengirim. */
     public function terkirim(Request $request): View|RedirectResponse
     {
         $ringkas = $request->session()->get('permohonan_terkirim');

@@ -15,17 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
-/**
- * Penetapan Seksi & Mentor (UC-07)
- * Aktor  : Kepala Seksi DTI
- * Tabel  : peserta_magang, seksi, pegawai
- *
- * Aturan:
- *  - KaSi hanya boleh menempatkan peserta ke seksinya sendiri.
- *  - Mentor yang dipilih harus berperan MENTOR dan berasal dari seksi KaSi.
- *  - Peserta harus sudah diaktifkan (peserta_magang ada) dan belum punya id_seksi/id_mentor.
- *  - UC-07 TIDAK mengubah tanggal_mulai, tanggal_selesai, maupun status_magang.
- */
 class PenempatanController extends Controller
 {
     private const TAB = [
@@ -33,22 +22,8 @@ class PenempatanController extends Controller
         'riwayat'  => 'Sudah Ditempatkan',
     ];
 
-    // =========================================================================
-    // index() — Daftar peserta menunggu atau sudah ditempatkan
-    // =========================================================================
-
-    /**
-     * Daftar Penempatan — GET /kepala-seksi/penempatan
-     *
-     * Tab "menunggu": semua peserta aktif yang belum punya id_seksi dan id_mentor.
-     * Tab "riwayat" : peserta yang ditempatkan ke seksi KaSi yang login.
-     *
-     * Query dibatasi berdasarkan seksi KaSi; KaSi dari seksi lain tidak bisa
-     * melihat data riwayat penempatan seksi ini.
-     */
     public function index(Request $request): View
     {
-        // ── Guard: KaSi harus terdaftar sebagai pegawai dengan seksi ────────
         $pegawai = $this->pegawaiLogin();
         abort_if($pegawai === null, 403, 'Akun Anda tidak terdaftar sebagai pegawai.');
         abort_if($pegawai->id_seksi === null, 403,
@@ -71,7 +46,6 @@ class PenempatanController extends Controller
                 'ditetapkanOleh:id_pegawai,id_pengguna',
                 'ditetapkanOleh.pengguna:id_pengguna,nama_lengkap',
             ])
-            // ── Tab: Menunggu Penempatan ──────────────────────────────────
             ->when($tab === 'menunggu', fn (Builder $q) =>
                 $q->whereNull('id_seksi')
                   ->whereNull('id_mentor')
@@ -84,13 +58,11 @@ class PenempatanController extends Controller
                   )
                   ->orderBy('tanggal_mulai')
             )
-            // ── Tab: Sudah Ditempatkan (hanya seksi KaSi ini) ────────────
             ->when($tab === 'riwayat', fn (Builder $q) =>
                 $q->where('id_seksi', $pegawai->id_seksi)
                   ->whereNotNull('id_mentor')
                   ->orderByDesc('tanggal_penempatan')
             )
-            // ── Pencarian ─────────────────────────────────────────────────
             ->when($cari !== '', fn (Builder $q) =>
                 $q->whereHas('keputusan.calon', fn (Builder $cq) =>
                     $cq->where('nama_lengkap', 'like', "%{$cari}%")
@@ -103,7 +75,6 @@ class PenempatanController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        // Badge hanya hitung yang menunggu (global — semua KaSi perlu tahu)
         $jumlahMenunggu = PesertaMagang::whereNull('id_seksi')
             ->whereNull('id_mentor')
             ->where('status_magang', 'Belum Mulai')
@@ -111,7 +82,6 @@ class PenempatanController extends Controller
             ->whereHas('pengguna', fn (Builder $q) => $q->where('status_akun', 'Aktif'))
             ->count();
 
-        // Data seksi KaSi untuk ditampilkan di halaman
         $seksiKasi = Seksi::find($pegawai->id_seksi);
 
         return view('kepala-seksi.penempatan.index', [
@@ -125,25 +95,13 @@ class PenempatanController extends Controller
         ]);
     }
 
-    // =========================================================================
-    // edit() & update() — UC-07 Tahap 2
-    // =========================================================================
-
-    /**
-     * Form Penempatan — GET /kepala-seksi/penempatan/{peserta}/edit
-     *
-     * Tampilkan detail peserta dan daftar mentor yang bisa dipilih.
-     * Guard: peserta belum ditempatkan, status Belum Mulai, keputusan Diterima.
-     */
     public function edit(Request $request, PesertaMagang $peserta): View
     {
-        // ── Guard: KaSi harus terdaftar sebagai pegawai dengan seksi ────────
         $pegawai = $this->pegawaiLogin();
         abort_if($pegawai === null, 403, 'Akun Anda tidak terdaftar sebagai pegawai.');
         abort_if($pegawai->id_seksi === null, 403,
             'Akun Anda belum memiliki seksi. Hubungi Superadmin untuk menetapkan seksi Anda.');
 
-        // ── Eager load relasi yang dibutuhkan ────────────────────────────────
         $peserta->load([
             'keputusan.calon:id_calon,id_pengajuan,nama_lengkap,email,no_hp,institusi_asal,jurusan_prodi,nomor_induk_pendidikan',
             'keputusan.calon.pengajuan:id_pengajuan,kode_pengajuan,jalur,nama_institusi,diajukan_oleh',
@@ -151,35 +109,30 @@ class PenempatanController extends Controller
             'pengguna:id_pengguna,nama_lengkap,email,status_akun',
         ]);
 
-        // ── Guard: hanya peserta yang belum ditempatkan ──────────────────────
         abort_if(
             $peserta->id_seksi !== null || $peserta->id_mentor !== null,
             403,
             'Peserta ini sudah ditempatkan dan tidak dapat diubah melalui halaman ini.'
         );
 
-        // ── Guard: status harus Belum Mulai ──────────────────────────────────
         abort_if(
             $peserta->status_magang !== 'Belum Mulai',
             403,
             'Penempatan hanya dapat dilakukan pada peserta dengan status Belum Mulai.'
         );
 
-        // ── Guard: keputusan penerimaan harus Diterima ───────────────────────
         abort_if(
             $peserta->keputusan?->keputusan !== 'Diterima',
             403,
             'Peserta ini tidak memiliki keputusan penerimaan yang sah.'
         );
 
-        // ── Guard: akun peserta harus aktif ──────────────────────────────────
         abort_if(
             ! $peserta->pengguna?->isAktif(),
             403,
             'Akun peserta tidak aktif. Pastikan akun peserta sudah diaktifkan oleh Superadmin.'
         );
 
-        // ── Daftar mentor: peran MENTOR, seksi KaSi, akun aktif ─────────────
         $daftarMentor = Pegawai::where('id_seksi', $pegawai->id_seksi)
             ->whereHas('pengguna', fn (Builder $q) => $q
                 ->where('status_akun', 'Aktif')
@@ -200,29 +153,19 @@ class PenempatanController extends Controller
         ));
     }
 
-    /**
-     * Simpan Penempatan — PUT /kepala-seksi/penempatan/{peserta}
-     *
-     * Simpan id_seksi, id_mentor, ditetapkan_oleh, tanggal_penempatan.
-     * Validasi ulang di dalam transaksi dengan lockForUpdate().
-     * TIDAK mengubah tanggal_mulai, tanggal_selesai, maupun status_magang.
-     */
     public function update(Request $request, PesertaMagang $peserta): RedirectResponse
     {
-        // ── Guard: KaSi harus terdaftar sebagai pegawai dengan seksi ────────
         $pegawai = $this->pegawaiLogin();
         abort_if($pegawai === null, 403, 'Akun Anda tidak terdaftar sebagai pegawai.');
         abort_if($pegawai->id_seksi === null, 403,
             'Akun Anda belum memiliki seksi. Hubungi Superadmin untuk menetapkan seksi Anda.');
 
-        // ── Pre-check sebelum transaksi ──────────────────────────────────────
         if ($peserta->id_seksi !== null || $peserta->id_mentor !== null) {
             return redirect()
                 ->route('kasi.penempatan.index', ['tab' => 'riwayat'])
                 ->with('gagal', 'Peserta ini sudah ditempatkan.');
         }
 
-        // ── Validasi input ───────────────────────────────────────────────────
         $data = $request->validate(
             ['id_mentor' => ['required', 'integer', 'exists:pegawai,id_pegawai']],
             [
@@ -232,36 +175,28 @@ class PenempatanController extends Controller
             ]
         );
 
-        // ── Transaksi dengan lockForUpdate() ─────────────────────────────────
         $hasil = DB::transaction(function () use ($peserta, $pegawai, $data) {
-
-            /** @var PesertaMagang $terkunci */
             $terkunci = PesertaMagang::whereKey($peserta->id_peserta_magang)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Guard final: belum ditempatkan
             if ($terkunci->id_seksi !== null || $terkunci->id_mentor !== null) {
                 return ['kode' => 'sudah_ditempatkan'];
             }
 
-            // Guard final: status masih Belum Mulai
             if ($terkunci->status_magang !== 'Belum Mulai') {
                 return ['kode' => 'status_tidak_valid'];
             }
 
-            // Guard final: keputusan masih Diterima
             $terkunci->load('keputusan', 'pengguna');
             if ($terkunci->keputusan?->keputusan !== 'Diterima') {
                 return ['kode' => 'keputusan_tidak_valid'];
             }
 
-            // Guard final: akun peserta masih aktif
             if (! $terkunci->pengguna?->isAktif()) {
                 return ['kode' => 'akun_peserta_nonaktif'];
             }
 
-            // Validasi mentor: harus dari seksi KaSi, peran MENTOR, akun aktif
             $mentor = Pegawai::where('id_pegawai', $data['id_mentor'])
                 ->where('id_seksi', $pegawai->id_seksi)
                 ->whereHas('pengguna', fn (Builder $q) => $q
@@ -277,7 +212,6 @@ class PenempatanController extends Controller
                 return ['kode' => 'mentor_tidak_valid'];
             }
 
-            // Simpan penempatan (TIDAK menyentuh tanggal_mulai, tanggal_selesai, status_magang)
             $terkunci->update([
                 'id_seksi'           => $pegawai->id_seksi,
                 'id_mentor'          => $mentor->id_pegawai,
@@ -294,7 +228,6 @@ class PenempatanController extends Controller
             ];
         });
 
-        // ── Tangani hasil transaksi ──────────────────────────────────────────
         $kode = $hasil['kode'] ?? 'error';
 
         if ($kode !== 'sukses') {
@@ -322,7 +255,6 @@ class PenempatanController extends Controller
                 ->with('gagal', $pesanGagal);
         }
 
-        // ── Log aktivitas ────────────────────────────────────────────────────
         Log::channel('aktivitas')->info('peserta_ditempatkan', [
             'id_peserta_magang'  => $peserta->id_peserta_magang,
             'nama_peserta'       => $hasil['nama_peserta'],
@@ -333,7 +265,6 @@ class PenempatanController extends Controller
             'tanggal_penempatan' => today()->toDateString(),
         ]);
 
-        // ── Notifikasi (di luar transaksi) ───────────────────────────────────
         $idPesertaMagang = $peserta->id_peserta_magang;
 
         try {
@@ -345,7 +276,6 @@ class PenempatanController extends Controller
                 $idPesertaMagang
             );
         } catch (\Throwable) {
-            // Kegagalan notifikasi tidak membatalkan penempatan
         }
 
         if ($hasil['id_pengguna_mentor']) {
@@ -358,7 +288,6 @@ class PenempatanController extends Controller
                     $idPesertaMagang
                 );
             } catch (\Throwable) {
-                // Kegagalan notifikasi tidak membatalkan penempatan
             }
         }
 

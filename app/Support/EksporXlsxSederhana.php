@@ -77,7 +77,6 @@ final class EksporXlsxSederhana
         }
     }
 
-
     private function contentTypesXml(): string
     {
         $sheet = '';

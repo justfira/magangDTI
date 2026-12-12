@@ -5,10 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Tabel `pengaturan` — Menyimpan konfigurasi sistem dinamis yang dikelola Superadmin,
- * termasuk kuota maksimal pendaftar dalam satu form permohonan institusi.
- */
 return new class extends Migration
 {
     public function up(): void

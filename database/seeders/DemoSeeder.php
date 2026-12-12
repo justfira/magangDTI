@@ -15,12 +15,6 @@ use App\Support\Notifikasi;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Data contoh. Semua akun memakai password: password
- *  - superadmin@dti.test, mentor@dti.test, kasi@dti.test, direktur@dti.test
- *  - calon@mail.test   (pendaftar jalur DTI, status Diajukan)
- *  - peserta@mail.test (sudah diterima, peserta magang Aktif, dibimbing mentor@dti.test)
- */
 class DemoSeeder extends Seeder
 {
     public function run(): void
@@ -49,7 +43,6 @@ class DemoSeeder extends Seeder
             $program->syaratDokumenProgram()->firstOrCreate(['nama_syarat' => $nama], ['wajib' => true, 'urutan' => $i + 1]);
         }
 
-        // Calon peserta: baru mendaftar
         $calon = $akun('calon@mail.test', 'Rani Putri', 'PESERTA');
         $pengajuanCalon = Pengajuan::firstOrCreate(['kode_pengajuan' => 'DTI-2026-0001'], [
             'jalur' => 'DTI', 'id_program' => $program->id_program, 'diajukan_oleh' => $calon->id_pengguna,
@@ -60,7 +53,6 @@ class DemoSeeder extends Seeder
             'institusi_asal' => 'Universitas Andalas', 'jurusan_prodi' => 'Sistem Informasi',
         ]);
 
-        // Peserta magang aktif: alur lengkap pengajuan -> calon -> keputusan -> peserta_magang
         $peserta = $akun('peserta@mail.test', 'Dimas Pratama', 'PESERTA');
         $pengajuan = Pengajuan::firstOrCreate(['kode_pengajuan' => 'DTI-2026-0002'], [
             'jalur' => 'DTI', 'id_program' => $program->id_program, 'diajukan_oleh' => $peserta->id_pengguna,

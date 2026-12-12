@@ -2,15 +2,10 @@
 
 namespace App\Support;
 
-/**
- * Aturan kata sandi yang dipakai di seluruh sistem (ganti password, akun pegawai, pendaftaran):
- * minimal 8 karakter dan wajib berisi huruf, angka, serta karakter khusus.
- */
 final class AturanKataSandi
 {
     public const PETUNJUK = 'Minimal 8 karakter, berisi huruf, angka, dan karakter khusus (mis. ! @ # ?).';
 
-    /** Aturan validasi untuk kolom kata sandi baru (dengan kolom *_confirmation). */
     public static function aturan(bool $wajib = true): array
     {
         return [
@@ -25,7 +20,6 @@ final class AturanKataSandi
         ];
     }
 
-    /** Pesan validasi berbahasa Indonesia untuk kolom kata sandi tersebut. */
     public static function pesan(string $kolom = 'password'): array
     {
         return [

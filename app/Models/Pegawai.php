@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Tabel `pegawai` — Pegawai DTI (Superadmin, Mentor, Kepala Seksi, Direktur). Semua pelaku pemeriksaan/keputusan menunjuk ke sini.
- */
 class Pegawai extends Model
 {
     protected $table = 'pegawai';
@@ -28,7 +25,6 @@ class Pegawai extends Model
     protected function casts(): array
     {
         return [
-            
         ];
     }
 

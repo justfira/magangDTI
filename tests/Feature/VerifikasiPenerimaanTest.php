@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Pengujian UC-05 Memverifikasi dan Memutuskan Penerimaan (FR-06 – FR-08). */
 class VerifikasiPenerimaanTest extends TestCase
 {
     use RefreshDatabase;
@@ -63,10 +62,8 @@ class VerifikasiPenerimaanTest extends TestCase
         return $p->fresh();
     }
 
-    /** Pengajuan jalur DTI dengan dokumen untuk syarat tertentu. */
     private function pengajuanDti(string $status = 'Diajukan', array $syarat = ['KTM', 'CV']): Pengajuan
     {
-        // satu pendaftar hanya boleh satu pengajuan per program -> pengajuan berikutnya pakai akun baru
         $pendaftar = Pengajuan::where('diajukan_oleh', $this->pendaftar->id_pengguna)->exists()
             ? $this->akun('PESERTA', 'calon'.Pengajuan::count().'@mail.test')
             : $this->pendaftar;
@@ -108,8 +105,6 @@ class VerifikasiPenerimaanTest extends TestCase
         return $p->dokumenPengajuan()->pluck('id_dokumen')
             ->mapWithKeys(fn ($id) => [$id => ['hasil' => $hasil, 'catatan' => $hasil === 'Tidak Sesuai' ? 'Buram' : '']])->all();
     }
-
-    // ================================================================ Superadmin (FR-06)
 
     public function test_daftar_menampilkan_dua_jalur_dan_filter_status(): void
     {
@@ -173,7 +168,7 @@ class VerifikasiPenerimaanTest extends TestCase
 
     public function test_lengkap_ditolak_jika_dokumen_wajib_belum_ada_atau_tidak_sesuai(): void
     {
-        $p = $this->pengajuanDti(syarat: ['KTM']);   // CV belum diunggah
+        $p = $this->pengajuanDti(syarat: ['KTM']);
         $this->actingAs($this->admin)->post(route('superadmin.verifikasi.periksa', $p), [
             'status' => 'Lengkap', 'dokumen' => $this->hasilSemua($p),
         ])->assertSessionHasErrors('status');
@@ -184,7 +179,6 @@ class VerifikasiPenerimaanTest extends TestCase
             'status' => 'Lengkap', 'dokumen' => $this->hasilSemua($q, 'Tidak Sesuai'),
         ])->assertSessionHasErrors('status');
 
-        // Dokumen belum ditandai sama sekali
         $this->actingAs($this->admin)->post(route('superadmin.verifikasi.periksa', $q), ['status' => 'Lengkap'])
             ->assertSessionHasErrors('dokumen.'.$q->dokumenPengajuan()->first()->id_dokumen.'.hasil');
         $this->assertSame('Diajukan', $q->fresh()->status_pengajuan);
@@ -209,8 +203,6 @@ class VerifikasiPenerimaanTest extends TestCase
         ])->assertSessionHas('gagal');
         $this->assertSame('Lengkap', $p->fresh()->status_pengajuan);
     }
-
-    // ================================================================ Kepala Seksi (FR-07)
 
     public function test_kepala_seksi_hanya_melihat_calon_dari_pengajuan_lengkap(): void
     {
@@ -249,14 +241,11 @@ class VerifikasiPenerimaanTest extends TestCase
         $this->assertNull($k->keputusan);
         $this->assertTrue(Notifikasi::where('id_pengguna', $this->direktur->id_pengguna)->where('jenis', 'REKOMENDASI_BARU')->exists());
 
-        // tidak bisa dua kali
         $this->actingAs($this->kasi)->post(route('kasi.rekomendasi.store', $calon), [
             'rekomendasi' => 'Tolak', 'catatan_rekomendasi' => 'Ubah',
         ])->assertSessionHas('gagal');
         $this->assertSame(1, KeputusanPenerimaan::count());
     }
-
-    // ================================================================ Direktur (FR-08)
 
     public function test_direktur_menerima_dan_pendaftar_melihat_hasil(): void
     {
@@ -284,7 +273,6 @@ class VerifikasiPenerimaanTest extends TestCase
             'id_pengguna' => $this->pendaftar->id_pengguna,
             'status_magang' => 'Belum Mulai',
         ]);
-        // Program belum mengatur periode magang: pakai hari ini s.d. 3 bulan.
         $pm = \App\Models\PesertaMagang::where('id_keputusan', $k->id_keputusan)->first();
         $this->assertSame(today()->toDateString(), $pm->tanggal_mulai->toDateString());
         $this->assertSame(today()->addMonths(3)->toDateString(), $pm->tanggal_selesai->toDateString());
@@ -293,7 +281,6 @@ class VerifikasiPenerimaanTest extends TestCase
 
         $this->actingAs($this->pendaftar)->get('/peserta/pendaftaran')->assertOk()->assertSee('Selamat, Anda diterima!');
 
-        // tidak bisa diputuskan dua kali
         $this->actingAs($this->direktur)->put(route('direktur.penerimaan.update', $k), ['keputusan' => 'Ditolak'])
             ->assertSessionHas('gagal');
         $this->assertSame('Diterima', $k->fresh()->keputusan);
@@ -314,12 +301,9 @@ class VerifikasiPenerimaanTest extends TestCase
         $this->assertSame('Selesai Diputuskan', $p->fresh()->status_pengajuan);
         $this->assertSame(2, Notifikasi::where('id_pengguna', $this->admin->id_pengguna)->where('jenis', 'HASIL_PENERIMAAN')->count());
 
-        // Langkah 12: Superadmin melihat hasil per calon
         $this->actingAs($this->admin)->get(route('superadmin.verifikasi.show', $p))->assertOk()
             ->assertSee('Ditolak')->assertSee('Diterima');
     }
-
-    // ================================================================ E2 Akses ditolak
 
     public function test_e2_peran_lain_ditolak(): void
     {

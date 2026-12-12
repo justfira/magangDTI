@@ -1,14 +1,6 @@
-/* ==========================================================================
-   permohonan.css — UC-04 Permohonan Magang Institusi
-   Dimuat oleh:
-     - resources/views/superadmin/permohonan/*.blade.php   (layouts.app, via @stack('css'))
-     - resources/views/publik/permohonan-*.blade.php        (layouts.guest + landing.css)
-   Token warna/font memakai app.css. Kelas baru berawalan tp- / inst- / rinci- agar tidak bertabrakan.
-   ========================================================================== */
 
 .wajib { color: var(--gagal); font-weight: 600; }
 
-/* ---------- 1. Tabel peserta dinamis (dipakai admin & publik) ---------- */
 .tp { margin-top: 4px; }
 .tp-gulir { overflow-x: auto; border: 1px solid var(--garis); border-radius: var(--radius-kecil); background: #fff; }
 .tp-tabel { width: 100%; border-collapse: collapse; min-width: 760px; }
@@ -48,7 +40,6 @@
   color: var(--gagal);
 }
 
-/* Layar sempit: tiap baris jadi kartu bertumpuk */
 @media (max-width: 720px) {
   .tp-gulir { border: 0; background: none; overflow: visible; }
   .tp-tabel { min-width: 0; }
@@ -74,7 +65,6 @@
   .tp-tabel .tp-aksi { position: absolute; top: 3px; right: 6px; left: auto; width: auto; padding: 0 !important; }
 }
 
-/* ---------- 2. Tambahan halaman Superadmin ---------- */
 .filter-bar--3 { grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto; }
 @media (max-width: 1100px) { .filter-bar--3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .filter-bar--3 { grid-template-columns: 1fr; } }
@@ -102,7 +92,6 @@
 .berkas-nama b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .berkas-nama small { font-size: 12.5px; }
 
-/* ---------- 3. Landing & form publik institusi (di dalam .publik, memakai landing.css) ---------- */
 .inst-bagian-form { padding-top: 0; }
 #formulir::before {
   content: ""; position: absolute; top: 0; bottom: 0;
@@ -119,7 +108,6 @@ fieldset.inst-kartu { border: 1px solid rgba(72, 70, 46, .1); }
 .inst-kartu label { display: block; margin-bottom: 16px; font-weight: 600; font-size: 13.5px; color: var(--olive); }
 .inst-kartu > label:last-child, .inst-kartu > .dua-kolom:last-child label { margin-bottom: 0; }
 
-/* Kartu kepala bergaya formulir online: garis warna di atas */
 .inst-kepala { position: relative; overflow: hidden; padding-top: clamp(26px, 4vw, 36px); }
 .inst-kepala::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: 8px;
@@ -145,7 +133,6 @@ fieldset.inst-kartu { border: 1px solid rgba(72, 70, 46, .1); }
 .inst-alert { margin: 0; border-radius: 16px; }
 .inst-alert b { display: block; }
 
-/* Honeypot: tidak terlihat, tidak bisa difokus */
 .inst-madu { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 .inst-centang { display: flex !important; align-items: flex-start; gap: 10px; font-weight: 500 !important; font-size: 14px !important; color: var(--teks) !important; line-height: 1.55; cursor: pointer; }
@@ -153,7 +140,6 @@ fieldset.inst-kartu { border: 1px solid rgba(72, 70, 46, .1); }
 .inst-kirim-aksi { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
 .inst-kirim-aksi .petunjuk { margin: 0; }
 
-/* Halaman terkirim */
 .inst-terkirim { min-height: 70vh; }
 .inst-sukses { max-width: 640px; margin: 0 auto; text-align: left; }
 .inst-sukses h1 { font-family: var(--display); font-size: clamp(24px, 3.2vw, 32px); margin: 0 0 10px; }
@@ -177,7 +163,6 @@ fieldset.inst-kartu { border: 1px solid rgba(72, 70, 46, .1); }
   .inst-kirim-aksi .btn { width: 100%; }
 }
 
-/* ---------- 4. Cek status & perbaikan permohonan institusi (publik, tanpa akun) ---------- */
 .inst-cek { max-width: 520px; margin: 0 auto; }
 .inst-cek h1 { font-family: var(--display); font-size: clamp(24px, 3.2vw, 30px); margin: 0 0 8px; color: var(--olive); }
 .inst-input-kode { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; }

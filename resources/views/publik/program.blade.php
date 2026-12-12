@@ -50,7 +50,6 @@
 @section('konten')
 <div class="publik">
 
-    {{-- 01 · Hero --}}
     <section class="publik-bagian publik-bagian--gelap publik-hero" id="atas">
         <div class="publik-wadah publik-hero-grid">
             <div class="publik-hero-teks">
@@ -88,7 +87,6 @@
         </div>
     </section>
 
-    {{-- 02 · Program dibuka --}}
     <section class="publik-bagian publik-bagian--terang" id="program">
         <span class="publik-simpul" aria-hidden="true"></span>
         <div class="publik-wadah publik-reveal">
@@ -156,7 +154,6 @@
         </div>
     </section>
 
-    {{-- 03 · Bidang magang --}}
     <section class="publik-bagian publik-bagian--gelap" id="bidang">
         <svg class="publik-gelombang" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" fill="none">
             <path d="M0 180 C 240 118, 480 212, 720 160 C 960 108, 1200 192, 1440 128" stroke="var(--kuning)" stroke-opacity=".16" stroke-width="1.5"/>
@@ -211,7 +208,6 @@
         </div>
     </section>
 
-    {{-- 04 · Alur magang --}}
     <section class="publik-bagian publik-bagian--terang" id="alur">
         <span class="publik-simpul" aria-hidden="true"></span>
         <div class="publik-wadah publik-reveal">
@@ -245,7 +241,6 @@
         </div>
     </section>
 
-    {{-- 05 · Penutup --}}
     <section class="publik-bagian publik-bagian--gelap publik-penutup" id="mulai">
         <div class="publik-wadah publik-reveal">
             <h2 class="publik-h2">Langkah pertamamu dimulai <em class="publik-aksen">dari sini</em>.</h2>

@@ -11,7 +11,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** UC-10 A1 — Koreksi presensi oleh Superadmin */
 class KoreksiPresensiTest extends TestCase
 {
     use RefreshDatabase;
@@ -23,7 +22,6 @@ class KoreksiPresensiTest extends TestCase
         parent::setUp();
         $this->seed();
         Storage::fake('local');
-        // peserta lupa check-out kemarin
         $this->presensi = Presensi::create([
             'id_peserta_magang' => PesertaMagang::firstOrFail()->id_peserta_magang,
             'tanggal' => today()->toDateString(), 'sumber' => 'REGULER', 'waktu_checkin' => today()->setTime(8, 2),

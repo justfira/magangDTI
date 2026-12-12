@@ -2,11 +2,9 @@
 @section('judul', $judul)
 @section('konten')
 @php
-    // Pisahkan kartu bernilai angka dan bernilai teks (mis. "Aktif", "Belum").
     $numerik = array_filter($kartu, 'is_numeric');
     $teks = array_diff_key($kartu, $numerik);
 
-    // Kartu utama: statistik aksi pertama (menunggu/belum/siap); jika tidak ada, statistik pertama.
     $kunciUtama = null;
     $adaAksi = false;
     foreach ($numerik as $label => $nilai) {
@@ -22,7 +20,6 @@
     $sisa = $kunciUtama !== null ? array_diff_key($numerik, [$kunciUtama => true]) : $numerik;
 @endphp
 @php
-    // Ikon & warna kartu statistik ditebak dari labelnya.
     $gayaStat = function (string $label, int $i): array {
         $l = mb_strtolower($label);
         $ikon = match (true) {

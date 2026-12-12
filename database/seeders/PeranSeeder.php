@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Peran;
 use Illuminate\Database\Seeder;
 
-/** 5 peran sesuai A2 bagian 2.1. */
 class PeranSeeder extends Seeder
 {
     public function run(): void

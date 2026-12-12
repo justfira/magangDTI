@@ -94,7 +94,6 @@
 </div>
 
 <script>
-// Jam berjalan mengikuti waktu server (bukan jam perangkat)
 (function () {
     const el = document.getElementById('pr-jam');
     const selisih = Number(el.dataset.server) - Date.now();

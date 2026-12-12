@@ -1,4 +1,3 @@
-{{-- CAPTCHA. Pakai di dalam form: include 'partials.captcha' dengan data form = 'login' atau 'pendaftaran'. Lihat App\Support\Captcha. --}}
 @if (\App\Support\Captcha::aktif())
 <div class="captcha" data-captcha data-baru="{{ route('captcha.baru', $form) }}" data-cek="{{ route('captcha.cek', $form) }}">
     <label for="captcha-{{ $form }}">Kode CAPTCHA <span class="wajib">*</span></label>
@@ -28,7 +27,6 @@
             ambil(kotak.dataset.baru).then(function (d) { pesan.textContent = ''; isian.classList.remove('salah'); pasang(d.svg); })
                 .catch(function () { pesan.textContent = 'Kode gagal diganti, coba beberapa saat lagi.'; });
         });
-        // Cek kode dulu agar isian & berkas tidak hilang bila kodenya salah. Bila pengecekan gagal, kirim seperti biasa.
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (sedangCek) return;
@@ -44,7 +42,6 @@
                 pasang(d.svg);
             }).catch(function () { form.submit(); });
         });
-        // Kembali lewat tombol Back browser: halaman lama membawa kode yang sudah hangus.
         window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
     });
 })();

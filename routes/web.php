@@ -3,13 +3,6 @@
 use App\Http\Controllers;
 use Illuminate\Support\Facades\Route;
 
-/*
- | Route Sistem Pengelolaan Magang DTI.
- | Hak akses per peran dijaga middleware 'peran:...' (App\Http\Middleware\CekPeran).
- | Lihat daftar lengkap: php artisan route:list
- */
-
-// ---------- Publik (UC-02 sisi calon peserta, UC-01 login)
 Route::get('/', [Controllers\Publik\InformasiProgramController::class, 'index'])->name('informasi-program');
 
 Route::middleware('guest')->group(function () {
@@ -17,19 +10,15 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [Controllers\Auth\LoginController::class, 'store'])->middleware('throttle:5,1');
 });
 
-// ---------- CAPTCHA form login & pendaftaran (dipanggil JavaScript)
 Route::get('/captcha/{form}', [Controllers\CaptchaController::class, 'baru'])->whereIn('form', App\Support\Captcha::FORM)->middleware('throttle:30,1')->name('captcha.baru');
 Route::post('/captcha/{form}/cek', [Controllers\CaptchaController::class, 'cek'])->whereIn('form', App\Support\Captcha::FORM)->middleware('throttle:30,1')->name('captcha.cek');
 
-// ---------- UC-03 Pendaftaran (boleh tanpa login: akun dibuat saat mendaftar)
 Route::get('/daftar/{program}', [Controllers\Pendaftaran\PendaftaranController::class, 'create'])->name('pendaftaran.create');
 Route::post('/daftar/{program}', [Controllers\Pendaftaran\PendaftaranController::class, 'store'])->name('pendaftaran.store');
 
-// ---------- UC-04 sisi publik: landing + form online permohonan magang institusi (tanpa login)
 Route::get('/permohonan-institusi', [Controllers\Publik\PermohonanInstitusiController::class, 'create'])->name('publik.permohonan.create');
 Route::post('/permohonan-institusi', [Controllers\Publik\PermohonanInstitusiController::class, 'store'])->middleware('throttle:5,10')->name('publik.permohonan.store');
 Route::get('/permohonan-institusi/terkirim', [Controllers\Publik\PermohonanInstitusiController::class, 'terkirim'])->name('publik.permohonan.terkirim');
-// Cek status & perbaikan permohonan institusi (tanpa akun): kode permohonan + email narahubung
 Route::get('/permohonan-institusi/cek', [Controllers\Publik\StatusPermohonanController::class, 'cek'])->name('publik.permohonan.cek');
 Route::post('/permohonan-institusi/cek', [Controllers\Publik\StatusPermohonanController::class, 'masuk'])->middleware('throttle:5,10')->name('publik.permohonan.masuk');
 Route::post('/permohonan-institusi/keluar', [Controllers\Publik\StatusPermohonanController::class, 'keluar'])->name('publik.permohonan.keluar');
@@ -37,7 +26,6 @@ Route::get('/permohonan-institusi/status', [Controllers\Publik\StatusPermohonanC
 Route::get('/permohonan-institusi/perbaikan', [Controllers\Publik\StatusPermohonanController::class, 'edit'])->name('publik.permohonan.perbaikan');
 Route::put('/permohonan-institusi/perbaikan', [Controllers\Publik\StatusPermohonanController::class, 'update'])->middleware('throttle:10,10')->name('publik.permohonan.perbaikan.kirim');
 
-// ---------- Semua pengguna yang sudah login
 Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/logout', [Controllers\Auth\LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', Controllers\DashboardController::class)->name('dashboard');
@@ -47,21 +35,17 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::post('/notifikasi/baca-semua', [Controllers\NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('/notifikasi/{notifikasi}/baca', [Controllers\NotifikasiController::class, 'baca'])->name('notifikasi.baca');
 
-    // Berkas tugas berotentikasi (Mentor & Peserta) (UC-07)
     Route::get('/tugas/progres/{progres}/berkas', [Controllers\TugasBerkasController::class, 'unduh'])->name('tugas.progres.berkas');
     Route::get('/tugas/{tugas}/dokumen', [Controllers\TugasBerkasController::class, 'unduhDokumenTugas'])->name('tugas.dokumen');
 
-    // Berkas dokumen pengajuan pendaftaran berotentikasi (UC-03 / UC-05)
     Route::get('/pengajuan/dokumen/{dokumen}/unduh', [Controllers\Peserta\DokumenPengajuanController::class, 'unduh'])->name('pengajuan.dokumen.unduh');
 
-    // ===== UC-05: tautan "Lihat" dokumen persyaratan (Superadmin, Kepala Seksi, Direktur)
     Route::get('/pengajuan/dokumen/{dokumen}', [Controllers\DokumenPengajuanController::class, 'show'])
         ->middleware('peran:SUPERADMIN,KEPALA_SEKSI,DIREKTUR')->whereNumber('dokumen')->name('pengajuan.dokumen');
 
-    // ===== Superadmin
     Route::middleware('peran:SUPERADMIN')->group(function () {
         Route::resource('superadmin/program-magang', Controllers\Superadmin\ProgramMagangController::class)
-            ->only(['index', 'create', 'store', 'edit', 'update'])->names('superadmin.program-magang');   // UC-02 (sudah jadi)
+            ->only(['index', 'create', 'store', 'edit', 'update'])->names('superadmin.program-magang');
         Route::get('/superadmin/permohonan-institusi', [Controllers\Superadmin\PermohonanInstitusiController::class, 'index'])->name('superadmin.permohonan.index');
         Route::put('/superadmin/permohonan-institusi/kuota', [Controllers\Superadmin\PermohonanInstitusiController::class, 'simpanKuota'])->name('superadmin.permohonan.kuota');
         Route::get('/superadmin/permohonan-institusi/create', [Controllers\Superadmin\PermohonanInstitusiController::class, 'create'])->name('superadmin.permohonan.create');
@@ -95,7 +79,6 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::post('/superadmin/sertifikat/{penyelesaian}/unggah', [Controllers\Superadmin\SertifikatController::class, 'unggah'])->name('superadmin.sertifikat.unggah');
     });
 
-    // ===== Kepala Seksi
     Route::middleware('peran:KEPALA_SEKSI')->group(function () {
         Route::get('/kepala-seksi/rekomendasi-penerimaan', [Controllers\KepalaSeksi\RekomendasiPenerimaanController::class, 'index'])->name('kasi.rekomendasi.index');
         Route::post('/kepala-seksi/rekomendasi-penerimaan/{calon}', [Controllers\KepalaSeksi\RekomendasiPenerimaanController::class, 'store'])->name('kasi.rekomendasi.store');
@@ -107,7 +90,6 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::post('/kepala-seksi/penyelesaian/{peserta}', [Controllers\KepalaSeksi\PenyelesaianController::class, 'store'])->name('kasi.penyelesaian.store');
     });
 
-    // ===== Direktur
     Route::middleware('peran:DIREKTUR')->group(function () {
         Route::get('/direktur/keputusan-penerimaan', [Controllers\Direktur\KeputusanPenerimaanController::class, 'index'])->name('direktur.penerimaan.index');
         Route::put('/direktur/keputusan-penerimaan/{keputusan}', [Controllers\Direktur\KeputusanPenerimaanController::class, 'update'])->name('direktur.penerimaan.update');
@@ -115,7 +97,6 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::put('/direktur/keputusan-penyelesaian/{penyelesaian}', [Controllers\Direktur\KeputusanPenyelesaianController::class, 'update'])->name('direktur.penyelesaian.update');
     });
 
-    // ===== Mentor
     Route::middleware('peran:MENTOR')->group(function () {
         Route::get('/mentor/peserta-bimbingan', [Controllers\Mentor\PesertaBimbinganController::class, 'index'])->name('mentor.bimbingan.index');
         Route::get('/mentor/tugas', [Controllers\Mentor\TugasController::class, 'index'])->name('mentor.tugas.index');
@@ -139,7 +120,6 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::put('/mentor/evaluasi/{peserta}', [Controllers\Mentor\EvaluasiController::class, 'update'])->name('mentor.evaluasi.update');
     });
 
-    // ===== Calon / Peserta Magang
     Route::middleware('peran:PESERTA')->group(function () {
         Route::get('/peserta/pendaftaran', [Controllers\Peserta\StatusPendaftaranController::class, 'index'])->name('peserta.pendaftaran.index');
         Route::get('/peserta/pendaftaran/{pengajuan}/cetak', [Controllers\Peserta\StatusPendaftaranController::class, 'cetak'])->name('peserta.pendaftaran.cetak');
@@ -165,7 +145,6 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::get('/peserta/sertifikat/{penyelesaian}/unduh', [Controllers\Peserta\SertifikatController::class, 'unduh'])->name('peserta.sertifikat.unduh');
     });
 
-    // ===== Monitoring (UC-16)
     Route::middleware('peran:SUPERADMIN,KEPALA_SEKSI,DIREKTUR')->group(function () {
         Route::get('/monitoring', [Controllers\MonitoringController::class, 'index'])->name('monitoring');
         Route::get('/monitoring/ekspor', [Controllers\MonitoringController::class, 'ekspor'])->name('monitoring.ekspor');

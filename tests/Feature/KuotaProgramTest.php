@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** Kuota peserta per program magang (UC-02, UC-03). */
 class KuotaProgramTest extends TestCase
 {
     use RefreshDatabase;

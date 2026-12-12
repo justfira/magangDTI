@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Pengujian UC-04 Mencatat Permohonan Magang Institusi (FR-05): sisi Superadmin dan form online publik. */
 class PermohonanInstitusiTest extends TestCase
 {
     use RefreshDatabase;
@@ -54,13 +53,11 @@ class PermohonanInstitusiTest extends TestCase
             'peserta' => [
                 ['nama_lengkap' => 'Rani Putri', 'nomor_induk_pendidikan' => '2101001', 'jurusan_prodi' => 'Teknik Informatika', 'email' => 'rani@pnp.ac.id', 'no_hp' => ''],
                 ['nama_lengkap' => 'Dimas Pratama', 'nomor_induk_pendidikan' => '2101002', 'jurusan_prodi' => 'Teknik Informatika', 'email' => '', 'no_hp' => '082233445566'],
-                ['nama_lengkap' => '', 'nomor_induk_pendidikan' => '', 'jurusan_prodi' => '', 'email' => '', 'no_hp' => ''], // baris kosong diabaikan
+                ['nama_lengkap' => '', 'nomor_induk_pendidikan' => '', 'jurusan_prodi' => '', 'email' => '', 'no_hp' => ''],
             ],
             'surat' => UploadedFile::fake()->create('surat-pengajuan.pdf', 300, 'application/pdf'),
         ], $timpa);
     }
-
-    // ------------------------------------------------------------ Superadmin
 
     public function test_superadmin_mencatat_permohonan_dengan_banyak_peserta(): void
     {
@@ -162,8 +159,6 @@ class PermohonanInstitusiTest extends TestCase
         $this->assertSame(0, Pengajuan::count());
     }
 
-    // ------------------------------------------------------------ Publik (form online institusi)
-
     public function test_landing_institusi_bisa_dibuka_tanpa_login(): void
     {
         $this->get('/permohonan-institusi')->assertOk()
@@ -181,12 +176,10 @@ class PermohonanInstitusiTest extends TestCase
         $this->assertSame('Diajukan', $p->status_pengajuan);
         $this->assertSame(2, $p->calonPeserta()->count());
 
-        // Superadmin mendapat notifikasi lonceng
         $this->assertTrue(Notifikasi::where('id_pengguna', $this->admin->id_pengguna)->where('jenis', 'PERMOHONAN_INSTITUSI')->exists());
 
         $this->get(route('publik.permohonan.terkirim'))->assertOk()->assertSee($p->kode_pengajuan);
 
-        // tampil di daftar Superadmin dengan sumber "Form online"
         $this->actingAs($this->admin)->get('/superadmin/permohonan-institusi?sumber=online')->assertOk()
             ->assertSee('Politeknik Negeri Padang')->assertSee('Form online');
     }

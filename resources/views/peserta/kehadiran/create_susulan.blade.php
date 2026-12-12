@@ -25,7 +25,6 @@
     @elseif ($diLuarJam)
         <div class="alert alert-info">{{ $diLuarJam }}</div>
     @elseif ($dinasLuar)
-        {{-- Langkah 2: sudah melapor dinas luar, sekarang mengajukan dari kantor DTI --}}
         <h2>Laporan dinas luar hari ini</h2>
         <dl class="pr-meta">
             <dt>Kegiatan</dt><dd>{{ $dinasLuar->alasan }}</dd>
@@ -50,7 +49,6 @@
         </form>
         @include('peserta.presensi._lokasi')
     @else
-        {{-- Langkah 1: lapor dinas luar dari lokasi kegiatan --}}
         <h2>Lapor dinas luar</h2>
         <p class="redup">Isi formulir ini <b>saat Anda masih di lokasi kegiatan</b>. Lokasi dan waktu laporan dicatat otomatis
             sebagai bukti. Jika Anda sudah berada di kantor DTI, cukup check-in biasa di menu Presensi.</p>

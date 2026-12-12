@@ -1,10 +1,5 @@
-{{--
-    Tabel data peserta (bisa lebih dari satu) — dipakai form Superadmin & form publik institusi.
-    Variabel: $maksPeserta (int), opsional $pesertaAwal (array baris) untuk form perbaikan
-    Baris tanpa isi sama sekali diabaikan server, jadi aman bila ada baris kosong tersisa.
---}}
 @php
-    $barisLama = old('peserta', $pesertaAwal ?? null);   // $pesertaAwal: isi awal saat form perbaikan
+    $barisLama = old('peserta', $pesertaAwal ?? null);
     $barisLama = is_array($barisLama) && $barisLama !== [] ? array_values($barisLama) : [[]];
 @endphp
 <div class="tp" data-tabel-peserta data-maks="{{ $maksPeserta }}">
@@ -41,7 +36,6 @@
 
 @once
 <script>
-/* Tabel peserta dinamis: tambah / hapus baris tanpa framework. */
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-tabel-peserta]').forEach(function (tp) {
         var wadah = tp.querySelector('[data-wadah-baris]');
@@ -89,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (! tombol) { return; }
             var tr = tombol.closest('[data-baris]');
             if (wadah.querySelectorAll('[data-baris]').length === 1) {
-                tr.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });   // sisakan satu baris kosong
+                tr.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
             } else {
                 tr.remove();
             }
@@ -99,7 +93,6 @@ document.addEventListener('DOMContentLoaded', function () {
         segarkan();
     });
 
-    /* Peringatan ukuran/format berkas surat sebelum dikirim (validasi tetap dilakukan di server). */
     document.querySelectorAll('[data-cek-berkas]').forEach(function (inp) {
         var info = document.getElementById(inp.dataset.cekBerkas);
         var maksKb = parseInt(inp.dataset.maksKb || '2048', 10);

@@ -7,11 +7,6 @@ use App\Models\ProgramMagang;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * UC-02 sisi Calon Peserta: melihat program yang dipublikasikan & sedang dibuka — SELESAI.
- * A2: tidak ada program dibuka -> "Belum ada program rekrutmen yang dibuka".
- * E2: gagal memuat -> "Informasi tidak dapat dimuat, silakan coba lagi".
- */
 class InformasiProgramController extends Controller
 {
     public function index(): View

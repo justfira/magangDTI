@@ -15,7 +15,6 @@ use App\Support\Peran;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Dashboard menyesuaikan peran pengguna (UC-01 langkah 8, UC-16). */
 class DashboardController extends Controller
 {
     public function __invoke(Request $request): View

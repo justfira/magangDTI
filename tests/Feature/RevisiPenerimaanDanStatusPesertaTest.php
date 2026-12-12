@@ -226,7 +226,6 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
             'waktu_keputusan' => now()->subDay(),
         ]);
 
-        // 1. Sebelum diaktifkan -> muncul di tab Menunggu Aktivasi dengan header Calon Peserta
         $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.diterima', ['tab' => 'menunggu']))
             ->assertOk()
@@ -235,7 +234,6 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
 
         $jumlahAkunAwal = Pengguna::count();
 
-        // 2. Aktivasi oleh Superadmin (periode dimulai hari ini -> Sedang Berlangsung)
         $this->actingAs($this->superadmin)
             ->post(route('superadmin.akun.aktivasi', $keputusan), [
                 'tanggal_mulai' => today()->toDateString(),
@@ -247,12 +245,10 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
         $pm = PesertaMagang::where('id_keputusan', $keputusan->id_keputusan)->firstOrFail();
         $akunPeserta = $pm->pengguna()->firstOrFail();
 
-        // Tidak ada duplikasi akun maupun peserta
         $this->assertSame($jumlahAkunAwal + 1, Pengguna::count());
         $this->assertSame(1, PesertaMagang::where('id_keputusan', $keputusan->id_keputusan)->count());
         $this->assertSame('Peserta Magang', $akunPeserta->namaPeranTampil());
 
-        // 3. Masuk tab Sudah Diaktifkan dengan label Peserta Magang (sekalian konsumsi flash modal sekali pakai), lalu cek tidak ada di Menunggu Aktivasi
         $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.diterima', ['tab' => 'riwayat']))
             ->assertOk()
@@ -266,14 +262,12 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
             ->assertOk()
             ->assertDontSee('Raka Wijaya');
 
-        // 4. Pada daftar Akun & Hak Akses, akun tersebut disebut Peserta Magang
         $this->actingAs($this->superadmin)
             ->get(route('superadmin.akun.index', ['cari' => 'raka.wijaya@student.unp.ac.id']))
             ->assertOk()
             ->assertSee('<span class="chip chip-hijau">Peserta Magang</span>', false)
             ->assertSee('Detail');
 
-        // 5. Pada halaman riwayat Rekomendasi Kasi & Persetujuan Direktur, tampil keterangan Peserta Magang (bukan lagi calon menunggu)
         $this->actingAs($this->kasiUser)
             ->get(route('kasi.rekomendasi.index', ['tab' => 'riwayat', 'calon' => $calon->id_calon]))
             ->assertOk()
@@ -287,7 +281,6 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
             ->assertSee('Pendaftar / Peserta')
             ->assertSee('Peserta Magang');
 
-        // 6. Halaman Monitoring & Dashboard menghitung peserta aktif dengan benar
         $this->actingAs($this->superadmin)
             ->get(route('monitoring'))
             ->assertOk()
@@ -301,7 +294,6 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
             ->assertSee('2311525003')
             ->assertSee('Universitas Negeri Padang');
 
-        // 7. Riwayat penerimaan & aktivasi tetap utuh, dan akun peserta login ke Dashboard Peserta Magang
         $this->assertDatabaseHas('riwayat_aktivitas_akun', [
             'id_peserta_magang' => $pm->id_peserta_magang,
             'jenis_aktivitas' => RiwayatAktivitasAkun::JENIS_AKTIVASI,

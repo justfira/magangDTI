@@ -12,21 +12,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Evaluasi Peserta (UC-13)
- * Aktor  : Mentor DTI
- * Tabel  : evaluasi_peserta
- *
- * Status : IMPLEMENTASI — satu evaluasi per peserta (UNIQUE id_peserta_magang),
- *          dibedakan per jalur pengajuan (DTI vs INSTITUSI). Hanya peserta
- *          berstatus Aktif yang dapat dicatat/diubah evaluasinya oleh mentor pembimbing.
- */
 class EvaluasiController extends Controller
 {
-    /**
-     * Evaluasi Peserta — GET /mentor/evaluasi
-     * Daftar peserta bimbingan & status evaluasinya.
-     */
     public function index(Request $request): View|RedirectResponse
     {
         $pegawai = $this->pegawaiLogin();
@@ -91,11 +78,6 @@ class EvaluasiController extends Controller
         return view('mentor.evaluasi.index', compact('pesertaBimbingan', 'ringkasan'));
     }
 
-    /**
-     * Catat Evaluasi — GET /mentor/evaluasi/{peserta}/edit
-     * Jalur DTI: Memenuhi / Belum Memenuhi + catatan.
-     * Jalur INSTITUSI: Belum Dinilai / Sudah Dinilai + unggah dokumen evaluasi.
-     */
     public function edit(Request $request, PesertaMagang $peserta): View|RedirectResponse
     {
         $this->pastikanBimbingan($peserta);
@@ -112,10 +94,6 @@ class EvaluasiController extends Controller
         return view('mentor.evaluasi.edit', compact('peserta', 'jalur'));
     }
 
-    /**
-     * Simpan Evaluasi — PUT /mentor/evaluasi/{peserta}
-     * updateOrCreate evaluasi_peserta (satu per peserta) & kirim notifikasi ke peserta.
-     */
     public function update(Request $request, PesertaMagang $peserta): RedirectResponse
     {
         $this->pastikanBimbingan($peserta);

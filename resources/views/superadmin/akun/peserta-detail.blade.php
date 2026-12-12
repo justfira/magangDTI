@@ -38,7 +38,6 @@
 </div>
 
 <div class="pd-grid">
-    {{-- 1. Informasi Pribadi --}}
     <section class="kartu pd-kartu" aria-labelledby="pd-pribadi">
         <div class="kartu-kepala">
             <div class="kartu-judul">
@@ -77,7 +76,6 @@
         </dl>
     </section>
 
-    {{-- 2. Informasi Institusi dan Program Magang --}}
     <section class="kartu pd-kartu" aria-labelledby="pd-program">
         <div class="kartu-kepala">
             <div class="kartu-judul">
@@ -137,7 +135,6 @@
         </dl>
     </section>
 
-    {{-- 3. Informasi Akun --}}
     <section class="kartu pd-kartu" aria-labelledby="pd-akun">
         <div class="kartu-kepala">
             <div class="kartu-judul">
@@ -190,7 +187,6 @@
         </div>
     </section>
 
-    {{-- 4. Riwayat Aktivasi & Aktivitas Akun --}}
     <section class="kartu pd-kartu" aria-labelledby="pd-riwayat">
         <div class="kartu-kepala">
             <div class="kartu-judul">

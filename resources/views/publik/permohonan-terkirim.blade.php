@@ -118,7 +118,6 @@
 
     function normal(v) { return (v || '').toUpperCase().replace(/\s+/g, ''); }
 
-    // Salin kode
     document.getElementById('tombol-salin').addEventListener('click', function () {
         var label = this.querySelector('span');
         if (navigator.clipboard) {
@@ -126,13 +125,11 @@
         }
     });
 
-    // Langkah 1 → membuka langkah 2
     centang.addEventListener('change', function () {
         tombolVerifikasi.disabled = ! centang.checked;
         baris2.classList.toggle('redup-langkah', ! centang.checked);
     });
 
-    // Langkah 2: ketik ulang kode
     tombolVerifikasi.addEventListener('click', function () {
         input.value = ''; salah.hidden = true;
         if (typeof dialog.showModal === 'function') { dialog.showModal(); input.focus(); }
@@ -161,7 +158,6 @@
         document.querySelectorAll('[data-perlu-verifikasi]').forEach(function (a) { a.removeAttribute('aria-disabled'); });
     }
 
-    // Cegah meninggalkan halaman sebelum dua langkah selesai.
     document.addEventListener('click', function (e) {
         var tautan = e.target.closest('a[href]');
         if (! tautan || terverifikasi) { return; }

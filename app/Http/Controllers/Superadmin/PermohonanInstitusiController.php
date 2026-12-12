@@ -16,25 +16,12 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
-/**
- * UC-04 Mencatat Permohonan Magang Institusi (FR-05) — Superadmin.
- * Tabel : pengajuan (jalur INSTITUSI), calon_peserta, dokumen_pengajuan
- *
- * Main flow : index (daftar + cari) -> create (form) -> store (validasi, simpan status "Diajukan", notifikasi sukses).
- * A1        : data wajib kosong / berkas tidak sesuai -> pesan per kolom + "Data belum lengkap atau berkas tidak sesuai".
- * E1        : gagal simpan -> "Gagal menyimpan permohonan, silakan coba lagi".
- * E2        : unggah gagal -> "Berkas gagal diunggah, silakan coba lagi".
- *
- * Permohonan yang diisi institusi sendiri lewat form online (/permohonan-institusi) juga tampil di sini,
- * ditandai sumber "Form online" (dicatat_oleh = NULL).
- */
 class PermohonanInstitusiController extends Controller
 {
     public function __construct(private PermohonanInstitusiService $layanan)
     {
     }
 
-    /** Langkah 1–2: daftar permohonan institusi beserta status & nomor surat; cari institusi / nomor surat. */
     public function index(Request $request): View
     {
         $dasar = Pengajuan::where('jalur', 'INSTITUSI');
@@ -76,7 +63,6 @@ class PermohonanInstitusiController extends Controller
         ));
     }
 
-    /** Simpan pengaturan batas maksimal pendaftar per form oleh Superadmin. */
     public function simpanKuota(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -101,7 +87,6 @@ class PermohonanInstitusiController extends Controller
             ->with('sukses', "Kuota maksimal pendaftar per form berhasil diperbarui menjadi {$kuotaBaru} peserta.");
     }
 
-    /** Langkah 3–4: form permohonan institusi. */
     public function create(): View
     {
         return view('superadmin.permohonan.form', [
@@ -110,13 +95,12 @@ class PermohonanInstitusiController extends Controller
         ]);
     }
 
-    /** Langkah 5–9: validasi -> simpan status "Diajukan" -> notifikasi "Permohonan berhasil dicatat". */
     public function store(Request $request): RedirectResponse
     {
         $validator = $this->layanan->validator($request);
         if ($validator->fails()) {
             return back()->withErrors($validator)->withInput()
-                ->with('gagal', $validator->errors()->first('peserta') ?: PermohonanInstitusiService::PESAN_TIDAK_VALID);   // A1
+                ->with('gagal', $validator->errors()->first('peserta') ?: PermohonanInstitusiService::PESAN_TIDAK_VALID);
         }
 
         $pegawai = $this->pegawaiLogin();
@@ -130,11 +114,11 @@ class PermohonanInstitusiController extends Controller
             return back()->withInput()->withErrors(['peserta' => $e->getMessage()])
                 ->with('gagal', $e->getMessage());
         } catch (GagalUnggahSurat) {
-            return back()->withInput()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_UNGGAH);  // E2
+            return back()->withInput()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_UNGGAH);
         } catch (Throwable $e) {
             report($e);
 
-            return back()->withInput()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_SIMPAN);  // E1
+            return back()->withInput()->with('gagal', PermohonanInstitusiService::PESAN_GAGAL_SIMPAN);
         }
 
         Log::channel('aktivitas')->info('permohonan_institusi_dicatat', [
@@ -145,7 +129,6 @@ class PermohonanInstitusiController extends Controller
             ->with('sukses', PermohonanInstitusiService::PESAN_SUKSES." Kode: {$pengajuan->kode_pengajuan}.");
     }
 
-    /** Detail satu permohonan: data institusi, tabel peserta, dan surat. */
     public function show(Pengajuan $pengajuan): View
     {
         abort_unless($pengajuan->jalur === 'INSTITUSI', 404);
@@ -155,7 +138,6 @@ class PermohonanInstitusiController extends Controller
         return view('superadmin.permohonan.show', compact('pengajuan', 'kontak'));
     }
 
-    /** Buka scan surat pengajuan (berkas disimpan di disk privat, hanya Superadmin yang bisa membuka). */
     public function surat(Pengajuan $pengajuan): StreamedResponse
     {
         abort_unless($pengajuan->jalur === 'INSTITUSI', 404);

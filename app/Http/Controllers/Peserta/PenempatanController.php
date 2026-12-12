@@ -7,23 +7,8 @@ use App\Models\PesertaMagang;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * Informasi Penempatan Peserta (sisi Peserta)
- * Aktor  : Peserta Magang
- * Tabel  : peserta_magang, seksi, pegawai, pengguna
- *
- * Peserta hanya dapat melihat data penempatannya sendiri.
- * Data ditarik dari peserta_magang yang terkait akun login.
- */
 class PenempatanController extends Controller
 {
-    /**
-     * Informasi Penempatan — GET /peserta/penempatan
-     *
-     * Ambil semua record peserta_magang milik pengguna yang login,
-     * eager-load seksi dan mentor agar tidak N+1.
-     * Peserta hanya melihat data miliknya sendiri (id_pengguna = auth()->id()).
-     */
     public function show(Request $request): View
     {
         $idPengguna = auth()->id();

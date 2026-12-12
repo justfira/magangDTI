@@ -6,9 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Tabel `tugas` — Tugas perorangan dari mentor peserta (UC-07).
- */
 class Tugas extends Model
 {
     protected $table = 'tugas';
@@ -75,10 +72,6 @@ class Tugas extends Model
         return in_array($this->status, ['Ditugaskan', 'Perlu Perbaikan'], true);
     }
 
-    /**
-     * Kembalikan judul progres untuk urutan tertentu.
-     * Jika tidak ada (mis. progres tambahan karena perbaikan), hasilkan label otomatis.
-     */
     public function judulProgresKe(int $urutan): string
     {
         $daftar = $this->judul_progres ?? [];

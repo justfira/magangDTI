@@ -10,7 +10,6 @@
 </head>
 <body>
 @php
-/** Ikon menu (SVG stroke 24×24), dipetakan dari label di config/menu.php. */
 $ikonMenu = [
     'Dashboard'                => 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z',
     'Program Magang'           => 'M4 8h16v11H4zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16',
@@ -38,11 +37,6 @@ $ikonMenu = [
     'Status Pendaftaran'       => 'M9 4h6v3H9zM9 5H7a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 13l2 2 4-4',
 ];
 
-/*
- * Menu aktif: tetap menyala di sub-halaman (create/edit/show/rekap, dst.).
- * "superadmin.akun.index" mewakili semua route "superadmin.akun.*"; bila beberapa menu cocok,
- * yang paling spesifik menang (mis. "superadmin.akun.diterima" -> Aktivasi Peserta, bukan Manajemen Akun).
- */
 $routeSekarang = request()->route()?->getName() ?? '';
 $menuAktif = null;
 $panjangCocok = -1;
@@ -61,7 +55,6 @@ foreach ($menu as $i => $item) {
     }
 }
 $itemAktif = $menuAktif !== null ? $menu[$menuAktif] : null;
-// @section('judul', '...') sudah di-escape Blade; decode sekali agar "&" tidak tampil sebagai "&amp;" saat dicetak lagi dengan {{ }}.
 $judulHalaman = html_entity_decode(trim($__env->yieldContent('judul', 'Dashboard')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 @endphp
 <div class="tirai" onclick="document.body.classList.remove('menu-buka')"></div>
@@ -155,7 +148,6 @@ $judulHalaman = html_entity_decode(trim($__env->yieldContent('judul', 'Dashboard
 </div>
 
 <script>
-// Tutup dropdown profil bila klik di luar (tanpa framework).
 document.addEventListener('click', function (e) {
     document.querySelectorAll('.profil[open]').forEach(function (p) {
         if (! p.contains(e.target)) { p.removeAttribute('open'); }

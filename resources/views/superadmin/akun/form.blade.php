@@ -105,7 +105,6 @@
 </form>
 
 <script>
-// Tampilkan pilihan seksi hanya untuk peran yang membutuhkannya.
 (function () {
     var perlu = @json($perluSeksi);
     var pilih = document.getElementById('kode_peran');
@@ -117,7 +116,6 @@
     if (pilih) { pilih.addEventListener('change', atur); }
     atur();
 
-    // Ringkasan di dialog verifikasi password Superadmin (wajib untuk setiap simpan).
     var form = document.getElementById('form-akun');
     var peranAsal = @json($pengguna->exists ? $pengguna->kodePeran() : null);
     var namaPeran = @json($peranPegawai->pluck('nama_peran', 'kode_peran'));

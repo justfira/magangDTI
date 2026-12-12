@@ -157,7 +157,6 @@ class PesertaBimbinganMentorTest extends TestCase
             '2201092002',
             'Manajemen Informatika'
         );
-        // Peserta mentor lain & peserta belum ditempatkan tidak boleh muncul
         $this->buatPeserta(
             'DTI-002',
             'DTI',
@@ -211,7 +210,6 @@ class PesertaBimbinganMentorTest extends TestCase
 
     public function test_mentor_belum_memiliki_peserta_bimbingan_menampilkan_empty_state(): void
     {
-        // Buat data peserta untuk mentor1 agar memastikan tidak bocor ke mentorKosong
         $this->buatPeserta(
             'DTI-010',
             'DTI',
@@ -263,7 +261,6 @@ class PesertaBimbinganMentorTest extends TestCase
             ->get(route('mentor.bimbingan.index'))
             ->assertForbidden();
 
-        // Akun berperan MENTOR tanpa baris pegawai tidak boleh membocorkan data id_mentor IS NULL
         $idPeranMentor = Peran::where('kode_peran', 'MENTOR')->value('id_peran');
         $mentorTanpaPegawai = Pengguna::create([
             'id_peran'      => $idPeranMentor,

@@ -21,18 +21,6 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
-/**
- * Data skenario demo & uji Modul E — Logbook (UC-12) & Evaluasi Peserta (UC-13).
- * Idempoten dan selaras dengan struktur akun DemoSeeder (`password`: `password`).
- *
- * Skenario untuk mentor utama (`mentor@dti.test` / Budi Santoso):
- *  1. Dimas Pratama (`peserta@mail.test`)          — DTI, Aktif, Belum Dievaluasi (+ tugas, presensi, izin penuh, & logbook).
- *  2. Fajar Nugroho (`fajar.dti@mail.test`)        — DTI, Aktif, Belum Memenuhi (pembaruan evaluasi DTI).
- *  3. Citra Lestari (`citra.institusi@mail.test`)  — INSTITUSI, Aktif, Belum Dievaluasi (validasi unggah dokumen).
- *  4. Nadia Putri (`nadia.institusi@mail.test`)    — INSTITUSI, Aktif, Sudah Dinilai + PDF contoh (lihat & perbarui tanpa unggah ulang).
- *  5. Bima Saputra (`bima.selesai@mail.test`)      — INSTITUSI, Selesai, Sudah Dinilai + PDF contoh (mode baca-saja non-Aktif).
- *  6. Aulia Rahma (`aulia.mentor2@mail.test`)      — DTI, Aktif, bimbingan `mentor2@dti.test` (uji negatif 403 antar-mentor & antrean logbook mentor kedua).
- */
 class ModulESeeder extends Seeder
 {
     public function run(): void
@@ -56,7 +44,6 @@ class ModulESeeder extends Seeder
             ['nip' => $nip, 'id_seksi' => $idSeksi],
         );
 
-        // Pegawai utama (selaras dengan DemoSeeder + 1 mentor kedua untuk uji kewenangan antar-mentor).
         $superadmin = $pegawaiUtama($akun('superadmin@dti.test', 'Admin DTI', 'SUPERADMIN'), '199001012020011001', null);
         $mentorUtama = $pegawaiUtama($akun('mentor@dti.test', 'Budi Santoso', 'MENTOR'), '199102022020011002', $seksiUtama->id_seksi);
         $mentorKedua = $pegawaiUtama($akun('mentor2@dti.test', 'Hendra Pratama', 'MENTOR'), '199205052021011005', $seksiUtama->id_seksi);
@@ -158,13 +145,11 @@ class ModulESeeder extends Seeder
             }
         };
 
-        // Berkas PDF contoh valid pada disk `public` untuk Skenario 4 & 5 (jalur INSTITUSI).
         $pathPdfNadia = 'evaluasi-peserta/contoh-evaluasi-nadia.pdf';
         $pathPdfBima = 'evaluasi-peserta/contoh-evaluasi-bima.pdf';
         Storage::disk('public')->put($pathPdfNadia, $this->buatPdfContoh('Form Penilaian Magang - Nadia Putri (Politeknik Negeri Padang) - Sudah Dinilai'));
         Storage::disk('public')->put($pathPdfBima, $this->buatPdfContoh('Form Penilaian PKL - Bima Saputra (SMK Negeri 1 Padang) - Sudah Dinilai'));
 
-        // Skenario 1: Dimas Pratama (DTI, Aktif, Belum Dievaluasi) + tugas, presensi, izin penuh, & variasi logbook.
         $pmDimas = $buatPeserta([
             'email' => 'peserta@mail.test',
             'nama' => 'Dimas Pratama',
@@ -197,7 +182,6 @@ class ModulESeeder extends Seeder
         ]);
         $this->isiPresensiDanLogbookContoh($pmDimas);
 
-        // Skenario 2: Fajar Nugroho (DTI, Aktif, Belum Memenuhi -> pembaruan evaluasi DTI).
         $pmFajar = $buatPeserta([
             'email' => 'fajar.dti@mail.test',
             'nama' => 'Fajar Nugroho',
@@ -236,7 +220,6 @@ class ModulESeeder extends Seeder
         );
         $kirimNotifEvaluasiJikaBelum($pmFajar, $evFajar);
 
-        // Skenario 3: Citra Lestari (INSTITUSI, Aktif, Belum Dievaluasi -> validasi wajib unggah dokumen).
         $pmCitra = $buatPeserta([
             'email' => 'citra.institusi@mail.test',
             'nama' => 'Citra Lestari',
@@ -260,7 +243,6 @@ class ModulESeeder extends Seeder
             ],
         ]);
 
-        // Skenario 4: Nadia Putri (INSTITUSI, Aktif, Sudah Dinilai + PDF contoh -> lihat & perbarui tanpa unggah ulang).
         $pmNadia = $buatPeserta([
             'email' => 'nadia.institusi@mail.test',
             'nama' => 'Nadia Putri',
@@ -300,7 +282,6 @@ class ModulESeeder extends Seeder
         );
         $kirimNotifEvaluasiJikaBelum($pmNadia, $evNadia);
 
-        // Skenario 5: Bima Saputra (INSTITUSI, Selesai, Sudah Dinilai + PDF -> mode baca-saja non-Aktif).
         $pmBima = $buatPeserta([
             'email' => 'bima.selesai@mail.test',
             'nama' => 'Bima Saputra',
@@ -333,7 +314,6 @@ class ModulESeeder extends Seeder
             ],
         );
 
-        // Skenario 6: Aulia Rahma (DTI, Aktif, bimbingan mentor2@dti.test -> uji negatif 403 & antrean logbook mentor kedua).
         $pmAulia = $buatPeserta([
             'email' => 'aulia.mentor2@mail.test',
             'nama' => 'Aulia Rahma',
@@ -412,7 +392,6 @@ class ModulESeeder extends Seeder
         }
     }
 
-    /** Membuat berkas PDF 1.4 minimal yang valid agar dapat dibuka langsung di browser. */
     private function buatPdfContoh(string $teks): string
     {
         $aman = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $teks);

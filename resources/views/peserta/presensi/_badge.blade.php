@@ -1,4 +1,3 @@
-{{-- Badge status Modul D. Pakai: @include('peserta.presensi._badge', ['status' => 'Disetujui']) --}}
 @php
     $kelas = match ($status) {
         'Disetujui', 'Hadir', 'Selesai' => 'pr-sukses',

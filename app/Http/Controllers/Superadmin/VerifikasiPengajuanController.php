@@ -18,21 +18,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * UC-05 (FR-06) Verifikasi Kelengkapan Pengajuan — Superadmin.
- * Tabel : pengajuan, dokumen_pengajuan (+ calon_peserta, keputusan_penerimaan untuk menampilkan hasil)
- *
- * Main flow 1–5 : daftar pengajuan dua jalur -> detail & berkas -> tetapkan Lengkap / Perlu Perbaikan
- *                 -> simpan status + id & waktu pemeriksa.
- * A1            : Perlu Perbaikan wajib catatan; pendaftar DTI diberi notifikasi, institusi melihatnya di halaman
- *                 publik Cek Status (kode + email narahubung) dan mengirim perbaikan dari sana.
- * E1            : gagal simpan -> "Gagal menyimpan, silakan coba lagi", data tidak berubah.
- * E3            : daftar kosong -> "Data tidak tersedia".
- * Langkah 12    : hasil rekomendasi & keputusan per calon terlihat di halaman detail (jalur institusi).
- */
 class VerifikasiPengajuanController extends Controller
 {
-    /** Tab filter sesuai A3: Semua, Diajukan, Perlu Perbaikan, Lengkap (+ Selesai untuk arsip). */
     private const TAB = ['Diajukan', 'Perlu Perbaikan', 'Lengkap', 'Selesai Diputuskan'];
 
     public function index(Request $request): View
@@ -50,7 +37,6 @@ class VerifikasiPengajuanController extends Controller
                 ->where('kode_pengajuan', 'like', "%{$cari}%")
                 ->orWhere('nama_institusi', 'like', "%{$cari}%")
                 ->orWhereHas('calonPeserta', fn ($c) => $c->where('nama_lengkap', 'like', "%{$cari}%"))))
-            // Yang perlu ditindak (Diajukan) tampil paling atas, lalu terbaru.
             ->orderByRaw("CASE status_pengajuan WHEN 'Diajukan' THEN 0 WHEN 'Perlu Perbaikan' THEN 1 WHEN 'Lengkap' THEN 2 ELSE 3 END")
             ->orderByDesc('tanggal_pengajuan')->orderByDesc('id_pengajuan')
             ->paginate(10)->withQueryString();
@@ -82,10 +68,6 @@ class VerifikasiPengajuanController extends Controller
         ]);
     }
 
-    /**
-     * Unduh Dokumen — GET /superadmin/verifikasi-pengajuan/{pengajuan}/dokumen/{dokumen}
-     * Melayani berkas dari disk privat setelah memverifikasi bahwa dokumen milik pengajuan ini.
-     */
     public function unduhDokumen(Pengajuan $pengajuan, DokumenPengajuan $dokumen): Response
     {
         abort_if(
@@ -100,7 +82,6 @@ class VerifikasiPengajuanController extends Controller
         return $disk->response($dokumen->path_berkas, $dokumen->nama_berkas);
     }
 
-    /** Langkah 4–5 (+A1): simpan hasil per dokumen dan kesimpulan kelengkapan. */
     public function periksa(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
         if (! in_array($pengajuan->status_pengajuan, Alur::STATUS_BISA_DIPERIKSA, true)) {
@@ -153,7 +134,6 @@ class VerifikasiPengajuanController extends Controller
 
         try {
             DB::transaction(function () use ($request, $pengajuan, $idDokumen, $status, $pegawai) {
-                // Cegah dua admin memeriksa bersamaan: status dicek ulang dengan baris terkunci.
                 $terkunci = Pengajuan::whereKey($pengajuan->id_pengajuan)->lockForUpdate()->first();
                 if (! in_array($terkunci->status_pengajuan, Alur::STATUS_BISA_DIPERIKSA, true)) {
                     throw new \RuntimeException('Status pengajuan sudah berubah.');
@@ -207,7 +187,6 @@ class VerifikasiPengajuanController extends Controller
             return;
         }
 
-        // A1: catatan perbaikan terlihat oleh pendaftar (jalur DTI punya akun).
         if ($p->jalur === 'DTI' && $p->diajukan_oleh) {
             Notifikasi::kirim($p->diajukan_oleh, 'PERLU_PERBAIKAN',
                 "Pengajuan {$p->kode_pengajuan} perlu perbaikan: {$p->catatan_perbaikan}", 'pengajuan', $p->id_pengajuan);

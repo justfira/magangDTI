@@ -16,13 +16,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Verifikasi Izin & Presensi Susulan (UC-09 / UC-11)
- * Aktor  : Mentor DTI
- * Tabel  : pengajuan_kehadiran, presensi
- *
- * Mentor hanya melihat & memverifikasi pengajuan peserta bimbingannya (peserta_magang.id_mentor).
- */
 class VerifikasiKehadiranController extends Controller
 {
     public function __construct(private KehadiranService $kehadiran)
@@ -39,7 +32,6 @@ class VerifikasiKehadiranController extends Controller
             ->whereHas('pesertaMagang', fn ($q) => $q->where('id_mentor', $idMentor));
         $total = (clone $query)->count();
         $jumlah = (clone $query)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
-        // tab "Dinas Luar" hanya peserta yang masih dinas luar hari ini; laporan lama yang tidak diajukan tampil di "Semua"
         $jumlah[PengajuanKehadiran::DINAS_LUAR] = (clone $query)->where('status', PengajuanKehadiran::DINAS_LUAR)
             ->whereDate('tanggal_kegiatan', '>=', today()->toDateString())->count();
 
@@ -54,11 +46,10 @@ class VerifikasiKehadiranController extends Controller
         return view('mentor.kehadiran.index', compact('pengajuan', 'jumlah', 'total', 'status', 'jenis'));
     }
 
-    /** UC-09 langkah 13–15 / UC-11 langkah 12–15 */
     public function setujui(Request $request, PengajuanKehadiran $pengajuanKehadiran): RedirectResponse
     {
         $peserta = $pengajuanKehadiran->pesertaMagang;
-        $this->pastikanBimbingan($peserta);                                                        // E4
+        $this->pastikanBimbingan($peserta);
         $data = $request->validate(['catatan_keputusan' => ['nullable', 'string', 'max:2000']]);
 
         if ($pengajuanKehadiran->status !== 'Menunggu Verifikasi') {
@@ -66,10 +57,10 @@ class VerifikasiKehadiranController extends Controller
         }
         $tanggal = $pengajuanKehadiran->tanggal_kegiatan;
         if ($alasan = $this->kehadiran->alasanTidakBoleh($peserta, $tanggal)) {
-            return back()->withErrors(['verifikasi' => $alasan]);                                    // UC-11 E3
+            return back()->withErrors(['verifikasi' => $alasan]);
         }
         if ($this->kehadiran->sudahTercatat($peserta, $tanggal)) {
-            return back()->withErrors(['verifikasi' => 'Peserta sudah tercatat hadir pada tanggal tersebut, pengajuan tidak dapat disetujui. Tolak pengajuan ini dengan catatan.']);   // UC-09/11 E2
+            return back()->withErrors(['verifikasi' => 'Peserta sudah tercatat hadir pada tanggal tersebut, pengajuan tidak dapat disetujui. Tolak pengajuan ini dengan catatan.']);
         }
 
         try {
@@ -80,7 +71,6 @@ class VerifikasiKehadiranController extends Controller
                     'waktu_keputusan' => now(),
                 ]);
                 if ($pengajuanKehadiran->jenis === 'SUSULAN') {
-                    // Susulan disetujui = 1 hari hadir; UNIQUE (id_peserta_magang, tanggal) mencegah kehadiran ganda.
                     Presensi::create([
                         'id_peserta_magang' => $pengajuanKehadiran->id_peserta_magang,
                         'id_pengajuan_kehadiran' => $pengajuanKehadiran->id_pengajuan_kehadiran,
@@ -102,7 +92,6 @@ class VerifikasiKehadiranController extends Controller
         return back()->with('sukses', 'Pengajuan '.strtolower($this->label($pengajuanKehadiran)).' '.$peserta->pengguna->nama_lengkap.' disetujui.');
     }
 
-    /** UC-09 A1 / UC-11 A1 — tolak dengan catatan wajib. */
     public function tolak(Request $request, PengajuanKehadiran $pengajuanKehadiran): RedirectResponse
     {
         $this->pastikanBimbingan($pengajuanKehadiran->pesertaMagang);
@@ -122,7 +111,6 @@ class VerifikasiKehadiranController extends Controller
         return back()->with('sukses', 'Pengajuan '.strtolower($this->label($pengajuanKehadiran)).' ditolak.');
     }
 
-    /** Lihat bukti pendukung izin (disimpan privat, hanya mentor peserta tsb yang boleh membuka). */
     public function lampiran(PengajuanKehadiran $pengajuanKehadiran): StreamedResponse
     {
         $this->pastikanBimbingan($pengajuanKehadiran->pesertaMagang);

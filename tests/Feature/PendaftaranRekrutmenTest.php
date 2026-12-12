@@ -17,9 +17,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * Pengujian UC-03 Mendaftar Rekrutmen DTI (FR-04).
- */
 class PendaftaranRekrutmenTest extends TestCase
 {
     use RefreshDatabase;
@@ -82,13 +79,11 @@ class PendaftaranRekrutmenTest extends TestCase
 
     public function test_pendaftaran_ditolak_jika_periode_tutup_atau_draft(): void
     {
-        // 1. Program ditutup
         $this->program->update(['status_publikasi' => 'Ditutup']);
         $this->get(route('pendaftaran.create', $this->program))
             ->assertRedirect(route('informasi-program'))
             ->assertSessionHas('gagal', 'Pendaftaran ditutup.');
 
-        // 2. Program kedaluwarsa tanggalnya
         $this->program->update([
             'status_publikasi' => 'Dipublikasikan',
             'tanggal_buka' => now()->subDays(10)->toDateString(),
@@ -98,7 +93,6 @@ class PendaftaranRekrutmenTest extends TestCase
             ->assertRedirect(route('informasi-program'))
             ->assertSessionHas('gagal', 'Pendaftaran ditutup.');
 
-        // 3. POST saat ditutup juga ditolak
         $this->post(route('pendaftaran.store', $this->program), [])
             ->assertRedirect(route('informasi-program'))
             ->assertSessionHas('gagal', 'Pendaftaran ditutup.');
@@ -133,7 +127,6 @@ class PendaftaranRekrutmenTest extends TestCase
             'jurusan_prodi' => 'SI',
             'dokumen' => [
                 $this->syaratPdf->id_syarat => UploadedFile::fake()->create('cv.pdf', 500, 'application/pdf'),
-                // syaratFoto tidak diunggah
             ],
         ]);
 
@@ -142,7 +135,6 @@ class PendaftaranRekrutmenTest extends TestCase
 
     public function test_validasi_format_dan_ukuran_berkas_salah(): void
     {
-        // Syarat PDF diunggah file teks/gambar, Syarat Foto diunggah PDF
         $response = $this->post(route('pendaftaran.store', $this->program), [
             'nama_lengkap' => 'Budi Santoso',
             'email' => 'budi@test.com',
@@ -153,8 +145,8 @@ class PendaftaranRekrutmenTest extends TestCase
             'institusi_asal' => 'Unand',
             'jurusan_prodi' => 'SI',
             'dokumen' => [
-                $this->syaratPdf->id_syarat => UploadedFile::fake()->create('cv.png', 500, 'image/png'), // Salah: harus PDF
-                $this->syaratFoto->id_syarat => UploadedFile::fake()->create('foto.pdf', 500, 'application/pdf'), // Salah: harus JPG/PNG
+                $this->syaratPdf->id_syarat => UploadedFile::fake()->create('cv.png', 500, 'image/png'),
+                $this->syaratFoto->id_syarat => UploadedFile::fake()->create('foto.pdf', 500, 'application/pdf'),
             ],
         ]);
 
@@ -163,7 +155,6 @@ class PendaftaranRekrutmenTest extends TestCase
             "dokumen.{$this->syaratFoto->id_syarat}",
         ]);
 
-        // Uji batas ukuran berkas melebihi 2 MB (2049 KB)
         $responseUkuran = $this->post(route('pendaftaran.store', $this->program), [
             'nama_lengkap' => 'Budi Santoso',
             'email' => 'budi@test.com',
@@ -234,13 +225,11 @@ class PendaftaranRekrutmenTest extends TestCase
         $response->assertRedirect(route('peserta.pendaftaran.index'))
             ->assertSessionHas('sukses', 'Pendaftaran berhasil dikirim.');
 
-        // User terotentikasi otomatis
         $this->assertAuthenticated();
         $user = auth()->user();
         $this->assertEquals('rani@test.com', $user->email);
         $this->assertEquals(\App\Support\Peran::PESERTA, $user->kodePeran());
 
-        // Cek data di database
         $this->assertDatabaseHas('pengguna', ['email' => 'rani@test.com', 'nama_lengkap' => 'Rani Putri']);
         $this->assertDatabaseHas('pengajuan', [
             'id_program' => $this->program->id_program,
@@ -254,11 +243,9 @@ class PendaftaranRekrutmenTest extends TestCase
             'institusi_asal' => 'Universitas Andalas',
         ]);
 
-        // Cek format kode pengajuan
         $pengajuan = Pengajuan::where('diajukan_oleh', $user->id_pengguna)->first();
         $this->assertMatchesRegularExpression('/^DTI-\d{4}-\d{4}$/', $pengajuan->kode_pengajuan);
 
-        // Cek penyimpanan berkas fisik di disk local privat
         $dokumenList = DokumenPengajuan::where('id_pengajuan', $pengajuan->id_pengajuan)->get();
         $this->assertCount(2, $dokumenList);
         foreach ($dokumenList as $dok) {
@@ -320,15 +307,13 @@ class PendaftaranRekrutmenTest extends TestCase
             'diajukan_oleh' => $user->id_pengguna,
             'kode_pengajuan' => 'DTI-2026-0001',
             'jalur' => 'DTI',
-            'status_pengajuan' => 'Diajukan', // Masih Diajukan
+            'status_pengajuan' => 'Diajukan',
             'tanggal_pengajuan' => now(),
         ]);
 
-        // Ditolak jika status masih Diajukan
         $this->actingAs($user)->get(route('peserta.pendaftaran.edit', $pengajuan))
             ->assertForbidden();
 
-        // Diizinkan jika status Perlu Perbaikan
         $pengajuan->update([
             'status_pengajuan' => 'Perlu Perbaikan',
             'catatan_perbaikan' => 'CV buram, harap perbarui.',
@@ -371,7 +356,6 @@ class PendaftaranRekrutmenTest extends TestCase
             'jurusan_prodi' => 'Sistem Informasi',
         ]);
 
-        // Berkas lama
         $pathLama = 'dokumen-pengajuan/' . $pengajuan->id_pengajuan . '/cv_lama.pdf';
         Storage::disk('local')->put($pathLama, 'konten lama');
 
@@ -387,7 +371,6 @@ class PendaftaranRekrutmenTest extends TestCase
             'catatan_pemeriksaan' => 'Buram',
         ]);
 
-        // Kirim perbaikan: ubah no_hp dan unggah CV baru
         $response = $this->actingAs($user)->put(route('peserta.pendaftaran.update', $pengajuan), [
             'nama_lengkap' => 'Rani Putri Update',
             'no_hp' => '081299999999',
@@ -402,23 +385,19 @@ class PendaftaranRekrutmenTest extends TestCase
         $response->assertRedirect(route('peserta.pendaftaran.index'))
             ->assertSessionHas('sukses', 'Perbaikan berhasil dikirim.');
 
-        // Status kembali menjadi Diajukan
         $pengajuan->refresh();
         $this->assertEquals('Diajukan', $pengajuan->status_pengajuan);
 
-        // Data diri terupdate
         $calon->refresh();
         $this->assertEquals('Rani Putri Update', $calon->nama_lengkap);
         $this->assertEquals('081299999999', $calon->no_hp);
 
-        // Record dokumen_pengajuan tertimpa (tetap 1 record untuk syarat ini)
         $this->assertEquals(1, DokumenPengajuan::where('id_pengajuan', $pengajuan->id_pengajuan)->where('id_syarat', $this->syaratPdf->id_syarat)->count());
         $dokumenBaru = DokumenPengajuan::find($dokumenLama->id_dokumen);
         $this->assertEquals('cv_baru.pdf', $dokumenBaru->nama_berkas);
         $this->assertNull($dokumenBaru->hasil_pemeriksaan);
         $this->assertNull($dokumenBaru->catatan_pemeriksaan);
 
-        // Berkas lama di disk terhapus, berkas baru ada
         Storage::disk('local')->assertMissing($pathLama);
         Storage::disk('local')->assertExists($dokumenBaru->path_berkas);
     }
@@ -473,19 +452,15 @@ class PendaftaranRekrutmenTest extends TestCase
             'uploaded_at' => now(),
         ]);
 
-        // 1. Pemilik bisa mengunduh
         $this->actingAs($pemilik)->get(route('pengajuan.dokumen.unduh', $dokumen))
             ->assertOk();
 
-        // 2. Superadmin bisa mengunduh
         $this->actingAs($superadmin)->get(route('pengajuan.dokumen.unduh', $dokumen))
             ->assertOk();
 
-        // 3. Peserta lain DITOLAK 403
         $this->actingAs($pesertaLain)->get(route('pengajuan.dokumen.unduh', $dokumen))
             ->assertForbidden();
 
-        // 4. Pengunjung tanpa login diarahkan ke login
         auth()->logout();
         $this->get(route('pengajuan.dokumen.unduh', $dokumen))
             ->assertRedirect(route('login'));
@@ -522,7 +497,6 @@ class PendaftaranRekrutmenTest extends TestCase
             'jurusan_prodi' => 'Sistem Informasi',
         ]);
 
-        // Daftar lagi dengan email baru, tapi NIM sama pada program yang sama -> ditolak
         $response = $this->post(route('pendaftaran.store', $this->program), [
             'nama_lengkap' => 'Rani Kedua',
             'email' => 'rani2@dti.test',

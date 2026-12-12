@@ -23,23 +23,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Manajemen Akun & Hak Akses (UC-17)
- * Aktor  : Superadmin
- * Tabel  : pengguna, pegawai, peran, peserta_magang
- *
- * Hak akses ditentukan oleh PERAN akun (RBAC): Superadmin, Mentor, Kepala Seksi, Direktur, Peserta.
- * Hanya Superadmin yang boleh membuat akun pegawai, mengubah peran (hak akses), dan menonaktifkan akun.
- * Semua perubahan akun wajib diverifikasi dengan password Superadmin yang sedang login.
- *
- * Status : akun pegawai SELESAI. Aktivasi peserta diterima (pesertaDiterima & aktivasiPeserta) masih kerangka.
- */
 class AkunController extends Controller
 {
-    /** Peran yang boleh diberikan ke akun pegawai, beserta tabel yang butuh seksi. */
     private const PERLU_SEKSI = [KodePeran::MENTOR, KodePeran::KEPALA_SEKSI];
 
-    /** Daftar akun beserta peran & status, dengan filter peran/status/kata kunci. */
     public function index(Request $request): View
     {
         $akun = Pengguna::with(['peran', 'pegawai.seksi', 'pesertaMagang:id_peserta_magang,id_pengguna,status_magang'])
@@ -52,7 +39,6 @@ class AkunController extends Controller
             ->orderBy('id_peran')->orderBy('nama_lengkap')
             ->paginate(15)->withQueryString();
 
-        // Ringkasan hak akses: menu yang didapat tiap peran + jumlah akunnya.
         $daftarPeran = Peran::withCount([
             'pengguna as jumlah_aktif' => fn ($q) => $q->where('status_akun', 'Aktif'),
             'pengguna as jumlah_nonaktif' => fn ($q) => $q->where('status_akun', '!=', 'Aktif'),
@@ -68,7 +54,6 @@ class AkunController extends Controller
         ]);
     }
 
-    /** Form tambah akun pegawai. */
     public function create(Request $request): View
     {
         $data = $this->dataForm(new Pengguna(['status_akun' => 'Aktif']));
@@ -77,7 +62,6 @@ class AkunController extends Controller
         return view('superadmin.akun.form', $data);
     }
 
-    /** Validasi, cek email unik, simpan pengguna (password di-hash) + pegawai dalam satu transaksi. */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->aturan($request), $this->pesan());
@@ -102,7 +86,6 @@ class AkunController extends Controller
         return redirect()->route('superadmin.akun.index')->with('sukses', 'Akun berhasil dibuat.');
     }
 
-    /** Form ubah akun pegawai (termasuk mengganti peran/hak akses). */
     public function edit(Pengguna $pengguna): View
     {
         $this->pastikanAkunPegawai($pengguna);
@@ -110,7 +93,6 @@ class AkunController extends Controller
         return view('superadmin.akun.form', $this->dataForm($pengguna->load('peran', 'pegawai')));
     }
 
-    /** Simpan perubahan data, peran (hak akses), dan kata sandi (opsional). */
     public function update(Request $request, Pengguna $pengguna): RedirectResponse
     {
         $this->pastikanAkunPegawai($pengguna);
@@ -146,7 +128,6 @@ class AkunController extends Controller
         return redirect()->route('superadmin.akun.index')->with('sukses', 'Perubahan akun berhasil disimpan.');
     }
 
-    /** status_akun = Nonaktif. Akun nonaktif tidak bisa login, dan sesi yang sedang berjalan diakhiri (PastikanAkunAktif). */
     public function nonaktifkan(Request $request, Pengguna $pengguna): RedirectResponse
     {
         if ($pengguna->is(auth()->user())) {
@@ -165,7 +146,6 @@ class AkunController extends Controller
         return back()->with('sukses', 'Akun berhasil dinonaktifkan.');
     }
 
-    /** Aktifkan kembali akun yang dinonaktifkan. */
     public function aktifkan(Request $request, Pengguna $pengguna): RedirectResponse
     {
         if ($gagal = $this->gagalVerifikasi($request)) {
@@ -177,27 +157,16 @@ class AkunController extends Controller
         return back()->with('sukses', 'Akun berhasil diaktifkan kembali.');
     }
 
-    /** Halaman Hak Akses sudah digabung ke Manajemen Akun; alamat lama diarahkan ke sana. */
     public function hakAkses(): RedirectResponse
     {
         return redirect()->route('superadmin.akun.index');
     }
-
-    // =========================================================================
-    // UC-06 — Aktivasi Peserta Magang
-    // =========================================================================
 
     private const TAB_PESERTA = [
         'menunggu' => 'Menunggu Aktivasi',
         'riwayat'  => 'Sudah Diaktifkan',
     ];
 
-    /**
-     * Daftar Peserta Diterima — GET /superadmin/akun/peserta-diterima
-     *
-     * Tab "Menunggu": keputusan = Diterima, belum punya peserta_magang.
-     * Tab "Riwayat" : sudah punya peserta_magang.
-     */
     public function pesertaDiterima(Request $request): View
     {
         $tab  = array_key_exists($request->query('tab'), self::TAB_PESERTA)
@@ -249,41 +218,17 @@ class AkunController extends Controller
         ]);
     }
 
-    /**
-     * Aktifkan Peserta Magang — POST /superadmin/akun/peserta-diterima/{keputusan}
-     *
-     * Alur:
-     *  1. Guard: keputusan = Diterima.
-     *  2. Guard (pre-check): belum punya peserta_magang.
-     *  3. Validasi tanggal mulai dan selesai.
-     *  4. DB::transaction + lockForUpdate (cegah double-submit):
-     *     a. DTI  → ambil akun dari pengajuan.diajukan_oleh, pastikan peran PESERTA.
-     *     b. INSTITUSI → cari email di pengguna; jika tidak ada, buat akun baru peran PESERTA.
-     *     c. Buat peserta_magang.
-     *  5. Log aktivitas.
-     *  6. Notifikasi lonceng ke peserta (di luar transaksi).
-     *  7. Redirect dengan flash sukses.
-     *
-     * Catatan password INSTITUSI:
-     *  - Password acak 16 karakter di-hash dengan Hash::make().
-     *  - Ditampilkan SEKALI di flash session superadmin (bukan di log, bukan di URL).
-     *  - Superadmin menyampaikan ke peserta secara langsung/offline.
-     *  - Tidak ada mekanisme email di proyek ini.
-     */
     public function aktivasiPeserta(Request $request, KeputusanPenerimaan $keputusan): RedirectResponse
     {
-        // ── A1: keputusan harus Diterima ──────────────────────────────────
         abort_if($keputusan->keputusan !== 'Diterima', 403,
             'Hanya peserta dengan keputusan Diterima yang dapat diaktifkan.');
 
-        // ── A2: pre-check duplikasi (sebelum validasi form) ───────────────
         if ($keputusan->pesertaMagang()->exists()) {
             return redirect()
                 ->route('superadmin.akun.diterima', ['tab' => 'riwayat'])
                 ->with('gagal', 'Peserta ini sudah pernah diaktifkan sebelumnya.');
         }
 
-        // ── Validasi form tanggal ─────────────────────────────────────────
         $data = $request->validate([
             'tanggal_mulai'   => ['required', 'date', 'after_or_equal:today'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
@@ -296,7 +241,6 @@ class AkunController extends Controller
             'tanggal_selesai.after_or_equal'  => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
         ]);
 
-        // ── Load relasi calon + pengajuan ─────────────────────────────────
         $keputusan->load([
             'calon:id_calon,id_pengajuan,nama_lengkap,email,nomor_induk_pendidikan',
             'calon.pengajuan:id_pengajuan,jalur,diajukan_oleh',
@@ -307,30 +251,24 @@ class AkunController extends Controller
         $nama    = $calon?->nama_lengkap ?? "Calon #{$keputusan->id_calon}";
         $idAdmin = auth()->id();
 
-        // ── Transaksi dengan row-level lock ───────────────────────────────
         $hasilAktivasi = null;
 
         try {
             $hasilAktivasi = DB::transaction(function () use ($keputusan, $calon, $jalur, $data, $idAdmin) {
-
-                // Lock baris keputusan — cegah dua request bersamaan.
                 $terkunci = KeputusanPenerimaan::whereKey($keputusan->id_keputusan)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                // Guard final di dalam transaksi (setelah lock).
                 if ($terkunci->pesertaMagang()->exists()) {
                     return ['status' => 'duplikat'];
                 }
 
-                // ── Tentukan akun peserta ──────────────────────────────
                 $idPengguna     = null;
                 $emailAkun      = null;
-                $passwordBaru   = null;    // null = pakai akun lama
+                $passwordBaru   = null;
                 $akunBaruDibuat = false;
 
                 if ($jalur === 'DTI') {
-                    // Ambil akun pendaftar dari pengajuan.diajukan_oleh
                     $idPendaftar = $calon?->pengajuan?->diajukan_oleh;
                     if (! $idPendaftar) {
                         return ['status' => 'error', 'pesan' => 'Akun pendaftar DTI tidak ditemukan pada pengajuan ini.'];
@@ -351,7 +289,6 @@ class AkunController extends Controller
                     $emailAkun  = $akunPendaftar->email;
 
                 } else {
-                    // Jalur INSTITUSI — cari atau buat akun berdasarkan email calon
                     $emailCalon = $calon?->email;
                     if (! $emailCalon) {
                         return ['status' => 'error', 'pesan' => 'Email calon peserta institusi tidak ditemukan.'];
@@ -360,7 +297,6 @@ class AkunController extends Controller
                     $akunLama = Pengguna::with('peran')->where('email', $emailCalon)->first();
 
                     if ($akunLama) {
-                        // Email sudah terdaftar — hanya boleh lanjut jika peran PESERTA
                         if ($akunLama->kodePeran() !== KodePeran::PESERTA) {
                             return [
                                 'status' => 'error',
@@ -372,13 +308,11 @@ class AkunController extends Controller
                         $emailAkun  = $akunLama->email;
 
                     } else {
-                        // Buat akun baru peran PESERTA
                         $idPeranPeserta = Peran::where('kode_peran', KodePeran::PESERTA)->value('id_peran');
                         if (! $idPeranPeserta) {
                             return ['status' => 'error', 'pesan' => 'Konfigurasi peran PESERTA tidak ditemukan. Hubungi administrator.'];
                         }
 
-                        // Password acak aman (tidak pernah dicatat ke log atau tabel riwayat)
                         $passwordBaru = $this->buatPasswordSementara();
 
                         $penggunaBaru = Pengguna::create([
@@ -395,17 +329,14 @@ class AkunController extends Controller
                     }
                 }
 
-                // ── Buat record peserta_magang ─────────────────────────
                 $peserta = PesertaMagang::create([
                     'id_keputusan'      => $keputusan->id_keputusan,
                     'id_pengguna'       => $idPengguna,
                     'tanggal_mulai'     => $data['tanggal_mulai'],
                     'tanggal_selesai'   => $data['tanggal_selesai'],
                     'status_magang'     => 'Belum Mulai',
-                    // id_seksi, id_mentor, ditetapkan_oleh, tanggal_penempatan → NULL (diisi UC-07)
                 ]);
 
-                // ── Catat riwayat aktivasi ke database audit ───────────
                 $keteranganAudit = $akunBaruDibuat
                     ? "Peserta diaktifkan melalui jalur {$jalur}; akun baru PESERTA dibuat dengan periode {$data['tanggal_mulai']} s.d. {$data['tanggal_selesai']}."
                     : "Peserta diaktifkan melalui jalur {$jalur} menggunakan akun terdaftar ({$emailAkun}) untuk periode {$data['tanggal_mulai']} s.d. {$data['tanggal_selesai']}.";
@@ -423,7 +354,7 @@ class AkunController extends Controller
                     'id_pengguna'   => $idPengguna,
                     'email_akun'    => $emailAkun,
                     'id_peserta'    => $peserta->id_peserta_magang,
-                    'password_baru' => $passwordBaru,   // null jika pakai akun lama
+                    'password_baru' => $passwordBaru,
                     'akun_baru'     => $akunBaruDibuat,
                 ];
             });
@@ -438,7 +369,6 @@ class AkunController extends Controller
                 ->with('gagal', 'Aktivasi gagal karena kesalahan sistem. Silakan coba lagi atau hubungi administrator.');
         }
 
-        // ── Tangani hasil transaksi ───────────────────────────────────────
         if (($hasilAktivasi['status'] ?? '') === 'duplikat') {
             return redirect()
                 ->route('superadmin.akun.diterima', ['tab' => 'riwayat'])
@@ -450,7 +380,6 @@ class AkunController extends Controller
                 ->with('gagal', $hasilAktivasi['pesan'] ?? 'Aktivasi gagal.');
         }
 
-        // ── Log aktivitas ─────────────────────────────────────────────────
         Log::channel('aktivitas')->info('peserta_diaktifkan', [
             'id_keputusan'    => $keputusan->id_keputusan,
             'id_calon'        => $keputusan->id_calon,
@@ -461,7 +390,6 @@ class AkunController extends Controller
             'oleh'            => auth()->id(),
         ]);
 
-        // ── Notifikasi ke peserta (di luar transaksi — kegagalan tidak rollback) ──
         try {
             Notifikasi::kirim(
                 $hasilAktivasi['id_pengguna'],
@@ -472,9 +400,8 @@ class AkunController extends Controller
                 'peserta_magang',
                 $hasilAktivasi['id_peserta'],
             );
-        } catch (\Throwable) { /* notifikasi gagal tidak memblokir */ }
+        } catch (\Throwable) { }
 
-        // ── Flash pop-up modal sukses aktivasi (satu kali via session flash) ──
         $akunBaru = (bool) $hasilAktivasi['akun_baru'];
 
         return redirect()
@@ -495,9 +422,6 @@ class AkunController extends Controller
             ]);
     }
 
-    /**
-     * Halaman Detail Peserta yang Sudah Diaktifkan — GET /superadmin/akun/peserta/{pesertaMagang}
-     */
     public function detailPeserta(PesertaMagang $pesertaMagang): View
     {
         $pesertaMagang->load([
@@ -531,9 +455,6 @@ class AkunController extends Controller
         ]);
     }
 
-    /**
-     * Buat Ulang / Reset Password Sementara Peserta — POST /superadmin/akun/peserta/{pesertaMagang}/reset-password
-     */
     public function resetPasswordPeserta(PesertaMagang $pesertaMagang): RedirectResponse
     {
         $pesertaMagang->load(['pengguna.peran', 'keputusan.calon']);
@@ -601,7 +522,6 @@ class AkunController extends Controller
             ]);
     }
 
-    /** Hasilkan password sementara acak 12 karakter yang aman dan memenuhi aturan sandi sistem. */
     private function buatPasswordSementara(): string
     {
         $hurufBesar = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -629,9 +549,6 @@ class AkunController extends Controller
         return implode('', $karakter);
     }
 
-    // ---------------------------------------------------------------- pembantu
-
-    /** Ubah akun hanya untuk akun pegawai; akun peserta cukup diaktifkan/dinonaktifkan. */
     private function pastikanAkunPegawai(Pengguna $pengguna): void
     {
         abort_unless($pengguna->punyaPeran(...KodePeran::PEGAWAI), 404);
@@ -665,7 +582,6 @@ class AkunController extends Controller
         ];
     }
 
-    /** Data tabel pegawai; seksi hanya disimpan untuk peran yang butuh seksi. */
     private function dataPegawai(array $data): array
     {
         return [
@@ -675,7 +591,6 @@ class AkunController extends Controller
         ];
     }
 
-    /** Alasan peran akun ini tidak boleh diganti (null = boleh). */
     private function alasanTolakUbahPeran(Pengguna $pengguna): ?string
     {
         return match (true) {
@@ -688,10 +603,6 @@ class AkunController extends Controller
         };
     }
 
-    /**
-     * Verifikasi password Superadmin yang sedang login sebelum menambah, mengubah, menonaktifkan, atau mengaktifkan akun.
-     * Mengembalikan redirect berisi pesan bila gagal, atau null bila lolos.
-     */
     private function gagalVerifikasi(Request $request): ?RedirectResponse
     {
         $sandi = (string) $request->input('verifikasi_password', '');

@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Cek status & perbaikan permohonan institusi tanpa akun (kode permohonan + email narahubung). */
 class StatusPermohonanInstitusiTest extends TestCase
 {
     use RefreshDatabase;
@@ -85,14 +84,13 @@ class StatusPermohonanInstitusiTest extends TestCase
 
     public function test_masuk_dengan_kode_dan_email_menampilkan_catatan_perbaikan(): void
     {
-        // email tidak peka huruf besar/kecil, kode boleh huruf kecil
         $this->masuk('ins-2026-0001', 'AKADEMIK@pnp.ac.id')->assertRedirect(route('publik.permohonan.status'));
 
         $this->get('/permohonan-institusi/status')->assertOk()
             ->assertSee('Surat belum ditandatangani pimpinan.')
             ->assertSee('Tanpa tanda tangan')
             ->assertSee('Perbaiki Permohonan')
-            ->assertDontSee('Admin');   // nama pegawai tidak ditampilkan ke publik
+            ->assertDontSee('Admin');
     }
 
     public function test_percobaan_dibatasi(): void
@@ -113,16 +111,14 @@ class StatusPermohonanInstitusiTest extends TestCase
 
         $p = $this->p->fresh();
         $this->assertSame('Diajukan', $p->status_pengajuan);
-        $this->assertSame('Politeknik Negeri Padang', $p->nama_institusi);   // nama dikunci
+        $this->assertSame('Politeknik Negeri Padang', $p->nama_institusi);
         $this->assertSame('12/PNP/2026-REV', $p->nomor_surat);
         $this->assertSame(['Aulia Rahma', 'Bima Saputra'], $p->calonPeserta()->orderBy('id_calon')->pluck('nama_lengkap')->all());
-        $this->assertSame(2, $p->dokumenPengajuan()->count());   // surat lama tetap tersimpan sebagai riwayat
+        $this->assertSame(2, $p->dokumenPengajuan()->count());
         $this->assertTrue(Notifikasi::where('id_pengguna', $this->admin->id_pengguna)->where('jenis', 'PERBAIKAN_INSTITUSI')->exists());
 
-        // setelah terkirim, form perbaikan tidak bisa dibuka lagi
         $this->get('/permohonan-institusi/perbaikan')->assertRedirect(route('publik.permohonan.status'));
 
-        // Superadmin bisa memeriksa ulang: timeline "Diajukan ulang"
         $this->actingAs($this->admin)->get(route('superadmin.verifikasi.show', $p))->assertOk()
             ->assertSee('Diajukan ulang')->assertSee('surat-revisi.pdf');
     }
@@ -165,7 +161,7 @@ class StatusPermohonanInstitusiTest extends TestCase
         $this->masuk();
         $this->get('/permohonan-institusi/status')->assertOk()
             ->assertSee('Hasil keputusan')->assertSee('Diterima')
-            ->assertDontSee('Catatan internal kasi');   // rekomendasi internal tidak bocor
+            ->assertDontSee('Catatan internal kasi');
     }
 
     public function test_keluar_menghapus_akses(): void

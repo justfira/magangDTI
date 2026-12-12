@@ -194,7 +194,6 @@ class LogbookTest extends TestCase
 
         [$user, $peserta] = $this->buatPeserta('LB-CRT-01', $this->mentor1, 'Aktif', 'Peserta Aktif');
 
-        // Gagal jika tanggal di luar periode magang atau uraian terlalu singkat
         $this->actingAs($user)
             ->post(route('peserta.logbook.store'), [
                 'tanggal_kegiatan' => now()->subDays(25)->toDateString(),
@@ -202,7 +201,6 @@ class LogbookTest extends TestCase
             ])
             ->assertSessionHasErrors(['tanggal_kegiatan', 'uraian_aktivitas']);
 
-        // Berhasil membuat logbook baru
         $tanggalValid = now()->subDays(1)->toDateString();
         $this->actingAs($user)
             ->post(route('peserta.logbook.store'), [
@@ -223,7 +221,6 @@ class LogbookTest extends TestCase
         $this->assertSame('logbook', $notif->jenis_entitas);
         $this->assertSame($logbook->id_logbook, $notif->id_entitas);
 
-        // Gagal duplikasi pada tanggal yang sama
         $this->actingAs($user)
             ->post(route('peserta.logbook.store'), [
                 'tanggal_kegiatan' => $tanggalValid,
@@ -255,14 +252,12 @@ class LogbookTest extends TestCase
             'waktu_periksa' => now()->subDays(2),
         ]);
 
-        // Peserta lain ditolak 403
         $this->actingAs($user2)->get(route('peserta.logbook.show', $logbookRevisi))->assertForbidden();
         $this->actingAs($user2)->get(route('peserta.logbook.edit', $logbookRevisi))->assertForbidden();
         $this->actingAs($user2)->put(route('peserta.logbook.update', $logbookRevisi), [
             'uraian_aktivitas' => 'Akses tidak sah peserta lain.',
         ])->assertForbidden();
 
-        // Logbook berstatus Dikirim tidak dapat diedit/direvisi
         $this->actingAs($user1)
             ->get(route('peserta.logbook.edit', $logbookDikirim))
             ->assertRedirect(route('peserta.logbook.index'))
@@ -274,7 +269,6 @@ class LogbookTest extends TestCase
             ->assertRedirect(route('peserta.logbook.index'))
             ->assertSessionHas('info');
 
-        // Logbook berstatus Perlu Perbaikan berhasil direvisi
         $this->actingAs($user1)->get(route('peserta.logbook.edit', $logbookRevisi))->assertOk();
         $this->actingAs($user1)
             ->put(route('peserta.logbook.update', $logbookRevisi), [
@@ -313,14 +307,12 @@ class LogbookTest extends TestCase
             'waktu_kirim' => now()->subDays(2),
         ]);
 
-        // Mentor 1 hanya melihat bimbingannya sendiri di index
         $this->actingAs($this->mentor1User)
             ->get(route('mentor.logbook.index'))
             ->assertOk()
             ->assertSee('Budi Bimbingan M1')
             ->assertDontSee('Sari Bimbingan M2');
 
-        // Mentor 2 ditolak 403 saat melihat atau memeriksa logbook bimbingan Mentor 1
         $this->actingAs($this->mentor2User)
             ->get(route('mentor.logbook.show', $logbookM1))
             ->assertForbidden();
@@ -330,7 +322,6 @@ class LogbookTest extends TestCase
             ])
             ->assertForbidden();
 
-        // Gagal jika Perlu Perbaikan tanpa catatan_mentor
         $this->actingAs($this->mentor1User)
             ->post(route('mentor.logbook.periksa', $logbookM1), [
                 'keputusan' => 'Perlu Perbaikan',
@@ -338,7 +329,6 @@ class LogbookTest extends TestCase
             ])
             ->assertSessionHasErrors('catatan_mentor');
 
-        // Berhasil menandai Perlu Perbaikan + catatan
         $this->actingAs($this->mentor1User)
             ->post(route('mentor.logbook.periksa', $logbookM1), [
                 'keputusan' => 'Perlu Perbaikan',
@@ -352,7 +342,6 @@ class LogbookTest extends TestCase
         $this->assertSame('Tambahkan rincian kendala teknis.', $logbookM1->catatan_mentor);
         $this->assertNotNull($logbookM1->waktu_periksa);
 
-        // Tidak dapat diperiksa ulang bila status belum kembali Dikirim
         $this->actingAs($this->mentor1User)
             ->post(route('mentor.logbook.periksa', $logbookM1), [
                 'keputusan' => 'Disetujui',
@@ -360,7 +349,6 @@ class LogbookTest extends TestCase
             ->assertRedirect(route('mentor.logbook.index'))
             ->assertSessionHas('info');
 
-        // Peserta kirim revisi, lalu mentor menyetujui
         $this->actingAs($pesertaUser1)
             ->put(route('peserta.logbook.update', $logbookM1), [
                 'uraian_aktivitas' => 'Membuat halaman daftar logbook dan mendokumentasikan kendala migrasi.',
