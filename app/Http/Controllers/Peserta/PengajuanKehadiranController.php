@@ -64,7 +64,7 @@ class PengajuanKehadiranController extends Controller
         ], [
             'alasan.required' => 'Kegiatan dinas luar wajib diisi.',
             'alasan.min' => 'Kegiatan dinas luar minimal 10 karakter.',
-            'foto.required' => 'Foto bukti kegiatan dinas luar wajib dilampirkan.',
+            'foto.required' => 'Ambil foto bukti kegiatan dinas luar langsung dengan kamera.',
             'foto.mimes' => 'Foto bukti harus berupa gambar JPG, PNG, atau WEBP.',
             'foto.max' => 'Ukuran foto maksimal '.intdiv($maksKb, 1024).' MB.',
         ]);

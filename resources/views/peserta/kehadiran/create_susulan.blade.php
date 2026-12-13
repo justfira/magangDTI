@@ -58,19 +58,12 @@
             <label>Kegiatan dinas luar
                 <textarea name="alasan" rows="3" placeholder="Contoh: mendampingi tim DTI instalasi jaringan di Fakultas Teknik.">{{ old('alasan') }}</textarea>
             </label>
-            <label>Foto bukti kegiatan (wajib)
-                <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" capture="environment"
-                       data-kompres-foto data-pratinjau="#pratinjau-foto">
-            </label>
-            <img id="pratinjau-foto" class="pr-pratinjau" alt="Pratinjau foto bukti" hidden>
-            <p class="redup">Ambil foto di lokasi kegiatan. Foto diperkecil otomatis sebelum dikirim
-                (maks. {{ intdiv($maksFotoKb, 1024) }} MB) dan hanya dapat dilihat oleh mentor Anda.</p>
+            @include('peserta.kehadiran._kamera')
             <div class="aksi">
                 <a href="{{ route('peserta.kehadiran.index') }}">Batal</a>
-                <button class="btn">Kirim Laporan Dinas Luar</button>
+                <button class="btn" type="submit" disabled>Kirim Laporan Dinas Luar</button>
             </div>
         </form>
-        @include('peserta.kehadiran._kompres_foto')
         @include('peserta.presensi._lokasi')
     @endif
 </div>

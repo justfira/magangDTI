@@ -13,7 +13,9 @@
                 tampil('Browser tidak mengizinkan akses lokasi. Buka sistem lewat HTTPS (atau http://127.0.0.1) lalu coba lagi.');
                 return;
             }
-            const tombol = form.querySelector('button');
+            const tombol = form.querySelector('button:not([type]), button[type="submit"]');
+            const kamera = form.querySelector('[data-kamera]');
+            if (kamera) kamera.disabled = true;
             tombol.disabled = true;
             tampil('Mengambil lokasi Anda…');
 
@@ -29,6 +31,7 @@
                 form.submit();
             }, (err) => {
                 tombol.disabled = false;
+                if (kamera) kamera.disabled = false;
                 tampil(err.code === err.PERMISSION_DENIED
                     ? 'Lokasi diperlukan untuk melakukan presensi. Izinkan akses lokasi di browser Anda.'
                     : 'Lokasi tidak dapat diperoleh. Pastikan GPS/layanan lokasi aktif lalu coba lagi.');

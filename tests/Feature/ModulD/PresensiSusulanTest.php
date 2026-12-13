@@ -237,7 +237,8 @@ class PresensiSusulanTest extends TestCase
     public function test_halaman_form_menampilkan_langkah_sesuai_tahap(): void
     {
         $this->actingAs($this->akun('peserta@mail.test'))->get('/peserta/pengajuan-kehadiran/create?jenis=SUSULAN')
-            ->assertOk()->assertSee('Kirim Laporan Dinas Luar')->assertDontSee('Ajukan Presensi Susulan</button>', false);
+            ->assertOk()->assertSee('Buka Kamera')->assertDontSee('type="file"', false)
+            ->assertSee('Kirim Laporan Dinas Luar')->assertDontSee('Ajukan Presensi Susulan</button>', false);
         $this->lapor();
         $this->get('/peserta/pengajuan-kehadiran/create?jenis=SUSULAN')
             ->assertOk()->assertSee('Ajukan Presensi Susulan')->assertSee('Laporan dinas luar hari ini');
