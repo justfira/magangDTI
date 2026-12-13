@@ -588,8 +588,8 @@ td .aksi-tabel, td.aksi-tabel { white-space: nowrap; }
 td .kosong { padding: 36px 16px; }
 
 nav[role=navigation] { margin-top: 16px; }
-nav[role=navigation] > div:first-child { display: none; }
-nav[role=navigation] .small, nav[role=navigation] p { font-size: 13px; color: var(--redup); margin: 0 0 8px; }
+nav[role=navigation] p { font-size: 13px; color: var(--redup); margin: 0; }
+nav[role=navigation] p b { color: var(--teks); font-weight: 600; }
 nav[role=navigation] > div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 nav[role=navigation] ul.pagination { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 nav[role=navigation] .page-link {
@@ -603,7 +603,6 @@ nav[role=navigation] .page-link:hover { border-color: var(--utama); color: var(-
 nav[role=navigation] .page-item.active .page-link { background: var(--utama-tua); border-color: var(--utama-tua); color: #fff; font-weight: 600; box-shadow: var(--bayangan-hijau); }
 nav[role=navigation] .page-item.disabled .page-link { color: var(--redup); opacity: .5; }
 nav[role=navigation] .page-link:focus { box-shadow: none; outline: 2px solid rgba(2, 154, 76, .35); }
-@media (max-width: 575px) { nav[role=navigation] > div:first-child { display: flex; } nav[role=navigation] > div:last-child { display: none; } }
 
 .form label, .login label, .kartu label { display: block; margin-bottom: 16px; font-weight: 600; font-size: 13.5px; color: var(--olive); }
 .form label small, .kartu label small { font-weight: 500; }
