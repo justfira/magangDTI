@@ -12,11 +12,7 @@
     <a class="tautan" href="#bidang">Bidang</a>
     <a class="tautan" href="#alur">Alur</a>
     <a class="tautan" href="{{ route('publik.permohonan.create') }}">Institusi</a>
-    @auth
-        <a class="btn btn-garis" href="{{ route('dashboard') }}">Dashboard</a>
-    @else
-        <a class="btn" href="{{ route('login') }}">Login</a>
-    @endauth
+    <a class="btn" href="{{ route('login') }}">Login</a>
 @endsection
 
 @section('footer-extra')
