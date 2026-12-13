@@ -329,7 +329,6 @@ class MonitoringController extends Controller
                     ->where(fn (Builder $w) => Presensi::syaratHadir($w)),
                 'presensi as tanpa_checkout_count' => fn (Builder $q) => $batas($q, 'presensi.tanggal')
                     ->where('presensi.tanggal', '<', $hariIni)
-                    ->whereNull('presensi.id_pengajuan_kehadiran')->where('presensi.sumber', '<>', 'SUSULAN')
                     ->whereNotNull('presensi.waktu_checkin')->whereNull('presensi.waktu_checkout'),
                 'pengajuanKehadiran as izin_periode_count' => fn (Builder $q) => $batas($q, 'pengajuan_kehadiran.tanggal_kegiatan')
                     ->where('pengajuan_kehadiran.tanggal_kegiatan', '<=', $hariIni)

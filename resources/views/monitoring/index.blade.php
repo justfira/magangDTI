@@ -219,7 +219,7 @@
                         @endphp
                         <div class="rekap">
                             <div class="rekap-chip">
-                                <span class="h" title="Hadir (presensi lengkap atau susulan)">H {{ $r['hadir'] }}</span>
+                                <span class="h" title="Hadir (check-in dan check-out lengkap, termasuk susulan disetujui)">H {{ $r['hadir'] }}</span>
                                 <span class="i" title="Izin disetujui mentor">I {{ $r['izin'] }}</span>
                                 <span class="t" title="Check-in tanpa check-out (belum dikoreksi)">T {{ $r['tanpa_checkout'] }}</span>
                                 <span class="a" title="Alpa: hari kerja tanpa catatan presensi atau izin">A {{ $r['alpa'] }}</span>
@@ -261,7 +261,7 @@
         <button type="button" class="tutup-info" aria-label="Tutup">×</button>
     </div>
     <ul class="daftar-arti">
-        <li><span class="rekap-chip"><span class="h">H</span></span><span><b>Hadir.</b> Datang dan sudah absen masuk dan pulang (absen susulan yang disetujui juga dihitung hadir).</span></li>
+        <li><span class="rekap-chip"><span class="h">H</span></span><span><b>Hadir.</b> Sudah absen masuk dan pulang, termasuk presensi susulan yang disetujui dan sudah check-out.</span></li>
         <li><span class="rekap-chip"><span class="i">I</span></span><span><b>Izin.</b> Tidak datang, tapi sudah diizinkan mentor.</span></li>
         <li><span class="rekap-chip"><span class="t">T</span></span><span><b>Lupa absen pulang.</b> Sudah absen masuk, tapi tidak absen pulang. Belum dihitung hadir.</span></li>
         <li><span class="rekap-chip"><span class="a">A</span></span><span><b>Tidak hadir.</b> Tidak absen dan tidak izin.</span></li>

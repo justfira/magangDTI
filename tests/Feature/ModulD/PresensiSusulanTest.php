@@ -62,6 +62,60 @@ class PresensiSusulanTest extends TestCase
         return PengajuanKehadiran::firstOrFail();
     }
 
+    public function test_susulan_disetujui_wajib_checkout_sebelum_dihitung_hadir(): void
+    {
+        $p = $this->laporDanAjukan();
+        $this->actingAs($this->akun('mentor@dti.test'))
+            ->post('/mentor/verifikasi-kehadiran/'.$p->getKey().'/setujui')->assertSessionHas('sukses');
+        $this->assertSame(0, Presensi::syaratHadir(Presensi::query())->count());
+        $this->actingAs($this->akun('peserta@mail.test'))->get('/peserta/presensi')
+            ->assertOk()->assertSee('Anda wajib check-out');
+        $this->post('/peserta/presensi/check-out', self::LUAR)->assertSessionHasErrors('presensi');
+        $this->assertNull(Presensi::firstOrFail()->waktu_checkout);
+        $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('sukses');
+        $this->assertSame(1, Presensi::syaratHadir(Presensi::query())->count());
+        $waktu = Presensi::firstOrFail()->waktu_checkout;
+        $this->travel(2)->minutes();
+        $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('info');
+        $this->assertTrue($waktu->equalTo(Presensi::firstOrFail()->waktu_checkout));
+    }
+
+    public function test_checkout_sebelum_verifikasi_diteruskan_saat_disetujui(): void
+    {
+        $p = $this->laporDanAjukan();
+        $this->get('/peserta/presensi')->assertOk()->assertSee('meskipun mentor belum memverifikasi');
+        $this->post('/peserta/presensi/check-out', self::LUAR)->assertSessionHasErrors('presensi');
+        $this->assertNull($p->fresh()->waktu_checkout);
+        $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('sukses');
+        $waktu = $p->fresh()->waktu_checkout;
+        $this->assertNotNull($waktu);
+        $this->assertSame(0, Presensi::count());
+        $this->travel(1)->minutes();
+        $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('info');
+        $this->travel(1)->days();
+        $this->actingAs($this->akun('mentor@dti.test'))
+            ->post('/mentor/verifikasi-kehadiran/'.$p->getKey().'/setujui')->assertSessionHas('sukses');
+        $presensi = Presensi::firstOrFail();
+        $this->assertTrue($waktu->equalTo($presensi->waktu_checkout));
+        $this->assertEquals($this->kantor()['latitude'], $presensi->lat_checkout);
+        $this->assertSame(1, Presensi::syaratHadir(Presensi::query())->count());
+    }
+
+    public function test_checkout_susulan_ditolak_tidak_menghasilkan_kehadiran(): void
+    {
+        $p = $this->laporDanAjukan();
+        $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('sukses');
+        $this->actingAs($this->akun('mentor@dti.test'))->post('/mentor/verifikasi-kehadiran/'.$p->getKey().'/tolak',
+            ['catatan_keputusan' => 'Bukti kegiatan tidak sesuai.'])->assertSessionHas('sukses');
+        $this->assertSame(0, Presensi::count());
+    }
+
+    public function test_laporan_dinas_luar_belum_bisa_checkout(): void
+    {
+        $this->lapor();
+        $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHasErrors('presensi');
+    }
+
     public function test_lapor_dinas_luar_menyimpan_foto_lokasi_dan_waktu(): void
     {
         $this->lapor()->assertRedirect('/peserta/pengajuan-kehadiran')->assertSessionHas('sukses');

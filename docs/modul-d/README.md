@@ -5,6 +5,17 @@ Diagram use case, activity, dan sequence: [diagram.md](diagram.md) (gambar SVG d
 
 ## 1. Status pekerjaan (GitHub Projects)
 
+### Pembaruan 13 Desember 2026
+
+- Jadwal normal **08.00–16.00**, melalui `PRESENSI_JAM_MASUK` dan `PRESENSI_JAM_PULANG`, terpisah dari batas jam akses presensi. Sebelum pukul 16.00, check-out wajib memilih keperluan (Kuliah/Kegiatan kampus/Keperluan lain) dan mengisi keterangan 10–1000 karakter. Waktu server menentukan kewajiban alasan; lokasi tetap harus di kantor. Tepat pukul 16.00 atau setelahnya tidak wajib alasan.
+- Catatan pulang lebih awal muncul di riwayat peserta, Kelola Presensi superadmin, dan Peserta Bimbingan mentor (lima catatan terbaru per peserta). Untuk susulan yang menunggu, mentor melihat catatan pada Verifikasi Izin & Susulan; catatan disalin ke presensi setelah disetujui. Check-in/out lengkap tetap dihitung hadir, tanpa menyimpulkan durasi kerja penuh.
+- Migrasi `2026_12_13_000002_add_alasan_pulang_awal.php` menyimpan jadwal pulang saat transaksi, keperluan, dan keterangan di presensi maupun pengajuan. Data lama tidak diberi alasan buatan. Jadwal per peserta dan persetujuan khusus pulang awal belum diterapkan.
+- Presensi susulan **wajib check-out** dari kantor saat pulang. Tombol tersedia setelah pengajuan susulan dikirim, baik saat menunggu verifikasi maupun setelah disetujui.
+- Jika mentor belum memverifikasi, waktu dan lokasi check-out disimpan pada pengajuan. Saat disetujui, data tersebut disalin ke presensi; pengajuan yang ditolak tidak dihitung hadir.
+- Semua presensi, termasuk susulan dan hasil koreksi, baru dihitung hadir jika check-in dan check-out lengkap. Kolom Dari Susulan hanya menghitung susulan yang lengkap. Aturan ini juga digunakan monitoring dan penyelesaian.
+- Form izin menampilkan informasi pengajuan yang sudah ada dan menonaktifkan pengiriman untuk tanggal tersebut. Tanggal lain tetap tersedia; pengajuan yang ditolak tidak memblokir pengajuan ulang. Tahap laporan dinas luar tetap dapat dilanjutkan menjadi pengajuan susulan.
+- Jalankan `php artisan migrate` untuk menambahkan kolom check-out pengajuan (`2026_12_13_000001_add_checkout_to_pengajuan_kehadiran.php`). Migrasi tidak mengisi jam pulang buatan pada data lama. Susulan lama tanpa check-out perlu dikoreksi oleh superadmin berdasarkan bukti sebelum dihitung hadir.
+
 | Issue | Pekerjaan | Hasil |
 |---|---|---|
 | #79 | Alur check-in dan check-out | ✅ `Peserta\PresensiController` |
@@ -55,7 +66,7 @@ Diagram use case, activity, dan sequence: [diagram.md](diagram.md) (gambar SVG d
 | Selama presensi susulan berjalan (Dinas Luar / Menunggu Verifikasi), check-in biasa ditutup | UC-09 | `KehadiranService::susulanBerjalan()` |
 | Mentor hanya memproses peserta bimbingannya (selain itu 403) | UC-09 E4, UC-11 E4 | `Controller::pastikanBimbingan()` |
 | Koreksi wajib alasan & bukti; data sebelum/sesudah disimpan | UC-10 A1, E1 | `KelolaPresensiController::simpanKoreksi()` |
-| Hari hadir = check-in **dan** check-out lengkap (reguler maupun hasil koreksi) + presensi susulan yang disetujui (tetap dihitung susulan walau jamnya dikoreksi); izin **tidak** dihitung hadir. Aturan yang sama dipakai Monitoring & Penyelesaian | UC-10 langkah 7–10 | `Presensi::syaratHadir()`, `KehadiranService::rekapBulanan()` |
+| Hari hadir = check-in **dan** check-out lengkap, termasuk susulan yang disetujui dan hasil koreksi. Susulan tetap dikenali setelah dikoreksi, tetapi wajib lengkap agar dihitung hadir; izin **tidak** dihitung hadir. Aturan yang sama dipakai Monitoring & Penyelesaian | UC-10 langkah 7–10 | `Presensi::syaratHadir()`, `KehadiranService::rekapBulanan()` |
 | Koreksi ditolak bila jam tidak berubah; presensi yang dikoreksi tanpa check-out masih bisa di-check-out peserta hari itu | UC-10 A1/E2 | `simpanKoreksi()`, `PresensiController::checkOut()` |
 | Lampiran izin, foto dinas luar & bukti koreksi disimpan **privat** (tidak bisa dibuka lewat URL publik) | keamanan | disk `local` (`storage/app/private`) |
 
@@ -97,7 +108,7 @@ tests/Feature/ModulD/                   7 berkas test (43 test)
 docs/modul-d/                           dokumen ini + diagram
 ```
 
-Tidak ada perubahan migrasi/tabel: Modul D memakai tabel `presensi`, `pengajuan_kehadiran`, dan `koreksi_presensi` dari ERD revisi.
+Modul D memakai tabel `presensi`, `pengajuan_kehadiran`, dan `koreksi_presensi` dari ERD revisi. Migrasi tambahan memperluas `pengajuan_kehadiran` dengan bukti lokasi dinas luar dan data check-out sebelum verifikasi.
 
 ## 6. Cara mencoba
 

@@ -15,6 +15,8 @@ return [
     'hari_kerja' => array_map('intval', explode(',', (string) env('PRESENSI_HARI_KERJA', '1,2,3,4,5'))),
     'jam_mulai' => env('PRESENSI_JAM_MULAI', '06:00'),
     'jam_selesai' => env('PRESENSI_JAM_SELESAI', '18:00'),
+    'jam_pulang' => env('PRESENSI_JAM_PULANG', '16:00'),
+    'jam_masuk' => env('PRESENSI_JAM_MASUK', '08:00'),
 
     'dinas_luar' => [
         'batas_akurasi_meter' => env('DINAS_LUAR_BATAS_AKURASI_METER', 200),

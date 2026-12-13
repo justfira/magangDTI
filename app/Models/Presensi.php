@@ -29,6 +29,9 @@ class Presensi extends Model
         'lat_checkout',
         'long_checkout',
         'akurasi_checkout',
+        'jam_pulang_normal',
+        'keperluan_pulang',
+        'keterangan_pulang',
     ];
 
     protected function casts(): array
@@ -48,10 +51,7 @@ class Presensi extends Model
 
     public static function syaratHadir($q)
     {
-        return $q->where(fn ($w) => $w
-            ->whereNotNull('presensi.id_pengajuan_kehadiran')
-            ->orWhere('presensi.sumber', 'SUSULAN')
-            ->orWhere(fn ($r) => $r->whereNotNull('presensi.waktu_checkin')->whereNotNull('presensi.waktu_checkout')));
+        return $q->whereNotNull('presensi.waktu_checkin')->whereNotNull('presensi.waktu_checkout');
     }
 
     public function dariSusulan(): bool
@@ -61,7 +61,7 @@ class Presensi extends Model
 
     public function belumCheckout(): bool
     {
-        return ! $this->dariSusulan() && $this->waktu_checkin !== null && $this->waktu_checkout === null;
+        return $this->waktu_checkin !== null && $this->waktu_checkout === null;
     }
 
     public function pesertaMagang(): BelongsTo

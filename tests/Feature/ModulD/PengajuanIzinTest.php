@@ -36,6 +36,27 @@ class PengajuanIzinTest extends TestCase
         $this->get('/peserta/pengajuan-kehadiran/create?jenis=IZIN')->assertOk()->assertSee('Ajukan Izin');
     }
 
+    public function test_pengajuan_hari_ini_menampilkan_informasi_dan_memblokir_form(): void
+    {
+        $this->ajukan(['tanggal_kegiatan' => today()->toDateString()])->assertSessionHas('sukses');
+        $this->get('/peserta/pengajuan-kehadiran/create?jenis=IZIN')->assertOk()
+            ->assertSee('Anda sudah mengajukan izin untuk tanggal ini (Menunggu Verifikasi)')
+            ->assertSee('disabled', false);
+        $this->get('/peserta/pengajuan-kehadiran/create?jenis=SUSULAN')->assertOk()
+            ->assertSee('Anda sudah mengajukan izin')->assertDontSee('Kirim Laporan Dinas Luar');
+        $this->get('/peserta/pengajuan-kehadiran')->assertOk()->assertSee('Anda sudah mengajukan izin');
+        $this->ajukan()->assertSessionHas('sukses');
+        $this->assertSame(2, PengajuanKehadiran::count());
+    }
+
+    public function test_pengajuan_ditolak_tidak_memblokir_form_izin(): void
+    {
+        $this->ajukan(['tanggal_kegiatan' => today()->toDateString()]);
+        PengajuanKehadiran::firstOrFail()->update(['status' => 'Ditolak']);
+        $this->get('/peserta/pengajuan-kehadiran/create?jenis=IZIN')->assertOk()
+            ->assertViewHas('tanggalTerpakai', []);
+    }
+
     public function test_izin_tanpa_lampiran_diterima(): void
     {
         $this->ajukan()->assertRedirect('/peserta/pengajuan-kehadiran')->assertSessionHas('sukses');

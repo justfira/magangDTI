@@ -194,6 +194,17 @@
                                     Evaluasi: <b>{{ $evaluasi->status_evaluasi }}</b>
                                 </small>
                             @endif
+                            @if ($p->presensi->isNotEmpty())
+                                <details style="margin-top:8px">
+                                    <summary>Pulang lebih awal (5 catatan terbaru)</summary>
+                                    @foreach ($p->presensi as $catatanPresensi)
+                                        <div style="margin-top:8px">
+                                            <b>{{ $catatanPresensi->tanggal->format('d/m/Y') }} · {{ $catatanPresensi->waktu_checkout?->format('H:i') }}</b>
+                                            @include('peserta.presensi._pulang_awal', ['presensi' => $catatanPresensi])
+                                        </div>
+                                    @endforeach
+                                </details>
+                            @endif
                         </td>
 
                         <td>

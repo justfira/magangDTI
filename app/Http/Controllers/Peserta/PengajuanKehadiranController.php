@@ -25,7 +25,9 @@ class PengajuanKehadiranController extends Controller
 
         $pengajuan = $peserta->pengajuanKehadiran()->latest('id_pengajuan_kehadiran')->paginate(15);
 
-        return view('peserta.kehadiran.index', compact('pengajuan'));
+        $informasiHariIni = $this->kehadiran->informasiTanggalTerpakai($peserta)[today()->toDateString()] ?? null;
+
+        return view('peserta.kehadiran.index', compact('pengajuan', 'informasiHariIni'));
     }
 
     public function create(Request $request): View
@@ -36,6 +38,7 @@ class PengajuanKehadiranController extends Controller
 
         return view('peserta.kehadiran.create_'.strtolower($jenis), [
             'peserta' => $peserta,
+            'tanggalTerpakai' => $this->kehadiran->informasiTanggalTerpakai($peserta),
             'alasanTidakBoleh' => $this->kehadiran->alasanTidakBoleh($peserta, today()),
             'sudahHadir' => $this->kehadiran->sudahTercatat($peserta, today()),
             'dinasLuar' => $this->kehadiran->laporanDinasLuar($peserta, today()),

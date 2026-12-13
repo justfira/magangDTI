@@ -12,6 +12,7 @@
 
 @php
     $dinasLuar = $susulan?->status === \App\Models\PengajuanKehadiran::DINAS_LUAR ? $susulan : null;
+    $susulanMenunggu = $susulan?->status === 'Menunggu Verifikasi' ? $susulan : null;
     $status = match (true) {
         ! $hariIni && $dinasLuar => 'Dinas Luar',
         ! $hariIni && $susulan => 'Menunggu Verifikasi',
@@ -25,11 +26,12 @@
     <div class="pr-hari-ini">
         <div>
             <p class="pr-tanggal">{{ today()->translatedFormat('l, d F Y') }}</p>
+            <p class="redup">Jadwal magang: {{ config('presensi.jam_masuk') }}–{{ $jamPulang }} (waktu server)</p>
             <p class="pr-jam" id="pr-jam" data-server="{{ now()->timestamp * 1000 }}">{{ now()->format('H:i:s') }}</p>
             <div class="pr-ringkas">
                 <div><span>Status</span>@include('peserta.presensi._badge', ['status' => $status])</div>
-                <div><span>Check-in</span><b>{{ $hariIni?->waktu_checkin?->format('H:i') ?? '--:--' }}</b></div>
-                <div><span>Check-out</span><b>{{ $hariIni?->waktu_checkout?->format('H:i') ?? '--:--' }}</b></div>
+                <div><span>Check-in{{ $susulanMenunggu ? ' (diajukan)' : '' }}</span><b>{{ ($hariIni?->waktu_checkin ?? $susulanMenunggu?->waktu_pengajuan)?->format('H:i') ?? '--:--' }}</b></div>
+                <div><span>Check-out</span><b>{{ ($hariIni?->waktu_checkout ?? $susulanMenunggu?->waktu_checkout)?->format('H:i') ?? '--:--' }}</b></div>
                 @if ($hariIni && $hariIni->sumber !== 'REGULER')
                     <div><span>Sumber</span>@include('peserta.presensi._badge', ['status' => $hariIni->sumber])</div>
                 @endif
@@ -44,10 +46,8 @@
                     <form method="POST" action="{{ route('peserta.presensi.checkin') }}" data-butuh-lokasi>@csrf
                         <button class="pr-tombol-besar pr-tombol-masuk">Check-in<small>Masuk</small></button>
                     </form>
-                @elseif ($hariIni?->belumCheckout())
-                    <form method="POST" action="{{ route('peserta.presensi.checkout') }}" data-butuh-lokasi>@csrf
-                        <button class="pr-tombol-besar pr-tombol-keluar">Check-out<small>Pulang</small></button>
-                    </form>
+                @elseif ($hariIni?->belumCheckout() || ($susulanMenunggu && ! $susulanMenunggu->waktu_checkout))
+                    @include('peserta.presensi._checkout')
                 @endif
             </div>
         @endunless
@@ -60,8 +60,14 @@
     @elseif ($susulan && ! $alasanTidakBoleh)
         <div class="alert alert-info" style="margin-top:16px"><span>Presensi susulan Anda hari ini sedang menunggu verifikasi mentor.
             Lihat statusnya di <a href="{{ route('peserta.kehadiran.index') }}">riwayat pengajuan</a>.</span></div>
+        <div class="alert alert-info">{{ $susulanMenunggu?->waktu_checkout ? 'Check-out sudah tercatat. Kehadiran akan dihitung setelah mentor menyetujui.' : 'Tetap lakukan check-out dari kantor saat pulang, meskipun mentor belum memverifikasi.' }}</div>
+    @elseif ($hariIni?->dariSusulan() && $hariIni->belumCheckout())
+        <div class="alert alert-info" style="margin-top:16px">Presensi susulan sudah disetujui. Anda wajib check-out dari kantor saat pulang agar dihitung sebagai hari hadir.</div>
     @elseif (! $hariIni && $diLuarJam && ! $alasanTidakBoleh)
         <div class="alert alert-info" style="margin-top:16px">{{ $diLuarJam }}</div>
+    @endif
+    @if ($hariIni || $susulanMenunggu)
+        @include('peserta.presensi._pulang_awal', ['presensi' => $hariIni ?? $susulanMenunggu])
     @endif
     @if ($alasanTidakBoleh)
         <div class="alert alert-info" style="margin-top:16px">{{ $alasanTidakBoleh }}</div>
@@ -82,7 +88,10 @@
                     <td data-label="Check-in">{{ $p->waktu_checkin?->format('H:i') ?? '—' }}</td>
                     <td data-label="Check-out">{{ $p->waktu_checkout?->format('H:i') ?? '—' }}</td>
                     <td data-label="Sumber">@include('peserta.presensi._badge', ['status' => $p->sumber])</td>
-                    <td data-label="Keterangan">@include('peserta.presensi._badge', ['status' => $p->belumCheckout() ? 'Belum check-out' : 'Hadir'])</td>
+                    <td data-label="Keterangan">
+                        @include('peserta.presensi._badge', ['status' => $p->belumCheckout() ? 'Belum check-out' : 'Hadir'])
+                        @include('peserta.presensi._pulang_awal', ['presensi' => $p])
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="redup">Belum ada presensi bulan ini.</td></tr>

@@ -36,6 +36,8 @@
         <env name="PRESENSI_HARI_KERJA" value="1,2,3,4,5,6,7"/>
         <env name="PRESENSI_JAM_MULAI" value="00:00"/>
         <env name="PRESENSI_JAM_SELESAI" value="23:59"/>
+        <!-- Pulang lebih awal diuji dengan jam eksplisit di PulangAwalTest. -->
+        <env name="PRESENSI_JAM_PULANG" value="00:00"/>
         <!-- lokasi presensi tetap, tidak terpengaruh .env pribadi pengembang (mis. lokasi uji coba) -->
         <env name="KANTOR_NAMA" value="Kantor DTI Universitas Andalas"/>
         <env name="KANTOR_LAT" value="-0.9134875"/>

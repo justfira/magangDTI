@@ -9,6 +9,7 @@ use App\Services\KehadiranService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -32,6 +33,8 @@ class PresensiController extends Controller
             'peserta' => $peserta,
             'hariIni' => $hariIni,
             'riwayat' => $riwayat,
+            'jamPulang' => $this->kehadiran->jamPulang(),
+            'pulangAwal' => $this->kehadiran->pulangLebihAwal(),
             'alasanTidakBoleh' => $this->kehadiran->alasanTidakBoleh($peserta, today())
                 ?? ($this->kehadiran->izinPenuhDisetujui($peserta, today()) ? 'Anda memiliki izin penuh yang disetujui untuk hari ini.' : null),
             'susulan' => $hariIni ? null : $this->kehadiran->susulanBerjalan($peserta, today()),
@@ -91,21 +94,59 @@ class PresensiController extends Controller
         }
 
         $presensi = $peserta->presensi()->whereDate('tanggal', today())->first();
-        if (! $presensi || ! $presensi->waktu_checkin) {
-            return back()->withErrors(['presensi' => 'Anda belum check-in hari ini, check-out tidak dapat dilakukan.']);
+        if (! $presensi) {
+            // Lock the application just as mentor verification does, so a simultaneous
+            // approval copies the checkout or the checkout updates the new attendance.
+            return DB::transaction(function () use ($peserta, $request) {
+                $susulan = $peserta->pengajuanKehadiran()->where('jenis', 'SUSULAN')
+                    ->whereDate('tanggal_kegiatan', today())
+                    ->whereIn('status', ['Menunggu Verifikasi', 'Disetujui'])
+                    ->lockForUpdate()->first();
+                if (! $susulan) {
+                    return back()->withErrors(['presensi' => 'Anda belum check-in hari ini, check-out tidak dapat dilakukan.']);
+                }
+                if ($susulan->status === 'Disetujui') {
+                    $susulan = $susulan->presensi()->lockForUpdate()->first();
+                    if (! $susulan) {
+                        return back()->withErrors(['presensi' => 'Data presensi susulan belum tersedia. Muat ulang halaman.']);
+                    }
+                }
+                if ($susulan->waktu_checkout) {
+                    return back()->with('info', 'Anda sudah check-out hari ini.');
+                }
+                $alasanPulang = $this->kehadiran->dataAlasanPulang($request);
+                [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
+                if ($salahLokasi) {
+                    return back()->withInput()->withErrors(['presensi' => $salahLokasi]);
+                }
+                $susulan->update($alasanPulang + [
+                    'waktu_checkout' => now(),
+                    'lat_checkout' => $lokasi['latitude'],
+                    'long_checkout' => $lokasi['longitude'],
+                    'akurasi_checkout' => $lokasi['akurasi'],
+                ]);
+                Log::channel('aktivitas')->info('check_out_susulan', [
+                    $susulan instanceof Presensi ? 'id_presensi' : 'id_pengajuan_kehadiran' => $susulan->getKey(),
+                ]);
+
+                return back()->with('sukses', $susulan instanceof Presensi
+                    ? 'Check-out berhasil dicatat.'
+                    : 'Check-out berhasil dicatat. Presensi susulan tetap menunggu verifikasi mentor.');
+            });
         }
-        if ($presensi->dariSusulan()) {
-            return back()->withErrors(['presensi' => 'Kehadiran hari ini tercatat dari presensi susulan, tidak perlu check-out.']);
+        if (! $presensi->waktu_checkin) {
+            return back()->withErrors(['presensi' => 'Anda belum check-in hari ini, check-out tidak dapat dilakukan.']);
         }
         if ($presensi->waktu_checkout) {
             return back()->with('info', 'Anda sudah check-out hari ini.');
         }
+        $alasanPulang = $this->kehadiran->dataAlasanPulang($request);
         [$lokasi, $salahLokasi] = $this->kehadiran->periksaLokasi($request->only('latitude', 'longitude', 'akurasi'));
         if ($salahLokasi) {
-            return back()->withErrors(['presensi' => $salahLokasi]);
+            return back()->withInput()->withErrors(['presensi' => $salahLokasi]);
         }
 
-        $presensi->update([
+        $presensi->update($alasanPulang + [
             'waktu_checkout' => now(),
             'lat_checkout' => $lokasi['latitude'],
             'long_checkout' => $lokasi['longitude'],

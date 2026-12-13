@@ -11,6 +11,39 @@ use Illuminate\Support\Collection;
 
 class KehadiranService
 {
+    public const KEPERLUAN_PULANG = ['Kuliah', 'Kegiatan kampus', 'Keperluan lain'];
+
+    public function jamPulang(): string
+    {
+        $jam = (string) config('presensi.jam_pulang', '16:00');
+
+        return preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $jam) ? $jam : '16:00';
+    }
+
+    public function pulangLebihAwal(): bool
+    {
+        return now()->format('H:i') < $this->jamPulang();
+    }
+
+    public function dataAlasanPulang(\Illuminate\Http\Request $request): array
+    {
+        $data = ['jam_pulang_normal' => $this->jamPulang(), 'keperluan_pulang' => null, 'keterangan_pulang' => null];
+        if (! $this->pulangLebihAwal()) {
+            return $data;
+        }
+
+        return array_merge($data, $request->validate([
+            'keperluan_pulang' => ['required', \Illuminate\Validation\Rule::in(self::KEPERLUAN_PULANG)],
+            'keterangan_pulang' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'keperluan_pulang.required' => 'Anda check-out sebelum jadwal pulang. Pilih keperluan pulang lebih awal.',
+            'keperluan_pulang.in' => 'Pilih keperluan yang tersedia.',
+            'keterangan_pulang.required' => 'Keterangan pulang lebih awal wajib diisi agar mentor mengetahui alasannya.',
+            'keterangan_pulang.min' => 'Jelaskan keperluan pulang lebih awal minimal 10 karakter.',
+            'keterangan_pulang.max' => 'Keterangan maksimal 1000 karakter.',
+        ]));
+    }
+
     public function __construct(private GeofenceService $geofence)
     {
     }
@@ -78,9 +111,10 @@ class KehadiranService
             ->withCount([
                 'presensi as hadir' => fn ($q) => Presensi::syaratHadir($rentang($q, 'tanggal')),
                 'presensi as hadir_susulan' => fn ($q) => $rentang($q, 'tanggal')
+                    ->whereNotNull('waktu_checkin')->whereNotNull('waktu_checkout')
                     ->where(fn ($w) => $w->whereNotNull('id_pengajuan_kehadiran')->orWhere('sumber', 'SUSULAN')),
                 'presensi as belum_checkout' => fn ($q) => $rentang($q, 'tanggal')
-                    ->whereNull('id_pengajuan_kehadiran')->where('sumber', '<>', 'SUSULAN')->whereNull('waktu_checkout'),
+                    ->whereNotNull('waktu_checkin')->whereNull('waktu_checkout'),
                 'pengajuanKehadiran as izin' => fn ($q) => $rentang($q, 'tanggal_kegiatan')
                     ->where('jenis', 'IZIN')->where('status', 'Disetujui'),
             ])
@@ -103,6 +137,21 @@ class KehadiranService
             ->where('jenis', 'SUSULAN')->whereIn('status', [PengajuanKehadiran::DINAS_LUAR, 'Menunggu Verifikasi'])
             ->whereDate('tanggal_kegiatan', $tanggal->toDateString())
             ->first();
+    }
+
+    public function informasiTanggalTerpakai(PesertaMagang $peserta): array
+    {
+        $informasi = [];
+        foreach ($peserta->pengajuanKehadiran()->whereDate('tanggal_kegiatan', '>=', today())
+            ->whereIn('status', [PengajuanKehadiran::DINAS_LUAR, 'Menunggu Verifikasi', 'Disetujui'])->get() as $pengajuan) {
+            $jenis = $pengajuan->jenis === 'IZIN' ? 'izin' : 'dinas luar / presensi susulan';
+            $informasi[$pengajuan->tanggal_kegiatan->toDateString()] = 'Anda sudah mengajukan '.$jenis.' untuk tanggal ini ('.$pengajuan->status.'). Pengajuan baru untuk tanggal yang sama tidak dapat dibuat.';
+        }
+        foreach ($peserta->presensi()->whereDate('tanggal', '>=', today())->get() as $presensi) {
+            $informasi[$presensi->tanggal->toDateString()] ??= 'Presensi pada tanggal ini sudah tercatat. Pengajuan izin atau susulan tidak dapat dibuat lagi.';
+        }
+
+        return $informasi;
     }
 
     public function laporanDinasLuar(PesertaMagang $peserta, CarbonInterface $tanggal): ?PengajuanKehadiran

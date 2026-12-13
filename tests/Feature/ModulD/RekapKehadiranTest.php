@@ -58,9 +58,9 @@ class RekapKehadiranTest extends TestCase
     {
         $r = app(KehadiranService::class)->rekapBulanan(2026, 11)->firstWhere('id_peserta_magang', $this->peserta->id_peserta_magang);
 
-        $this->assertSame(6, (int) $r->hadir);
-        $this->assertSame(2, (int) $r->hadir_susulan);
-        $this->assertSame(2, (int) $r->belum_checkout);
+        $this->assertSame(5, (int) $r->hadir);
+        $this->assertSame(1, (int) $r->hadir_susulan);
+        $this->assertSame(3, (int) $r->belum_checkout);
         $this->assertSame(2, (int) $r->izin);
     }
 
@@ -73,7 +73,7 @@ class RekapKehadiranTest extends TestCase
         $res->assertOk()->assertHeader('content-disposition', 'attachment; filename=rekap-kehadiran-2026-11.csv');
         $csv = $res->streamedContent();
         $this->assertStringContainsString('"Nama Peserta";Seksi;"Hari Hadir"', $csv);
-        $this->assertStringContainsString('2026-11;"Dimas Pratama";"Pengembangan Sistem Informasi";6;2;2;2', $csv);
+        $this->assertStringContainsString('2026-11;"Dimas Pratama";"Pengembangan Sistem Informasi";5;1;2;3', $csv);
     }
 
     public function test_periode_tanpa_data(): void

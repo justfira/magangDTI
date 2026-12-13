@@ -53,7 +53,7 @@
             </table>
         </div>
         <div class="pr-catatan">ℹ️ Hari hadir = presensi dengan check-in &amp; check-out (reguler maupun hasil koreksi) + presensi susulan
-            yang disetujui (satu tanggal dihitung satu hari). Izin tidak dihitung sebagai hadir. Presensi tanpa check-out tidak dihitung —
+            yang disetujui dan sudah check-out (satu tanggal dihitung satu hari). Izin tidak dihitung sebagai hadir. Presensi tanpa check-out tidak dihitung —
             perbaiki lewat Koreksi Presensi.</div>
     </div>
 @endif

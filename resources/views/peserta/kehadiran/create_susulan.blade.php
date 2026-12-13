@@ -7,7 +7,8 @@
 <div class="kartu">
     <p class="redup">Untuk hari ketika Anda bertugas di luar kantor DTI dan tidak bisa check-in biasa. Ada dua langkah pada
         <b>hari yang sama</b>: (1) lapor dinas luar dari lokasi kegiatan dengan foto bukti, lalu (2) setelah kembali ke kantor DTI,
-        ajukan presensi susulan. Mentor memeriksa foto dan lokasi Anda sebelum menyetujui.</p>
+        ajukan presensi susulan. Mentor memeriksa foto dan lokasi Anda sebelum menyetujui.
+        Setelah mengajukan, tetap lakukan check-out dari menu Presensi saat pulang, termasuk saat masih menunggu verifikasi.</p>
 
     <ol class="pr-langkah" aria-label="Langkah presensi susulan">
         <li class="{{ $dinasLuar ? 'selesai' : 'aktif' }}">1. Lapor dinas luar {{ $dinasLuar ? '✓' : '' }}</li>
@@ -17,6 +18,9 @@
 
     @if ($alasanTidakBoleh)
         <div class="alert alert-info">{{ $alasanTidakBoleh }}</div>
+    @elseif (isset($tanggalTerpakai[today()->toDateString()]) && ! $dinasLuar)
+        <div class="alert alert-info"><span>{{ $tanggalTerpakai[today()->toDateString()] }}
+            <a href="{{ route('peserta.kehadiran.index') }}">Lihat riwayat pengajuan</a>.</span></div>
     @elseif ($sudahHadir)
         <div class="alert alert-info">Kehadiran Anda hari ini sudah tercatat, presensi susulan tidak diperlukan.</div>
     @elseif ($adaPengajuanAktif && ! $dinasLuar)

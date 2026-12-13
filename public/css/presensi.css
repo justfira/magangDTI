@@ -92,3 +92,8 @@
   .judul-aksi .aksi { width:100%; justify-content:flex-start; flex-wrap:wrap; }
   .judul-aksi .btn { white-space:nowrap; }
 }
+.alert[hidden] { display: none; }
+.pr-pulang-awal { max-width: 420px; }
+.pr-pulang-awal summary { cursor: pointer; }
+.pr-pulang-awal form { margin-top: 12px; }
+.pr-catatan-pulang { margin-top: 8px; overflow-wrap: anywhere; }

@@ -11,6 +11,10 @@
     </div>
 </div>
 
+@if ($informasiHariIni)
+    <div class="alert alert-info">{{ $informasiHariIni }} Izin untuk tanggal lain tetap dapat diajukan.</div>
+@endif
+
 <div class="kartu">
     <div class="pr-tabel pr-tumpuk">
         <table>
@@ -30,6 +34,12 @@
                         @endif
                         @if ($p->status === \App\Models\PengajuanKehadiran::DINAS_LUAR && $p->tanggal_kegiatan->isToday())
                             <div><a href="{{ route('peserta.kehadiran.create', ['jenis' => 'SUSULAN']) }}">Sudah kembali? Ajukan presensi susulan</a></div>
+                        @endif
+                        @if ($p->jenis === 'SUSULAN' && $p->status === 'Menunggu Verifikasi')
+                            <div class="redup">{{ $p->waktu_checkout ? 'Check-out: '.$p->waktu_checkout->format('H:i') : 'Belum check-out' }}</div>
+                            @if ($p->tanggal_kegiatan->isToday() && ! $p->waktu_checkout)
+                                <a href="{{ route('peserta.presensi.index') }}">Check-out saat pulang</a>
+                            @endif
                         @endif
                     </td>
                     <td data-label="Catatan mentor">{{ $p->catatan_keputusan ?? '—' }}</td>

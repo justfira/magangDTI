@@ -57,6 +57,12 @@
                 <dt>Alasan</dt><dd>{{ $p->alasan }}</dd>
             @endif
             @if ($p->keterangan)<dt>Keterangan</dt><dd>{{ $p->keterangan }}</dd>@endif
+            @if ($p->jenis === 'SUSULAN' && $p->status !== \App\Models\PengajuanKehadiran::DINAS_LUAR)
+                <dt>Check-out</dt>
+                <dd>{{ ($p->status === 'Disetujui' ? $p->presensi?->waktu_checkout : $p->waktu_checkout)?->format('d/m/Y H:i') ?? 'Belum check-out' }}</dd>
+                <dt>Catatan pulang</dt>
+                <dd>@include('peserta.presensi._pulang_awal', ['presensi' => $p->presensi ?? $p])</dd>
+            @endif
             @if ($p->jenis === 'IZIN')
                 <dt>Bukti pendukung</dt>
                 <dd>@if ($p->path_lampiran)

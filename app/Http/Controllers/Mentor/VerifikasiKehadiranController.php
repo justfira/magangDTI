@@ -28,7 +28,7 @@ class VerifikasiKehadiranController extends Controller
         $status = in_array($request->query('status'), PengajuanKehadiran::STATUS, true) ? $request->query('status') : null;
         $jenis = in_array($request->query('jenis'), PengajuanKehadiran::JENIS, true) ? $request->query('jenis') : null;
 
-        $query = PengajuanKehadiran::with('pesertaMagang.pengguna')
+        $query = PengajuanKehadiran::with(['pesertaMagang.pengguna', 'presensi'])
             ->whereHas('pesertaMagang', fn ($q) => $q->where('id_mentor', $idMentor));
         $total = (clone $query)->count();
         $jumlah = (clone $query)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
@@ -65,6 +65,10 @@ class VerifikasiKehadiranController extends Controller
 
         try {
             DB::transaction(function () use ($pengajuanKehadiran, $data) {
+                $pengajuanKehadiran = PengajuanKehadiran::whereKey($pengajuanKehadiran->getKey())->lockForUpdate()->firstOrFail();
+                if ($pengajuanKehadiran->status !== 'Menunggu Verifikasi') {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['verifikasi' => 'Pengajuan ini sudah diverifikasi sebelumnya.']);
+                }
                 $pengajuanKehadiran->update([
                     'status' => 'Disetujui',
                     'catatan_keputusan' => $data['catatan_keputusan'] ?? null,
@@ -80,6 +84,13 @@ class VerifikasiKehadiranController extends Controller
                         'lat_checkin' => $pengajuanKehadiran->latitude,
                         'long_checkin' => $pengajuanKehadiran->longitude,
                         'akurasi_checkin' => $pengajuanKehadiran->akurasi_meter,
+                        'waktu_checkout' => $pengajuanKehadiran->waktu_checkout,
+                        'lat_checkout' => $pengajuanKehadiran->lat_checkout,
+                        'long_checkout' => $pengajuanKehadiran->long_checkout,
+                        'akurasi_checkout' => $pengajuanKehadiran->akurasi_checkout,
+                        'jam_pulang_normal' => $pengajuanKehadiran->jam_pulang_normal,
+                        'keperluan_pulang' => $pengajuanKehadiran->keperluan_pulang,
+                        'keterangan_pulang' => $pengajuanKehadiran->keterangan_pulang,
                     ]);
                 }
             });

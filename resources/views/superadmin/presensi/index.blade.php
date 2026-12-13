@@ -28,6 +28,7 @@
                     <td>{{ $p->waktu_checkout?->format('H:i') ?? '—' }}</td>
                     <td>@include('peserta.presensi._badge', ['status' => $p->sumber])</td>
                     <td>
+                        @include('peserta.presensi._pulang_awal', ['presensi' => $p])
                         @if ($p->belumCheckout())
                             @include('peserta.presensi._badge', ['status' => 'Belum check-out'])
                         @endif

@@ -127,6 +127,8 @@ class AturanKehadiranTest extends TestCase
 
         $id = PengajuanKehadiran::value('id_pengajuan_kehadiran');
         $this->actingAs($this->akun('mentor@dti.test'))->post("/mentor/verifikasi-kehadiran/{$id}/setujui")->assertSessionHas('sukses');
+        $this->assertSame(0, (int) $this->rekapHariIni()->hadir);
+        $this->actingAs($this->akun('peserta@mail.test'))->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('sukses');
         $this->assertSame(1, (int) $this->rekapHariIni()->hadir);
     }
 
@@ -198,6 +200,9 @@ class AturanKehadiranTest extends TestCase
 
         $r = $this->rekapHariIni();
         $this->assertSame('KOREKSI', $p->fresh()->sumber);
+        $this->assertSame([0, 0, 1], [(int) $r->hadir, (int) $r->hadir_susulan, (int) $r->belum_checkout]);
+        $this->koreksi($p->fresh(), '13:30', '16:00')->assertSessionHas('sukses');
+        $r = $this->rekapHariIni();
         $this->assertSame([1, 1, 0], [(int) $r->hadir, (int) $r->hadir_susulan, (int) $r->belum_checkout]);
     }
 }

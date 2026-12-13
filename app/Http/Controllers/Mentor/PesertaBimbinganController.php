@@ -44,6 +44,7 @@ class PesertaBimbinganController extends Controller
 
         $pesertaBimbingan = PesertaMagang::where('id_mentor', $pegawai->id_pegawai)
             ->with([
+                'presensi' => fn ($q) => $q->whereNotNull('keperluan_pulang')->latest('tanggal')->limit(5),
                 'pengguna:id_pengguna,nama_lengkap,email,status_akun',
                 'seksi:id_seksi,nama_seksi',
                 'ditetapkanOleh:id_pegawai,id_pengguna',

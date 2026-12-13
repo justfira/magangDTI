@@ -38,6 +38,13 @@ class PengajuanKehadiran extends Model
         'status',
         'catatan_keputusan',
         'waktu_keputusan',
+        'waktu_checkout',
+        'lat_checkout',
+        'long_checkout',
+        'akurasi_checkout',
+        'jam_pulang_normal',
+        'keperluan_pulang',
+        'keterangan_pulang',
     ];
 
     protected function casts(): array
@@ -52,6 +59,10 @@ class PengajuanKehadiran extends Model
             'akurasi_dinas' => 'decimal:2',
             'waktu_lapor_dinas' => 'datetime',
             'waktu_pengajuan' => 'datetime',
+            'waktu_checkout' => 'datetime',
+            'lat_checkout' => 'decimal:7',
+            'long_checkout' => 'decimal:7',
+            'akurasi_checkout' => 'decimal:2',
             'waktu_keputusan' => 'datetime'
         ];
     }
