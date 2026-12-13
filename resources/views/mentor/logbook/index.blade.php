@@ -3,13 +3,11 @@
 @section('konten')
 @php
     $statusKelas = ['Dikirim' => 'status-peringatan', 'Disetujui' => 'status-sukses', 'Perlu Perbaikan' => 'status-gagal'];
-    $jumlahDisetujui = $terdahulu->where('status', 'Disetujui')->count();
-    $jumlahPerbaikan = $terdahulu->where('status', 'Perlu Perbaikan')->count();
 @endphp
 
 <div class="kepala-halaman">
     <div>
-        <p class="kicker">Pembimbingan · UC-12</p>
+        <p class="kicker">Pembimbingan</p>
         <h1>Periksa Logbook</h1>
         <p class="sub-judul">Tinjau aktivitas harian yang dikirim peserta bimbingan dan berikan umpan balik pemeriksaan.</p>
     </div>
@@ -150,4 +148,5 @@
         </table>
     </div>
 </div>
+{{ $terdahulu->links() }}
 @endsection

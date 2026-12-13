@@ -13,7 +13,7 @@
     </div>
     <div class="kepala-aksi">
         <span class="status {{ $statusKelas[$logbook->status] ?? 'status-netral' }}">{{ $logbook->status }}</span>
-        @if ($logbook->status === 'Perlu Perbaikan')
+        @if ($logbook->status === 'Perlu Perbaikan' && $logbook->pesertaMagang->status_magang === 'Aktif')
             <a class="btn" href="{{ route('peserta.logbook.edit', $logbook) }}"><x-ikon nama="ubah" /> Perbaiki Logbook</a>
         @endif
     </div>

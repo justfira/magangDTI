@@ -168,6 +168,7 @@ class LogbookTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Menyelesaikan modul presensi harian.')
+            ->assertSee(route('peserta.logbook.create', ['tanggal' => $hariKosong]), false)
             ->assertViewHas('hariKosong', function ($koleksi) use ($hariKosong, $hariTerisi, $hariIzinPenuh) {
                 $tanggalList = $koleksi->map->tanggal->map->toDateString()->values()->all();
 
@@ -194,12 +195,27 @@ class LogbookTest extends TestCase
 
         [$user, $peserta] = $this->buatPeserta('LB-CRT-01', $this->mentor1, 'Aktif', 'Peserta Aktif');
 
+        $tanggalPrefill = now()->subDays(2)->toDateString();
+        $this->actingAs($user)
+            ->get(route('peserta.logbook.create', ['tanggal' => $tanggalPrefill]))
+            ->assertOk()
+            ->assertSee('value="'.$tanggalPrefill.'"', false)
+            ->assertSee('max="'.now()->toDateString().'"', false);
+
         $this->actingAs($user)
             ->post(route('peserta.logbook.store'), [
                 'tanggal_kegiatan' => now()->subDays(25)->toDateString(),
                 'uraian_aktivitas' => 'abc',
             ])
             ->assertSessionHasErrors(['tanggal_kegiatan', 'uraian_aktivitas']);
+
+        $this->actingAs($user)
+            ->post(route('peserta.logbook.store'), [
+                'tanggal_kegiatan' => now()->addDays(2)->toDateString(),
+                'uraian_aktivitas' => 'Mencoba mengisi kegiatan untuk tanggal yang belum terjadi.',
+            ])
+            ->assertSessionHasErrors('tanggal_kegiatan');
+        $this->assertDatabaseCount('logbook', 0);
 
         $tanggalValid = now()->subDays(1)->toDateString();
         $this->actingAs($user)
@@ -371,5 +387,66 @@ class LogbookTest extends TestCase
             ->get();
         $this->assertCount(2, $notifsPeserta);
         $this->assertStringContainsString('Disetujui', $notifsPeserta->last()->pesan);
+    }
+
+    public function test_peserta_non_aktif_tidak_dapat_merevisi_logbook(): void
+    {
+        [$user, $peserta] = $this->buatPeserta('LB-NONAKTIF-01', $this->mentor1, 'Selesai', 'Peserta Selesai');
+
+        $logbook = $peserta->logbook()->create([
+            'tanggal_kegiatan' => now()->subDays(2)->toDateString(),
+            'uraian_aktivitas' => 'Uraian lama sebelum selesai.',
+            'status' => 'Perlu Perbaikan',
+            'catatan_mentor' => 'Perlu dilengkapi.',
+            'waktu_kirim' => now()->subDays(2),
+            'waktu_periksa' => now()->subDay(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('peserta.logbook.edit', $logbook))
+            ->assertRedirect(route('peserta.logbook.index'))
+            ->assertSessionHas('info');
+
+        $this->actingAs($user)
+            ->put(route('peserta.logbook.update', $logbook), [
+                'uraian_aktivitas' => 'Mencoba revisi saat magang sudah selesai.',
+            ])
+            ->assertRedirect(route('peserta.logbook.index'))
+            ->assertSessionHas('info');
+
+        $this->assertSame('Perlu Perbaikan', $logbook->fresh()->status);
+    }
+
+    public function test_statistik_logbook_mentor_akurat_saat_riwayat_melebihi_satu_halaman(): void
+    {
+        [, $peserta] = $this->buatPeserta('LB-PAGE-01', $this->mentor1, 'Aktif', 'Peserta Banyak Logbook');
+
+        for ($i = 1; $i <= 25; $i++) {
+            $peserta->logbook()->create([
+                'tanggal_kegiatan' => now()->subDays($i)->toDateString(),
+                'uraian_aktivitas' => 'Aktivitas harian ke-'.$i,
+                'status' => 'Disetujui',
+                'waktu_kirim' => now()->subDays($i),
+                'waktu_periksa' => now()->subDays($i)->addHours(2),
+            ]);
+        }
+
+        for ($i = 26; $i <= 27; $i++) {
+            $peserta->logbook()->create([
+                'tanggal_kegiatan' => now()->subDays($i)->toDateString(),
+                'uraian_aktivitas' => 'Aktivitas perlu revisi ke-'.$i,
+                'status' => 'Perlu Perbaikan',
+                'catatan_mentor' => 'Lengkapi uraian.',
+                'waktu_kirim' => now()->subDays($i),
+                'waktu_periksa' => now()->subDays($i)->addHours(2),
+            ]);
+        }
+
+        $this->actingAs($this->mentor1User)
+            ->get(route('mentor.logbook.index'))
+            ->assertOk()
+            ->assertViewHas('jumlahDisetujui', 25)
+            ->assertViewHas('jumlahPerbaikan', 2)
+            ->assertViewHas('terdahulu', fn ($paginator) => $paginator->count() === 20 && $paginator->total() === 27);
     }
 }

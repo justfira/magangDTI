@@ -20,7 +20,7 @@
 
 <div class="kepala-halaman">
     <div>
-        <p class="kicker">Pembimbingan · UC-13</p>
+        <p class="kicker">Pembimbingan</p>
         <h1>Evaluasi Peserta</h1>
         <p class="sub-judul">Catat status pemenuhan tugas jalur Rekrutmen DTI serta unggah dokumen penilaian jalur Institusi.</p>
     </div>
@@ -151,7 +151,7 @@
                         @else
                             <span class="chip">Baca-saja</span>
                             @if ($evaluasi?->path_dokumen_evaluasi)
-                                <a class="btn btn-garis btn-kecil" href="{{ asset('storage/'.$evaluasi->path_dokumen_evaluasi) }}" target="_blank" rel="noopener"><x-ikon nama="berkas" /> Berkas</a>
+                                <a class="btn btn-garis btn-kecil" href="{{ route('mentor.evaluasi.dokumen', $p) }}" target="_blank" rel="noopener"><x-ikon nama="berkas" /> Berkas</a>
                             @endif
                         @endif
                     </td>

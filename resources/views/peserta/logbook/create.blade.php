@@ -23,9 +23,9 @@
             </div>
 
             <label>Tanggal kegiatan
-                <input type="date" name="tanggal_kegiatan" value="{{ old('tanggal_kegiatan') }}"
+                <input type="date" name="tanggal_kegiatan" value="{{ old('tanggal_kegiatan', $tanggalAwal ?? '') }}"
                        min="{{ $peserta->tanggal_mulai->toDateString() }}"
-                       max="{{ $peserta->tanggal_selesai->toDateString() }}" required>
+                       max="{{ $batasMaksimal }}" required>
             </label>
             <label>Uraian aktivitas
                 <textarea name="uraian_aktivitas" rows="6" required
