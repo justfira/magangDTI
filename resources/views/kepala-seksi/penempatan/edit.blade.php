@@ -19,10 +19,6 @@
     $pengaj = $calon?->pengajuan;
     $jalur  = $pengaj?->jalur ?? '—';
 
-    $labelSumber = $jalur === 'INSTITUSI'
-        ? ($pengaj?->nama_institusi ?? $calon?->institusi_asal ?? '—')
-        : ($pengaj?->diajukanOleh?->nama_lengkap ?? '—');
-
     $mentorTerpilihId = old('id_mentor');
     $mentorTerpilih   = $mentorTerpilihId
         ? $daftarMentor->firstWhere('id_pegawai', (int) $mentorTerpilihId)
@@ -62,13 +58,8 @@
                     <dt><x-ikon nama="berkas" /> Nomor Induk</dt>
                     <dd>{{ $calon?->nomor_induk_pendidikan ?? '—' }}</dd>
 
-                    <dt><x-ikon nama="kode" /> Institusi / Program</dt>
-                    <dd>
-                        {{ $labelSumber }}
-                        @if ($calon?->jurusan_prodi)
-                            <small class="redup" style="display:block">{{ $calon->jurusan_prodi }}</small>
-                        @endif
-                    </dd>
+                    <dt><x-ikon nama="buku" /> Jurusan / Program Studi</dt>
+                    <dd>{{ $calon?->jurusan_prodi ?: '—' }}</dd>
 
                     <dt><x-ikon nama="tugas" /> Jalur Pendaftaran</dt>
                     <dd>

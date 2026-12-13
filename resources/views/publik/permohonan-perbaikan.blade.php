@@ -53,6 +53,30 @@
                             @error('tanggal_surat')<span class="pesan-salah">{{ $message }}</span>@enderror
                         </label>
                     </div>
+                    <div class="dua-kolom" data-periode-institusi data-min-mulai="{{ $minTanggalMulai }}">
+                        <label>Tanggal mulai magang <span class="wajib">*</span>
+                            <input type="date"
+                                   name="tanggal_mulai_magang"
+                                   value="{{ old('tanggal_mulai_magang', $pengajuan->tanggal_mulai_magang?->toDateString()) }}"
+                                   min="{{ $minTanggalMulai }}"
+                                   required
+                                   data-tgl-mulai
+                                   @class(['salah' => $errors->has('tanggal_mulai_magang')])>
+                            <small class="petunjuk">Minimal 7 hari dari hari pengisian formulir (paling cepat {{ $minTanggalMulaiLabel }}).</small>
+                            @error('tanggal_mulai_magang')<span class="pesan-salah">{{ $message }}</span>@enderror
+                        </label>
+                        <label>Tanggal selesai magang <span class="wajib">*</span>
+                            <input type="date"
+                                   name="tanggal_selesai_magang"
+                                   value="{{ old('tanggal_selesai_magang', $pengajuan->tanggal_selesai_magang?->toDateString()) }}"
+                                   min="{{ old('tanggal_mulai_magang', $pengajuan->tanggal_mulai_magang?->toDateString() ?: $minTanggalMulai) }}"
+                                   required
+                                   data-tgl-selesai
+                                   @class(['salah' => $errors->has('tanggal_selesai_magang')])>
+                            <small class="petunjuk">Tidak boleh lebih awal dari tanggal mulai magang.</small>
+                            @error('tanggal_selesai_magang')<span class="pesan-salah">{{ $message }}</span>@enderror
+                        </label>
+                    </div>
                 </fieldset>
 
                 <fieldset class="inst-kartu">
@@ -103,4 +127,26 @@
         </div>
     </section>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var blok = document.querySelector('[data-periode-institusi]');
+    if (!blok) { return; }
+    var mulai = blok.querySelector('[data-tgl-mulai]');
+    var selesai = blok.querySelector('[data-tgl-selesai]');
+    var minMulai = blok.dataset.minMulai || '';
+    if (!mulai || !selesai) { return; }
+
+    function sinkronTanggal() {
+        var batas = (mulai.value && mulai.value >= minMulai) ? mulai.value : minMulai;
+        if (batas) {
+            selesai.min = batas;
+            if (selesai.value && selesai.value < batas) {
+                selesai.value = batas;
+            }
+        }
+    }
+    mulai.addEventListener('change', sinkronTanggal);
+    sinkronTanggal();
+});
+</script>
 @endsection

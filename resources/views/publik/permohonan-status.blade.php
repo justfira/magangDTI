@@ -40,6 +40,14 @@
                 <dl class="pn-dl">
                     <dt>Kode</dt><dd class="inst-mono">{{ $pengajuan->kode_pengajuan }}</dd>
                     <dt>Nomor surat</dt><dd>{{ $pengajuan->nomor_surat }} · {{ $pengajuan->tanggal_surat?->translatedFormat('d F Y') }}</dd>
+                    <dt>Periode magang</dt>
+                    <dd>
+                        @if ($pengajuan->periodeMulaiMagang() && $pengajuan->periodeSelesaiMagang())
+                            {{ $pengajuan->periodeMulaiMagang()->copy()->locale('id')->translatedFormat('d F Y') }} – {{ $pengajuan->periodeSelesaiMagang()->copy()->locale('id')->translatedFormat('d F Y') }}
+                        @else
+                            —
+                        @endif
+                    </dd>
                     <dt>Narahubung</dt><dd>{{ $kontak['nama'] ?: '—' }}</dd>
                     <dt>Email narahubung</dt><dd>{{ $kontak['email'] ?: '-' }}</dd>
                     @if ($kontak['telepon'])

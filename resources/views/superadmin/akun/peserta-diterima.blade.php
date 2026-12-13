@@ -83,6 +83,7 @@
                         <th>Status Magang</th>
                         <th class="aksi-tabel">Aksi</th>
                     @else
+                        <th>Periode Magang</th>
                         <th class="aksi-tabel">Aksi</th>
                     @endif
                 </tr>
@@ -102,11 +103,16 @@
 
                     $modalId = 'modal-aktivasi-' . $k->id_keputusan;
 
-                    $prog = $p?->program;
-                    $awalMulai = $prog?->tanggal_mulai_magang && ! $prog->tanggal_mulai_magang->isPast()
-                        ? $prog->tanggal_mulai_magang->format('Y-m-d') : null;
-                    $awalSelesai = $awalMulai && $prog?->tanggal_selesai_magang
-                        ? $prog->tanggal_selesai_magang->format('Y-m-d') : null;
+                    $periodeMulai   = $p?->periodeMulaiMagang();
+                    $periodeSelesai = $p?->periodeSelesaiMagang();
+                    if ($jalur === 'DTI' && (! $periodeMulai || ! $periodeSelesai)) {
+                        $hariIniDti     = \Illuminate\Support\Carbon::today(\App\Models\PesertaMagang::ZONA_WAKTU);
+                        $periodeMulai   = $periodeMulai ?? $hariIniDti;
+                        $periodeSelesai = $periodeSelesai ?? $hariIniDti->copy()->addMonths(3);
+                    }
+                    $periodeValid        = $periodeMulai !== null && $periodeSelesai !== null && ! $periodeSelesai->lt($periodeMulai);
+                    $periodeMulaiLabel   = $periodeMulai?->copy()->locale('id')->translatedFormat('d F Y') ?? '—';
+                    $periodeSelesaiLabel = $periodeSelesai?->copy()->locale('id')->translatedFormat('d F Y') ?? '—';
 
                     $statusTampil = $pm?->statusBerdasarkanTanggal();
                     $kelasStatus  = $pm?->kelasStatusTampilan() ?? 'status-netral';
@@ -174,6 +180,13 @@
                         </td>
 
                     @else
+                        <td>
+                            @if ($periodeValid)
+                                <span style="font-size:13px">{{ $periodeMulai->format('d M Y') }} – {{ $periodeSelesai->format('d M Y') }}</span>
+                            @else
+                                <span class="status status-peringatan">Belum diisi</span>
+                            @endif
+                        </td>
                         <td class="aksi-tabel">
                             <button type="button"
                                     class="btn btn-kecil"
@@ -186,7 +199,7 @@
 
                 @if ($tab === 'menunggu')
                 <tr class="baris-panel" id="baris-{{ $modalId }}" style="display:none">
-                    <td colspan="6" style="padding:0">
+                    <td colspan="7" style="padding:0">
                         <div class="panel-rekomendasi">
 
                             <div class="panel-rek-kepala">
@@ -216,47 +229,36 @@
                                 <div class="kartu-info" style="margin:12px 20px 0;padding:10px 14px;background:rgba(234,179,8,.08);border-left:3px solid #ca8a04;border-radius:0 4px 4px 0;font-size:13px">
                                     <b>Catatan jalur INSTITUSI:</b> Jika email <code>{{ $c?->email }}</code>
                                     belum terdaftar, sistem akan membuat akun baru dengan peran PESERTA
-                                    dan menampilkan password sementara sekali setelah aktivasi.
-                                    Sampaikan kredensial kepada peserta secara langsung.
+                                    dan menampilkan password sementara setelah aktivasi.
+                                    Periode magang diambil otomatis dari formulir pendaftaran institusi.
                                 </div>
                             @endif
 
                             <form method="POST"
                                   id="form-{{ $modalId }}"
                                   action="{{ route('superadmin.akun.aktivasi', $k) }}"
+                                  data-mulai="{{ $periodeMulaiLabel }}"
+                                  data-selesai="{{ $periodeSelesaiLabel }}"
                                   onsubmit="return konfirmasiAktivasi(this, '{{ $c?->nama_lengkap ?? 'peserta ini' }}')">
                                 @csrf
 
                                 <div class="panel-rek-isi">
-                                    <label>
-                                        Tanggal Mulai Magang <span style="color:var(--gagal)">*</span>
-                                        <input type="date"
-                                               name="tanggal_mulai"
-                                               value="{{ old('tanggal_mulai', $awalMulai) }}"
-                                               min="{{ date('Y-m-d') }}"
-                                               onchange="updateMinSelesai('{{ $modalId }}', this.value)"
-                                               required>
-                                        @error('tanggal_mulai')
-                                            <p class="err-pilih" style="display:block">{{ $message }}</p>
-                                        @enderror
-                                    </label>
-
-                                    <label>
-                                        Tanggal Selesai Magang <span style="color:var(--gagal)">*</span>
-                                        <input type="date"
-                                               name="tanggal_selesai"
-                                               id="selesai-{{ $modalId }}"
-                                               value="{{ old('tanggal_selesai', $awalSelesai) }}"
-                                               min="{{ date('Y-m-d') }}"
-                                               required>
-                                        @error('tanggal_selesai')
-                                            <p class="err-pilih" style="display:block">{{ $message }}</p>
-                                        @enderror
-                                    </label>
+                                    <div>
+                                        <span class="redup" style="display:block;font-size:12px;margin-bottom:4px">Tanggal Mulai Magang</span>
+                                        <b style="font-size:14.5px">{{ $periodeMulaiLabel }}</b>
+                                    </div>
+                                    <div>
+                                        <span class="redup" style="display:block;font-size:12px;margin-bottom:4px">Tanggal Selesai Magang</span>
+                                        <b style="font-size:14.5px">{{ $periodeSelesaiLabel }}</b>
+                                    </div>
                                 </div>
-                                @if ($awalMulai)
-                                    <p class="redup" style="margin:8px 20px 0;font-size:12.5px">Tanggal terisi otomatis dari periode magang program <b>{{ $prog->nama_program }}</b>. Ubah bila perlu.</p>
-                                @endif
+                                <p class="redup" style="margin:4px 20px 0;font-size:12.5px">
+                                    @if ($periodeValid)
+                                        Periode magang ditetapkan otomatis dari data pendaftaran {{ $jalur === 'INSTITUSI' ? 'institusi' : 'program' }}.
+                                    @else
+                                        <span style="color:var(--gagal)">Periode magang belum tersedia pada data pendaftaran ini sehingga aktivasi belum dapat diproses.</span>
+                                    @endif
+                                </p>
 
                                 <div class="panel-rek-kaki">
                                     <button type="button"
@@ -264,7 +266,7 @@
                                             onclick="tutupPanel('{{ $modalId }}')">
                                         Batal
                                     </button>
-                                    <button type="submit" class="btn">
+                                    <button type="submit" class="btn" @disabled(! $periodeValid)>
                                         <x-ikon nama="centang-saja" /> Simpan &amp; Aktifkan
                                     </button>
                                 </div>
@@ -277,7 +279,7 @@
 
             @empty
                 <tr>
-                    <td colspan="{{ $tab === 'riwayat' ? 9 : 6 }}" class="kosong">
+                    <td colspan="{{ $tab === 'riwayat' ? 9 : 7 }}" class="kosong">
                         <div class="empty-state">
                             <x-ikon nama="{{ $tab === 'menunggu' ? 'centang' : 'berkas' }}" />
                             <p>
@@ -424,27 +426,14 @@ function tutupPanel(id) {
     if (baris) baris.style.display = 'none';
 }
 
-function updateMinSelesai(modalId, tanggalMulai) {
-    var inp = document.getElementById('selesai-' + modalId);
-    if (inp) {
-        inp.min = tanggalMulai;
-        if (inp.value && inp.value < tanggalMulai) {
-            inp.value = tanggalMulai;
-        }
-    }
-}
-
 var formAktivasiTertunda = null;
 
 function konfirmasiAktivasi(form, nama) {
     if (form.dataset.sudahKonfirmasi === '1') {
         return true;
     }
-    var mulai   = form.querySelector('[name="tanggal_mulai"]')?.value;
-    var selesai = form.querySelector('[name="tanggal_selesai"]')?.value;
-    if (!mulai || !selesai) {
-        return true;
-    }
+    var mulai   = form.dataset.mulai || '—';
+    var selesai = form.dataset.selesai || '—';
 
     var modal = document.getElementById('modal-konfirmasi-aktivasi');
     if (!modal || typeof modal.showModal !== 'function') {

@@ -41,6 +41,8 @@
             <dt>Nama institusi</dt><dd>{{ $pengajuan->nama_institusi }}</dd>
             <dt>Nomor surat</dt><dd>{{ $pengajuan->nomor_surat }}</dd>
             <dt>Tanggal surat</dt><dd>{{ $pengajuan->tanggal_surat?->translatedFormat('d F Y') ?? '—' }}</dd>
+            <dt>Tanggal mulai magang</dt><dd>{{ $pengajuan->periodeMulaiMagang()?->copy()->locale('id')->translatedFormat('d F Y') ?? '—' }}</dd>
+            <dt>Tanggal selesai magang</dt><dd>{{ $pengajuan->periodeSelesaiMagang()?->copy()->locale('id')->translatedFormat('d F Y') ?? '—' }}</dd>
             <dt>Narahubung</dt><dd>{{ $kontak['nama'] ?: ($pengajuan->kontak_institusi ?: '-') }}</dd>
             <dt>Email narahubung</dt><dd>{{ $kontak['email'] ?: '-' }}</dd>
             @if ($kontak['telepon'])

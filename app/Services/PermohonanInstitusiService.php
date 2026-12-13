@@ -25,6 +25,8 @@ class PermohonanInstitusiService
     public const MAKS_KB = 2048;
     public const KUNCI_KUOTA_FORM = 'kuota_maks_permohonan_institusi';
     public const KUOTA_DEFAULT = 20;
+    public const MIN_HARI_MULAI = 7;
+    public const ZONA_WAKTU = 'Asia/Jakarta';
 
     public const PESAN_SUKSES = 'Permohonan berhasil dicatat.';
     public const PESAN_TIDAK_VALID = 'Data belum lengkap atau berkas tidak sesuai.';
@@ -50,17 +52,32 @@ class PermohonanInstitusiService
         return $kuotaValid;
     }
 
+    /** Hitung batas minimal tanggal mulai magang (minimal 7 hari setelah tanggal pengisian formulir, WIB). */
+    public function tanggalMulaiMinimal(?\Carbon\CarbonInterface $referensi = null): \Illuminate\Support\Carbon
+    {
+        $hariIni = $referensi
+            ? \Illuminate\Support\Carbon::instance($referensi)->timezone(self::ZONA_WAKTU)->startOfDay()
+            : \Illuminate\Support\Carbon::today(self::ZONA_WAKTU);
+
+        return $hariIni->copy()->addDays(self::MIN_HARI_MULAI);
+    }
+
     public function validator(Request $request, array $aturanTambahan = [], array $pesanTambahan = [])
     {
         $request->merge(['peserta' => $this->barisTerisi($request->input('peserta', []))]);
 
         $telepon = 'regex:/^[0-9+()\-\s]{8,20}$/';
         $maksPeserta = $this->kuotaMaksPeserta();
+        $minMulai = $this->tanggalMulaiMinimal();
+        $minMulaiStr = $minMulai->toDateString();
+        $minMulaiTampil = $minMulai->copy()->locale('id')->translatedFormat('d F Y');
 
         return Validator::make($request->all(), array_merge([
             'nama_institusi' => ['required', 'string', 'max:180'],
             'nomor_surat' => ['required', 'string', 'max:100'],
             'tanggal_surat' => ['required', 'date', 'before_or_equal:today'],
+            'tanggal_mulai_magang' => ['required', 'date', 'after_or_equal:'.$minMulaiStr],
+            'tanggal_selesai_magang' => ['required', 'date', 'after_or_equal:tanggal_mulai_magang'],
             'kontak_nama' => ['required', 'string', 'max:60'],
             'kontak_email' => ['required', 'email', 'max:60'],
             'kontak_telepon' => ['required', $telepon],
@@ -78,6 +95,12 @@ class PermohonanInstitusiService
             'date' => ':attribute harus berupa tanggal yang valid.',
             'regex' => ':attribute hanya boleh berisi angka (8–20 digit), boleh diawali +62.',
             'tanggal_surat.before_or_equal' => 'Tanggal surat tidak boleh melebihi hari ini.',
+            'tanggal_mulai_magang.required' => 'Tanggal mulai magang wajib diisi.',
+            'tanggal_mulai_magang.date' => 'Format tanggal mulai magang tidak valid.',
+            'tanggal_mulai_magang.after_or_equal' => "Tanggal mulai magang minimal 7 hari setelah tanggal pengisian formulir (paling cepat {$minMulaiTampil}).",
+            'tanggal_selesai_magang.required' => 'Tanggal selesai magang wajib diisi.',
+            'tanggal_selesai_magang.date' => 'Format tanggal selesai magang tidak valid.',
+            'tanggal_selesai_magang.after_or_equal' => 'Tanggal selesai magang tidak boleh lebih awal dari tanggal mulai magang.',
             'peserta.required' => 'Tambahkan minimal satu data peserta.',
             'peserta.min' => 'Tambahkan minimal satu data peserta.',
             'peserta.max' => "Kuota pendaftar dalam satu form telah penuh (maksimal {$maksPeserta} pendaftar).",
@@ -91,6 +114,8 @@ class PermohonanInstitusiService
             'nama_institusi' => 'Nama institusi',
             'nomor_surat' => 'Nomor surat',
             'tanggal_surat' => 'Tanggal surat',
+            'tanggal_mulai_magang' => 'Tanggal mulai magang',
+            'tanggal_selesai_magang' => 'Tanggal selesai magang',
             'kontak_nama' => 'Nama narahubung',
             'kontak_email' => 'Email narahubung',
             'kontak_telepon' => 'No. HP/WA narahubung',
@@ -123,6 +148,8 @@ class PermohonanInstitusiService
                     'nama_institusi' => trim($data['nama_institusi']),
                     'nomor_surat' => trim($data['nomor_surat']),
                     'tanggal_surat' => $data['tanggal_surat'],
+                    'tanggal_mulai_magang' => $data['tanggal_mulai_magang'],
+                    'tanggal_selesai_magang' => $data['tanggal_selesai_magang'],
                     'kontak_institusi' => $this->gabungKontak($data),
                     'status_pengajuan' => 'Diajukan',
                     'tanggal_pengajuan' => now(),
@@ -228,6 +255,8 @@ class PermohonanInstitusiService
                 $terkunci->update([
                     'nomor_surat' => trim($data['nomor_surat']),
                     'tanggal_surat' => $data['tanggal_surat'],
+                    'tanggal_mulai_magang' => $data['tanggal_mulai_magang'],
+                    'tanggal_selesai_magang' => $data['tanggal_selesai_magang'],
                     'kontak_institusi' => $this->gabungKontak($data),
                     'status_pengajuan' => 'Diajukan',
                     'updated_at' => now(),

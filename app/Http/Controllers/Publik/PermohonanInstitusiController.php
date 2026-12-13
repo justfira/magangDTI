@@ -20,9 +20,13 @@ class PermohonanInstitusiController extends Controller
 
     public function create(): View
     {
+        $minMulai = $this->layanan->tanggalMulaiMinimal();
+
         return view('publik.permohonan-institusi', [
             'maksPeserta' => $this->layanan->kuotaMaksPeserta(),
             'maksKb' => PermohonanInstitusiService::MAKS_KB,
+            'minTanggalMulai' => $minMulai->toDateString(),
+            'minTanggalMulaiLabel' => $minMulai->copy()->locale('id')->translatedFormat('d F Y'),
         ]);
     }
 
