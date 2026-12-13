@@ -25,5 +25,7 @@
         <dt>Jurusan/Prodi</dt><dd>{{ $c?->jurusan_prodi ?? '—' }}</dd>
         <dt>Program</dt><dd>{{ $pengajuan->program?->nama_program ?? '—' }}</dd>
     @endif
+    <dt>Tanggal mulai magang</dt><dd>{{ $pengajuan->periodeMulaiMagang()?->copy()->locale('id')->translatedFormat('d F Y') ?? '—' }}</dd>
+    <dt>Tanggal selesai magang</dt><dd>{{ $pengajuan->periodeSelesaiMagang()?->copy()->locale('id')->translatedFormat('d F Y') ?? '—' }}</dd>
     <dt>Tanggal diajukan</dt><dd>{{ $pengajuan->tanggal_pengajuan?->translatedFormat('d F Y, H:i') }}</dd>
 </dl>

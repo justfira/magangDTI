@@ -104,6 +104,8 @@ class AktivasiDetailResetPasswordTest extends TestCase
             'nama_institusi' => 'Politeknik Negeri Padang',
             'nomor_surat' => '099/PL9/2026',
             'tanggal_surat' => now()->subDays(3)->toDateString(),
+            'tanggal_mulai_magang' => now()->addDays(7)->toDateString(),
+            'tanggal_selesai_magang' => now()->addDays(37)->toDateString(),
             'status_pengajuan' => 'Selesai Diputuskan',
             'tanggal_pengajuan' => now()->subDays(2),
         ]);
@@ -189,14 +191,9 @@ class AktivasiDetailResetPasswordTest extends TestCase
     public function test_aktivasi_institusi_memunculkan_popup_modal_sekali_dan_akun_bisa_login(): void
     {
         $keputusan = $this->buatKeputusanDiterimaInstitusi();
-        $mulai = now()->addDays(2)->toDateString();
-        $selesai = now()->addDays(30)->toDateString();
 
         $res = $this->actingAs($this->superadmin)
-            ->post(route('superadmin.akun.aktivasi', $keputusan), [
-                'tanggal_mulai' => $mulai,
-                'tanggal_selesai' => $selesai,
-            ]);
+            ->post(route('superadmin.akun.aktivasi', $keputusan));
 
         $res->assertRedirect(route('superadmin.akun.diterima', ['tab' => 'riwayat']));
         $res->assertSessionHas('aktivasi_berhasil');
@@ -252,10 +249,7 @@ class AktivasiDetailResetPasswordTest extends TestCase
         $jumlahAkunAwal = Pengguna::count();
 
         $res = $this->actingAs($this->superadmin)
-            ->post(route('superadmin.akun.aktivasi', $keputusan), [
-                'tanggal_mulai' => now()->addDay()->toDateString(),
-                'tanggal_selesai' => now()->addDays(20)->toDateString(),
-            ]);
+            ->post(route('superadmin.akun.aktivasi', $keputusan));
 
         $res->assertRedirect(route('superadmin.akun.diterima', ['tab' => 'riwayat']))
             ->assertSessionHas('aktivasi_berhasil')
@@ -273,10 +267,7 @@ class AktivasiDetailResetPasswordTest extends TestCase
         $keputusan = $this->buatKeputusanDiterimaInstitusi('detail.peserta@student.test');
 
         $this->actingAs($this->superadmin)
-            ->post(route('superadmin.akun.aktivasi', $keputusan), [
-                'tanggal_mulai' => now()->addDay()->toDateString(),
-                'tanggal_selesai' => now()->addDays(40)->toDateString(),
-            ]);
+            ->post(route('superadmin.akun.aktivasi', $keputusan));
 
         $passwordAwal = session('aktivasi_berhasil')['password_sementara'];
         $pm = PesertaMagang::where('id_keputusan', $keputusan->id_keputusan)->firstOrFail();

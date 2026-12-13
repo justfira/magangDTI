@@ -27,6 +27,8 @@ class Pengajuan extends Model
         'nama_institusi',
         'nomor_surat',
         'tanggal_surat',
+        'tanggal_mulai_magang',
+        'tanggal_selesai_magang',
         'kontak_institusi',
         'status_pengajuan',
         'catatan_perbaikan',
@@ -38,9 +40,23 @@ class Pengajuan extends Model
     {
         return [
             'tanggal_surat' => 'date',
+            'tanggal_mulai_magang' => 'date',
+            'tanggal_selesai_magang' => 'date',
             'waktu_pemeriksaan' => 'datetime',
-            'tanggal_pengajuan' => 'datetime'
+            'tanggal_pengajuan' => 'datetime',
         ];
+    }
+
+    /** Tanggal mulai magang sumber tunggal (kolom pengajuan untuk INSTITUSI, program_magang untuk DTI). */
+    public function periodeMulaiMagang(): ?\Illuminate\Support\Carbon
+    {
+        return $this->tanggal_mulai_magang ?? $this->program?->tanggal_mulai_magang;
+    }
+
+    /** Tanggal selesai magang sumber tunggal (kolom pengajuan untuk INSTITUSI, program_magang untuk DTI). */
+    public function periodeSelesaiMagang(): ?\Illuminate\Support\Carbon
+    {
+        return $this->tanggal_selesai_magang ?? $this->program?->tanggal_selesai_magang;
     }
 
     public function program(): BelongsTo

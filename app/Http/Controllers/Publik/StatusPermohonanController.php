@@ -88,6 +88,7 @@ class StatusPermohonanController extends Controller
         }
 
         $pengajuan->load('calonPeserta');
+        $minMulai = $this->layanan->tanggalMulaiMinimal();
 
         return view('publik.permohonan-perbaikan', [
             'pengajuan' => $pengajuan,
@@ -96,6 +97,8 @@ class StatusPermohonanController extends Controller
             'suratWajib' => $this->layanan->suratWajibDiganti($pengajuan),
             'maksPeserta' => $this->layanan->kuotaMaksPeserta(),
             'maksKb' => PermohonanInstitusiService::MAKS_KB,
+            'minTanggalMulai' => $minMulai->toDateString(),
+            'minTanggalMulaiLabel' => $minMulai->copy()->locale('id')->translatedFormat('d F Y'),
         ]);
     }
 

@@ -77,6 +77,8 @@ class KuotaPermohonanInstitusiTest extends TestCase
             'nama_institusi' => "Politeknik Uji {$prefiks}",
             'nomor_surat' => "042/PKL/{$prefiks}/2026",
             'tanggal_surat' => '2026-10-01',
+            'tanggal_mulai_magang' => now()->addDays(7)->toDateString(),
+            'tanggal_selesai_magang' => now()->addDays(37)->toDateString(),
             'kontak_nama' => 'Ibu Rahmi',
             'kontak_email' => 'rahmi@politeknik.ac.id',
             'kontak_telepon' => '0751123456',

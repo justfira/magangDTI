@@ -177,7 +177,7 @@ class AkunController extends Controller
 
         $keputusan = KeputusanPenerimaan::with([
                 'calon:id_calon,id_pengajuan,nama_lengkap,email,nomor_induk_pendidikan,institusi_asal,jurusan_prodi',
-                'calon.pengajuan:id_pengajuan,id_program,kode_pengajuan,jalur,nama_institusi,diajukan_oleh,waktu_pemeriksaan',
+                'calon.pengajuan:id_pengajuan,id_program,kode_pengajuan,jalur,nama_institusi,diajukan_oleh,waktu_pemeriksaan,tanggal_mulai_magang,tanggal_selesai_magang',
                 'calon.pengajuan.program:id_program,nama_program,tanggal_mulai_magang,tanggal_selesai_magang',
                 'calon.pengajuan.diajukanOleh:id_pengguna,nama_lengkap,email',
                 'pesertaMagang:id_peserta_magang,id_keputusan,id_pengguna,tanggal_mulai,tanggal_selesai,status_magang,created_at',
@@ -229,27 +229,35 @@ class AkunController extends Controller
                 ->with('gagal', 'Peserta ini sudah pernah diaktifkan sebelumnya.');
         }
 
-        $data = $request->validate([
-            'tanggal_mulai'   => ['required', 'date', 'after_or_equal:today'],
-            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-        ], [
-            'tanggal_mulai.required'          => 'Tanggal mulai magang wajib diisi.',
-            'tanggal_mulai.date'              => 'Format tanggal mulai tidak valid.',
-            'tanggal_mulai.after_or_equal'    => 'Tanggal mulai tidak boleh di masa lalu.',
-            'tanggal_selesai.required'        => 'Tanggal selesai magang wajib diisi.',
-            'tanggal_selesai.date'            => 'Format tanggal selesai tidak valid.',
-            'tanggal_selesai.after_or_equal'  => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
-        ]);
-
         $keputusan->load([
             'calon:id_calon,id_pengajuan,nama_lengkap,email,nomor_induk_pendidikan',
-            'calon.pengajuan:id_pengajuan,jalur,diajukan_oleh',
+            'calon.pengajuan:id_pengajuan,id_program,jalur,diajukan_oleh,tanggal_mulai_magang,tanggal_selesai_magang',
+            'calon.pengajuan.program:id_program,tanggal_mulai_magang,tanggal_selesai_magang',
         ]);
 
-        $calon   = $keputusan->calon;
-        $jalur   = $calon?->pengajuan?->jalur;
-        $nama    = $calon?->nama_lengkap ?? "Calon #{$keputusan->id_calon}";
-        $idAdmin = auth()->id();
+        $calon     = $keputusan->calon;
+        $pengajuan = $calon?->pengajuan;
+        $jalur     = $pengajuan?->jalur;
+        $nama      = $calon?->nama_lengkap ?? "Calon #{$keputusan->id_calon}";
+        $idAdmin   = auth()->id();
+
+        $mulaiObj   = $pengajuan?->periodeMulaiMagang();
+        $selesaiObj = $pengajuan?->periodeSelesaiMagang();
+
+        if ($jalur === 'DTI' && (! $mulaiObj || ! $selesaiObj)) {
+            $hariIni = \Illuminate\Support\Carbon::today(PesertaMagang::ZONA_WAKTU);
+            $mulaiObj = $mulaiObj ?? $hariIni;
+            $selesaiObj = $selesaiObj ?? $hariIni->copy()->addMonths(3);
+        }
+
+        if (! $mulaiObj || ! $selesaiObj || $selesaiObj->lt($mulaiObj)) {
+            return back()->with('gagal', 'Periode magang belum tersedia atau tidak valid pada data pendaftaran institusi ini.');
+        }
+
+        $data = [
+            'tanggal_mulai'   => $mulaiObj->toDateString(),
+            'tanggal_selesai' => $selesaiObj->toDateString(),
+        ];
 
         $hasilAktivasi = null;
 

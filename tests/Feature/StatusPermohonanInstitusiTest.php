@@ -60,6 +60,8 @@ class StatusPermohonanInstitusiTest extends TestCase
         return array_merge([
             'nama_institusi' => 'Institusi Lain (harus diabaikan)',
             'nomor_surat' => '12/PNP/2026-REV', 'tanggal_surat' => now()->subDay()->toDateString(),
+            'tanggal_mulai_magang' => now()->addDays(7)->toDateString(),
+            'tanggal_selesai_magang' => now()->addDays(37)->toDateString(),
             'kontak_nama' => 'Dr. Hendra', 'kontak_email' => 'akademik@pnp.ac.id', 'kontak_telepon' => '081234567890',
             'peserta' => [
                 ['nama_lengkap' => 'Aulia Rahma', 'nomor_induk_pendidikan' => '2101001', 'jurusan_prodi' => 'TI'],

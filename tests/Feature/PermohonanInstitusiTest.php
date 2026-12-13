@@ -47,6 +47,8 @@ class PermohonanInstitusiTest extends TestCase
             'nama_institusi' => 'Politeknik Negeri Padang',
             'nomor_surat' => '123/PL9/KM/2026',
             'tanggal_surat' => now()->subDays(2)->toDateString(),
+            'tanggal_mulai_magang' => now()->addDays(7)->toDateString(),
+            'tanggal_selesai_magang' => now()->addDays(37)->toDateString(),
             'kontak_nama' => 'Dr. Hendra',
             'kontak_email' => 'akademik@pnp.ac.id',
             'kontak_telepon' => '081234567890',

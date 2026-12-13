@@ -202,6 +202,8 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
             'nama_institusi' => 'Universitas Negeri Padang',
             'nomor_surat' => '055/UNP/2026',
             'tanggal_surat' => now()->subDays(4)->toDateString(),
+            'tanggal_mulai_magang' => today()->toDateString(),
+            'tanggal_selesai_magang' => today()->addDays(25)->toDateString(),
             'status_pengajuan' => 'Selesai Diputuskan',
             'tanggal_pengajuan' => now()->subDays(3),
         ]);
@@ -235,10 +237,7 @@ class RevisiPenerimaanDanStatusPesertaTest extends TestCase
         $jumlahAkunAwal = Pengguna::count();
 
         $this->actingAs($this->superadmin)
-            ->post(route('superadmin.akun.aktivasi', $keputusan), [
-                'tanggal_mulai' => today()->toDateString(),
-                'tanggal_selesai' => today()->addDays(25)->toDateString(),
-            ])
+            ->post(route('superadmin.akun.aktivasi', $keputusan))
             ->assertRedirect(route('superadmin.akun.diterima', ['tab' => 'riwayat']))
             ->assertSessionHas('aktivasi_berhasil');
 
