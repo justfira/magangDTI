@@ -11,6 +11,7 @@
 <body>
 @php
 $ikonMenu = [
+    'Presensi Peserta Bimbingan' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
     'Dashboard'                => 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z',
     'Program Magang'           => 'M4 8h16v11H4zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16',
     'Permohonan Institusi'     => 'M5 21V4h9v17M8 8h.01M11 8h.01M8 12h.01M11 12h.01M14 10h5v11M17 14h.01M17 17h.01M3 21h18',

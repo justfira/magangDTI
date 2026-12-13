@@ -98,6 +98,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     });
 
     Route::middleware('peran:MENTOR')->group(function () {
+        Route::get('/mentor/presensi', [Controllers\Mentor\PresensiBimbinganController::class, 'index'])->name('mentor.presensi.index');
         Route::get('/mentor/peserta-bimbingan', [Controllers\Mentor\PesertaBimbinganController::class, 'index'])->name('mentor.bimbingan.index');
         Route::get('/mentor/tugas', [Controllers\Mentor\TugasController::class, 'index'])->name('mentor.tugas.index');
         Route::get('/mentor/tugas/create', [Controllers\Mentor\TugasController::class, 'create'])->name('mentor.tugas.create');
