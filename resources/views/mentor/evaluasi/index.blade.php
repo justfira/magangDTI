@@ -8,12 +8,6 @@
         'Belum Dinilai' => 'status-peringatan',
         'Belum Memenuhi' => 'status-gagal',
     ];
-    $statusMagangKelas = [
-        'Aktif' => 'status-sukses',
-        'Selesai' => 'status-info',
-        'Belum Mulai' => 'status-peringatan',
-        'Dihentikan' => 'status-gagal',
-    ];
     $adaFilter = request()->filled('cari') || request()->filled('jalur') || request()->filled('status');
     $opsiStatus = ['Belum Dievaluasi', 'Memenuhi', 'Belum Memenuhi', 'Belum Dinilai', 'Sudah Dinilai'];
 @endphp
@@ -88,15 +82,14 @@
         </div>
     </div>
     <div class="tabel-wadah">
-        <table>
+        <table class="tabel-evaluasi">
             <thead>
                 <tr>
                     <th>Peserta</th>
                     <th>Jalur &amp; Institusi</th>
                     <th>Status Magang</th>
-                    <th>Ringkasan Tugas</th>
-                    <th>Status Evaluasi</th>
-                    <th>Waktu Evaluasi</th>
+                    <th>Tugas</th>
+                    <th>Evaluasi</th>
                     <th class="aksi-tabel">Aksi</th>
                 </tr>
             </thead>
@@ -133,12 +126,10 @@
                         @else
                             <span class="status status-netral">Belum Dievaluasi</span>
                         @endif
-                    </td>
-                    <td>
                         @if ($evaluasi?->waktu_evaluasi)
-                            <span class="sel-ikon"><x-ikon nama="jam" /> {{ $evaluasi->waktu_evaluasi->translatedFormat('d M Y, H:i') }}</span>
-                        @else
-                            <span class="redup">—</span>
+                            <div class="redup kecil" style="margin-top:4px">
+                                <span class="sel-ikon"><x-ikon nama="jam" /> {{ $evaluasi->waktu_evaluasi->translatedFormat('d M Y, H:i') }}</span>
+                            </div>
                         @endif
                     </td>
                     <td class="aksi-tabel">
@@ -157,7 +148,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7">
+                <tr><td colspan="6">
                     <div class="kosong">
                         <div class="ilustrasi"><x-ikon nama="{{ $adaFilter ? 'cari' : 'pengguna' }}" /></div>
                         <b>{{ $adaFilter ? 'Tidak ada peserta yang cocok.' : 'Belum ada peserta bimbingan.' }}</b>

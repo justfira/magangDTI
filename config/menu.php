@@ -40,10 +40,12 @@ return [
         ['label' => 'Presensi', 'route' => 'peserta.presensi.index'],
         ['label' => 'Izin & Presensi Susulan', 'route' => 'peserta.kehadiran.index'],
         ['label' => 'Logbook', 'route' => 'peserta.logbook.index'],
+        ['label' => 'Evaluasi Saya', 'route' => 'peserta.evaluasi.index'],
         ['label' => 'Sertifikat', 'route' => 'peserta.sertifikat.index'],
     ],
     'PESERTA_SELESAI' => [
         ['label' => 'Dashboard', 'route' => 'dashboard'],
+        ['label' => 'Evaluasi Saya', 'route' => 'peserta.evaluasi.index'],
         ['label' => 'Sertifikat', 'route' => 'peserta.sertifikat.index'],
     ],
     'CALON' => [

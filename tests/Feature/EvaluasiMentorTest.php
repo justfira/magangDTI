@@ -448,4 +448,132 @@ class EvaluasiMentorTest extends TestCase
             ->assertSee('1 hari hadir tercatat')
             ->assertSee('1 dari 2 logbook disetujui');
     }
+
+    public function test_peserta_melihat_hasil_dan_catatan_evaluasi_miliknya_saja(): void
+    {
+        $milikSaya = $this->buatPeserta('DTI-SAYA', 'DTI', $this->mentor1, 'Aktif', 'Peserta Saya');
+        $milikLain = $this->buatPeserta('DTI-LAIN', 'DTI', $this->mentor1, 'Aktif', 'Peserta Lain');
+
+        EvaluasiPeserta::create([
+            'id_peserta_magang' => $milikSaya->id_peserta_magang,
+            'status_evaluasi' => 'Belum Memenuhi',
+            'catatan' => 'Lengkapi tugas modul pelaporan.',
+            'waktu_evaluasi' => now(),
+        ]);
+        EvaluasiPeserta::create([
+            'id_peserta_magang' => $milikLain->id_peserta_magang,
+            'status_evaluasi' => 'Memenuhi',
+            'catatan' => 'Catatan rahasia peserta lain.',
+            'waktu_evaluasi' => now(),
+        ]);
+
+        $this->actingAs($milikSaya->pengguna)
+            ->get(route('peserta.evaluasi.index'))
+            ->assertOk()
+            ->assertSee('Belum Memenuhi')
+            ->assertSee('Lengkapi tugas modul pelaporan.')
+            ->assertDontSee('Catatan rahasia peserta lain.');
+    }
+
+    public function test_kepala_seksi_diberi_tahu_saat_evaluasi_belum_memenuhi_dan_saat_pulih(): void
+    {
+        $peserta = $this->buatPeserta('DTI-KASI', 'DTI', $this->mentor1, 'Aktif', 'Dewi Evaluasi');
+        $kasiUser = $this->kasi->pengguna;
+
+        $this->actingAs($this->mentor1User)
+            ->put(route('mentor.evaluasi.update', $peserta), [
+                'status_evaluasi' => 'Belum Memenuhi',
+                'catatan' => 'Tugas belum lengkap.',
+            ])
+            ->assertRedirect(route('mentor.evaluasi.index'));
+
+        $this->assertSame(1, NotifikasiModel::where('id_pengguna', $kasiUser->id_pengguna)
+            ->where('jenis', 'EVALUASI_PESERTA_KASI')->count());
+
+        $this->actingAs($this->mentor1User)
+            ->put(route('mentor.evaluasi.update', $peserta), [
+                'status_evaluasi' => 'Belum Memenuhi',
+                'catatan' => 'Masih sama.',
+            ]);
+        $this->assertSame(1, NotifikasiModel::where('id_pengguna', $kasiUser->id_pengguna)
+            ->where('jenis', 'EVALUASI_PESERTA_KASI')->count());
+
+        $this->actingAs($this->mentor1User)
+            ->put(route('mentor.evaluasi.update', $peserta), [
+                'status_evaluasi' => 'Memenuhi',
+            ]);
+
+        $notif = NotifikasiModel::where('id_pengguna', $kasiUser->id_pengguna)
+            ->where('jenis', 'EVALUASI_PESERTA_KASI')
+            ->latest('id_notifikasi')
+            ->get();
+        $this->assertCount(2, $notif);
+        $this->assertStringContainsString('Memenuhi', $notif->first()->pesan);
+    }
+
+    public function test_rekomendasi_layak_diselesaikan_diblokir_bila_evaluasi_belum_tuntas(): void
+    {
+        $kasiUser = $this->kasi->pengguna;
+        $peserta = $this->buatPeserta('DTI-BLOK', 'DTI', $this->mentor1, 'Aktif', 'Peserta Diblokir');
+
+        $payload = ['rekomendasi' => 'Layak Diselesaikan', 'catatan_rekomendasi' => 'Sudah cukup.'];
+
+        $this->actingAs($kasiUser)
+            ->post(route('kasi.penyelesaian.store', $peserta), $payload)
+            ->assertSessionHasErrors('rekomendasi');
+
+        EvaluasiPeserta::create([
+            'id_peserta_magang' => $peserta->id_peserta_magang,
+            'status_evaluasi' => 'Belum Memenuhi',
+            'catatan' => 'Belum lengkap.',
+            'waktu_evaluasi' => now(),
+        ]);
+
+        $this->actingAs($kasiUser)
+            ->post(route('kasi.penyelesaian.store', $peserta), $payload)
+            ->assertSessionHasErrors('rekomendasi');
+        $this->assertDatabaseCount('penyelesaian_magang', 0);
+
+        $this->actingAs($kasiUser)
+            ->post(route('kasi.penyelesaian.store', $peserta), [
+                'rekomendasi' => 'Perlu Tindak Lanjut',
+                'catatan_rekomendasi' => 'Lengkapi tugas dahulu.',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('kasi.penyelesaian.show', $peserta));
+        $this->assertDatabaseCount('penyelesaian_magang', 1);
+    }
+
+    public function test_rekomendasi_layak_diselesaikan_diizinkan_bila_evaluasi_tuntas(): void
+    {
+        $kasiUser = $this->kasi->pengguna;
+        $dti = $this->buatPeserta('DTI-TUNTAS', 'DTI', $this->mentor1, 'Aktif', 'Peserta DTI Tuntas');
+        $institusi = $this->buatPeserta('INST-TUNTAS', 'INSTITUSI', $this->mentor1, 'Aktif', 'Peserta Institusi Tuntas');
+
+        EvaluasiPeserta::create([
+            'id_peserta_magang' => $dti->id_peserta_magang,
+            'status_evaluasi' => 'Memenuhi',
+            'waktu_evaluasi' => now(),
+        ]);
+        EvaluasiPeserta::create([
+            'id_peserta_magang' => $institusi->id_peserta_magang,
+            'status_evaluasi' => 'Belum Dinilai',
+            'waktu_evaluasi' => now(),
+        ]);
+
+        $payload = ['rekomendasi' => 'Layak Diselesaikan', 'catatan_rekomendasi' => 'Sudah memenuhi syarat.'];
+
+        $this->actingAs($kasiUser)
+            ->post(route('kasi.penyelesaian.store', $dti), $payload)
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('penyelesaian_magang', [
+            'id_peserta_magang' => $dti->id_peserta_magang,
+            'rekomendasi' => 'Layak Diselesaikan',
+        ]);
+
+        $this->actingAs($kasiUser)
+            ->post(route('kasi.penyelesaian.store', $institusi), $payload)
+            ->assertSessionHasErrors('rekomendasi');
+        $this->assertDatabaseMissing('penyelesaian_magang', ['id_peserta_magang' => $institusi->id_peserta_magang]);
+    }
 }

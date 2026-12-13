@@ -567,6 +567,12 @@ td .aksi-tabel, td.aksi-tabel { white-space: nowrap; }
 .sel-utama { display: flex; align-items: center; gap: 12px; min-width: 200px; }
 .sel-utama b { display: block; color: var(--teks); font-weight: 600; }
 .sel-utama small { display: block; color: var(--redup); font-size: 12.5px; }
+.tabel-evaluasi th, .tabel-evaluasi td { padding: 11px 10px; }
+.kartu-tabel .tabel-evaluasi th:first-child, .kartu-tabel .tabel-evaluasi td:first-child { padding-left: 18px; }
+.kartu-tabel .tabel-evaluasi th:last-child, .kartu-tabel .tabel-evaluasi td:last-child { padding-right: 18px; }
+.tabel-evaluasi .sel-utama { min-width: 160px; gap: 10px; }
+.tabel-evaluasi .status { padding: 3px 9px; font-size: 12px; gap: 6px; }
+.tabel-evaluasi .chip { padding: 3px 9px; font-size: 12px; }
 .sel-ikon { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--teks); }
 .sel-ikon .ikon { width: 15px; height: 15px; color: var(--redup); }
 .inisial {

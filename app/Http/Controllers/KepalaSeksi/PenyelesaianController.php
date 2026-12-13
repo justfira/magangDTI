@@ -103,6 +103,10 @@ class PenyelesaianController extends Controller
                 return $alasan;
             }
 
+            if ($data['rekomendasi'] === 'Layak Diselesaikan' && ! $this->evaluasiTuntas($terkunci)) {
+                return 'Rekomendasi "Layak Diselesaikan" baru dapat dibuat setelah evaluasi mentor berstatus Memenuhi (jalur Rekrutmen DTI) atau Sudah Dinilai (jalur Institusi). Anda dapat memilih "Perlu Tindak Lanjut" untuk saat ini.';
+            }
+
             $baru = $terkunci->penyelesaianMagang()->create([
                 'id_kepala_seksi' => $this->pegawaiLogin()->id_pegawai,
                 'rekomendasi' => $data['rekomendasi'],
@@ -158,6 +162,13 @@ class PenyelesaianController extends Controller
         return $q->whereColumn('presensi.tanggal', '>=', 'peserta_magang.tanggal_mulai')
             ->whereColumn('presensi.tanggal', '<=', 'peserta_magang.tanggal_selesai')
             ->where(fn (Builder $w) => Presensi::syaratHadir($w));
+    }
+
+    private function evaluasiTuntas(PesertaMagang $peserta): bool
+    {
+        $status = $peserta->evaluasiPeserta()->value('status_evaluasi');
+
+        return in_array($status, ['Memenuhi', 'Sudah Dinilai'], true);
     }
 
     private function alasanTidakBolehRekomendasi(PesertaMagang $peserta): ?string

@@ -142,6 +142,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::get('/peserta/logbook/{logbook}/edit', [Controllers\Peserta\LogbookController::class, 'edit'])->name('peserta.logbook.edit');
         Route::get('/peserta/logbook/{logbook}', [Controllers\Peserta\LogbookController::class, 'show'])->name('peserta.logbook.show');
         Route::put('/peserta/logbook/{logbook}', [Controllers\Peserta\LogbookController::class, 'update'])->name('peserta.logbook.update');
+        Route::get('/peserta/evaluasi', [Controllers\Peserta\EvaluasiController::class, 'index'])->name('peserta.evaluasi.index');
         Route::get('/peserta/sertifikat', [Controllers\Peserta\SertifikatController::class, 'index'])->name('peserta.sertifikat.index');
         Route::get('/peserta/sertifikat/{penyelesaian}/unduh', [Controllers\Peserta\SertifikatController::class, 'unduh'])->name('peserta.sertifikat.unduh');
     });
