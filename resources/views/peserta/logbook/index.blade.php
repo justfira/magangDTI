@@ -9,7 +9,7 @@
 
 <div class="kepala-halaman">
     <div>
-        <p class="kicker">Aktivitas Magang · UC-12</p>
+        <p class="kicker">Aktivitas Magang</p>
         <h1>Logbook Harian</h1>
         <p class="sub-judul">Catat aktivitas harian selama magang di DTI dan pantau hasil pemeriksaan mentor Anda.</p>
     </div>
@@ -59,7 +59,11 @@
     </div>
     <div class="chip-grup">
         @foreach ($hariKosong as $presensiHari)
-            <span class="chip"><x-ikon nama="kalender" /> {{ $presensiHari->tanggal->translatedFormat('d M Y') }}</span>
+            @if ($peserta->status_magang === 'Aktif')
+                <a class="chip" href="{{ route('peserta.logbook.create', ['tanggal' => $presensiHari->tanggal->toDateString()]) }}" title="Isi logbook untuk tanggal ini"><x-ikon nama="kalender" /> {{ $presensiHari->tanggal->translatedFormat('d M Y') }}</a>
+            @else
+                <span class="chip"><x-ikon nama="kalender" /> {{ $presensiHari->tanggal->translatedFormat('d M Y') }}</span>
+            @endif
         @endforeach
     </div>
 </div>
@@ -101,7 +105,7 @@
                     </td>
                     <td class="aksi-tabel">
                         <a class="btn btn-garis btn-kecil" href="{{ route('peserta.logbook.show', $l) }}"><x-ikon nama="mata" /> Detail</a>
-                        @if ($l->status === 'Perlu Perbaikan')
+                        @if ($l->status === 'Perlu Perbaikan' && $peserta->status_magang === 'Aktif')
                             <a class="btn btn-kecil" href="{{ route('peserta.logbook.edit', $l) }}"><x-ikon nama="ubah" /> Perbaiki</a>
                         @endif
                     </td>

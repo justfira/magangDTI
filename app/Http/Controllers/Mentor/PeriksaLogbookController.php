@@ -7,6 +7,7 @@ use App\Models\Logbook;
 use App\Support\Notifikasi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -19,20 +20,25 @@ class PeriksaLogbookController extends Controller
             return redirect()->route('dashboard')->with('info', 'Halaman ini memerlukan akun mentor dengan data pegawai.');
         }
 
-        $antrean = Logbook::whereHas('pesertaMagang', fn ($q) => $q->where('id_mentor', $pegawai->id_pegawai))
+        $baseQuery = Logbook::whereHas('pesertaMagang', fn ($q) => $q->where('id_mentor', $pegawai->id_pegawai));
+
+        $antrean = (clone $baseQuery)
             ->where('status', 'Dikirim')
             ->with('pesertaMagang.pengguna')
             ->orderBy('waktu_kirim')
             ->get();
 
-        $terdahulu = Logbook::whereHas('pesertaMagang', fn ($q) => $q->where('id_mentor', $pegawai->id_pegawai))
+        $jumlahDisetujui = (clone $baseQuery)->where('status', 'Disetujui')->count();
+        $jumlahPerbaikan = (clone $baseQuery)->where('status', 'Perlu Perbaikan')->count();
+
+        $terdahulu = (clone $baseQuery)
             ->whereIn('status', ['Disetujui', 'Perlu Perbaikan'])
             ->with('pesertaMagang.pengguna')
             ->orderByDesc('waktu_periksa')
-            ->limit(30)
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('mentor.logbook.index', compact('antrean', 'terdahulu'));
+        return view('mentor.logbook.index', compact('antrean', 'terdahulu', 'jumlahDisetujui', 'jumlahPerbaikan'));
     }
 
     public function show(Request $request, Logbook $logbook): View|RedirectResponse
@@ -60,16 +66,29 @@ class PeriksaLogbookController extends Controller
             'catatan_mentor.max' => 'Catatan maksimal 2000 karakter.',
         ]);
 
-        $logbook->update([
-            'status' => $data['keputusan'],
-            'catatan_mentor' => $data['catatan_mentor'] ?? null,
-            'waktu_periksa' => now(),
-        ]);
+        $berhasil = DB::transaction(function () use ($logbook, $data): bool {
+            $terkunci = Logbook::whereKey($logbook->getKey())->lockForUpdate()->first();
+            if (! $terkunci || $terkunci->status !== 'Dikirim') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status' => $data['keputusan'],
+                'catatan_mentor' => $data['catatan_mentor'] ?? null,
+                'waktu_periksa' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return redirect()->route('mentor.logbook.index')->with('info', 'Logbook ini sudah diperiksa sebelumnya.');
+        }
 
         Notifikasi::kirim(
             $logbook->pesertaMagang->id_pengguna,
             'LOGBOOK_DIPERIKSA',
-            'Logbook tanggal '.$logbook->tanggal_kegiatan->translatedFormat('d M Y').' dinyatakan '.$logbook->status.' oleh mentor Anda.',
+            'Logbook tanggal '.$logbook->tanggal_kegiatan->translatedFormat('d M Y').' dinyatakan '.$data['keputusan'].' oleh mentor Anda.',
             'logbook',
             $logbook->id_logbook,
         );

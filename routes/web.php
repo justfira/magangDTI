@@ -118,6 +118,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
         Route::get('/mentor/evaluasi', [Controllers\Mentor\EvaluasiController::class, 'index'])->name('mentor.evaluasi.index');
         Route::get('/mentor/evaluasi/{peserta}/edit', [Controllers\Mentor\EvaluasiController::class, 'edit'])->name('mentor.evaluasi.edit');
         Route::put('/mentor/evaluasi/{peserta}', [Controllers\Mentor\EvaluasiController::class, 'update'])->name('mentor.evaluasi.update');
+        Route::get('/mentor/evaluasi/{peserta}/dokumen', [Controllers\Mentor\EvaluasiController::class, 'dokumen'])->name('mentor.evaluasi.dokumen');
     });
 
     Route::middleware('peran:PESERTA')->group(function () {

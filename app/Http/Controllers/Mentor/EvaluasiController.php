@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Mentor;
 use App\Http\Controllers\Controller;
 use App\Models\EvaluasiPeserta;
 use App\Models\PesertaMagang;
+use App\Models\Presensi;
 use App\Support\Notifikasi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EvaluasiController extends Controller
 {
@@ -91,7 +94,21 @@ class EvaluasiController extends Controller
         $jalur = $peserta->keputusan?->calon?->pengajuan?->jalur;
         abort_unless(in_array($jalur, ['DTI', 'INSTITUSI'], true), 404, 'Jalur pengajuan peserta tidak ditemukan.');
 
-        return view('mentor.evaluasi.edit', compact('peserta', 'jalur'));
+        $jumlahPresensiHadir = $peserta->presensi()
+            ->where(fn ($q) => Presensi::syaratHadir($q))
+            ->count();
+        $jumlahLogbookDisetujui = $peserta->logbook()
+            ->where('status', 'Disetujui')
+            ->count();
+        $jumlahLogbookTotal = $peserta->logbook()->count();
+
+        return view('mentor.evaluasi.edit', compact(
+            'peserta',
+            'jalur',
+            'jumlahPresensiHadir',
+            'jumlahLogbookDisetujui',
+            'jumlahLogbookTotal',
+        ));
     }
 
     public function update(Request $request, PesertaMagang $peserta): RedirectResponse
@@ -142,24 +159,40 @@ class EvaluasiController extends Controller
             ]);
         }
 
-        $pathDokumen = $jalur === 'INSTITUSI' ? $evaluasiLama?->path_dokumen_evaluasi : null;
+        $pathLama = $evaluasiLama?->path_dokumen_evaluasi;
+        $pathBaru = null;
+        $pathDokumen = $jalur === 'INSTITUSI' ? $pathLama : null;
+
         if ($jalur === 'INSTITUSI' && $request->hasFile('dokumen_evaluasi')) {
-            $pathBaru = $request->file('dokumen_evaluasi')->store('evaluasi-peserta', 'public');
-            if ($evaluasiLama?->path_dokumen_evaluasi && $evaluasiLama->path_dokumen_evaluasi !== $pathBaru) {
-                Storage::disk('public')->delete($evaluasiLama->path_dokumen_evaluasi);
-            }
+            $pathBaru = $request->file('dokumen_evaluasi')->store('evaluasi-peserta', 'local');
             $pathDokumen = $pathBaru;
         }
 
-        $evaluasi = EvaluasiPeserta::updateOrCreate(
-            ['id_peserta_magang' => $peserta->id_peserta_magang],
-            [
-                'status_evaluasi' => $data['status_evaluasi'],
-                'catatan' => $data['catatan'] ?? null,
-                'path_dokumen_evaluasi' => $pathDokumen,
-                'waktu_evaluasi' => now(),
-            ],
-        );
+        try {
+            $evaluasi = DB::transaction(fn () => EvaluasiPeserta::updateOrCreate(
+                ['id_peserta_magang' => $peserta->id_peserta_magang],
+                [
+                    'status_evaluasi' => $data['status_evaluasi'],
+                    'catatan' => $data['catatan'] ?? null,
+                    'path_dokumen_evaluasi' => $pathDokumen,
+                    'waktu_evaluasi' => now(),
+                ],
+            ));
+        } catch (\Throwable $e) {
+            if ($pathBaru && Storage::disk('local')->exists($pathBaru)) {
+                Storage::disk('local')->delete($pathBaru);
+            }
+            throw $e;
+        }
+
+        if ($pathBaru && $pathLama && $pathLama !== $pathBaru) {
+            if (Storage::disk('local')->exists($pathLama)) {
+                Storage::disk('local')->delete($pathLama);
+            }
+            if (Storage::disk('public')->exists($pathLama)) {
+                Storage::disk('public')->delete($pathLama);
+            }
+        }
 
         Notifikasi::kirim(
             $peserta->id_pengguna,
@@ -170,5 +203,23 @@ class EvaluasiController extends Controller
         );
 
         return redirect()->route('mentor.evaluasi.index')->with('sukses', 'Evaluasi peserta berhasil disimpan.');
+    }
+
+    public function dokumen(PesertaMagang $peserta): StreamedResponse
+    {
+        $this->pastikanBimbingan($peserta);
+
+        $path = $peserta->evaluasiPeserta?->path_dokumen_evaluasi;
+        abort_unless($path, 404, 'Dokumen evaluasi tidak ditemukan.');
+
+        if (Storage::disk('local')->exists($path)) {
+            return Storage::disk('local')->response($path);
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            return Storage::disk('public')->response($path);
+        }
+
+        abort(404, 'Dokumen evaluasi tidak ditemukan.');
     }
 }

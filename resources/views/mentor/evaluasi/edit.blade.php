@@ -45,7 +45,7 @@
             </div>
         </div>
         @if ($jalur === 'INSTITUSI' && $evaluasi?->path_dokumen_evaluasi)
-            <a class="btn btn-garis btn-kecil" href="{{ asset('storage/'.$evaluasi->path_dokumen_evaluasi) }}" target="_blank" rel="noopener"><x-ikon nama="berkas" /> Lihat Dokumen Evaluasi</a>
+            <a class="btn btn-garis btn-kecil" href="{{ route('mentor.evaluasi.dokumen', $peserta) }}" target="_blank" rel="noopener"><x-ikon nama="berkas" /> Lihat Dokumen Evaluasi</a>
         @endif
     </div>
     <table>
@@ -60,6 +60,8 @@
             <th>Periode Magang</th>
             <td><span class="sel-ikon"><x-ikon nama="kalender" /> {{ $peserta->tanggal_mulai->translatedFormat('d M Y') }} – {{ $peserta->tanggal_selesai->translatedFormat('d M Y') }}</span></td>
         </tr>
+        <tr><th>Ringkasan Kehadiran</th><td>{{ $jumlahPresensiHadir }} hari hadir tercatat</td></tr>
+        <tr><th>Logbook Disetujui</th><td>{{ $jumlahLogbookDisetujui }} dari {{ $jumlahLogbookTotal }} logbook disetujui</td></tr>
         @if ($evaluasi)
             <tr>
                 <th>Waktu Evaluasi Terakhir</th>

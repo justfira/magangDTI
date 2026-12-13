@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Peserta;
 
 use App\Http\Controllers\Controller;
 use App\Models\Logbook;
+use App\Models\PesertaMagang;
 use App\Support\Notifikasi;
+use Carbon\Carbon;
+use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -51,7 +55,21 @@ class LogbookController extends Controller
             return redirect()->route('dashboard')->with('info', 'Logbook hanya dapat diisi saat magang berstatus Aktif.');
         }
 
-        return view('peserta.logbook.create', ['peserta' => $peserta]);
+        $hariIni = Carbon::today(PesertaMagang::ZONA_WAKTU)->toDateString();
+        $batasMaksimal = min($hariIni, $peserta->tanggal_selesai->toDateString());
+        $tanggalQuery = $request->query('tanggal');
+        $tanggalAwal = is_string($tanggalQuery)
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalQuery) === 1
+            && $tanggalQuery >= $peserta->tanggal_mulai->toDateString()
+            && $tanggalQuery <= $batasMaksimal
+            ? $tanggalQuery
+            : null;
+
+        return view('peserta.logbook.create', [
+            'peserta' => $peserta,
+            'batasMaksimal' => $batasMaksimal,
+            'tanggalAwal' => $tanggalAwal,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -61,11 +79,25 @@ class LogbookController extends Controller
             return redirect()->route('dashboard')->with('info', 'Logbook hanya dapat dikirim saat magang berstatus Aktif.');
         }
 
+        $hariIni = Carbon::today(PesertaMagang::ZONA_WAKTU);
+
         $data = $request->validate([
             'tanggal_kegiatan' => [
                 'required', 'date',
                 'after_or_equal:'.$peserta->tanggal_mulai->toDateString(),
                 'before_or_equal:'.$peserta->tanggal_selesai->toDateString(),
+                function (string $attribute, mixed $value, Closure $fail) use ($hariIni): void {
+                    if (! is_string($value) || $value === '') {
+                        return;
+                    }
+                    try {
+                        if (Carbon::parse($value, PesertaMagang::ZONA_WAKTU)->startOfDay()->gt($hariIni)) {
+                            $fail('Tanggal kegiatan tidak boleh melewati hari ini.');
+                        }
+                    } catch (\Throwable) {
+                        // Ditangani oleh aturan validasi date.
+                    }
+                },
                 Rule::unique('logbook')->where(
                     fn ($q) => $q->where('id_peserta_magang', $peserta->id_peserta_magang)
                 ),
@@ -116,6 +148,10 @@ class LogbookController extends Controller
     {
         $this->pastikanMilikSendiri($logbook->pesertaMagang);
 
+        if ($logbook->pesertaMagang->status_magang !== 'Aktif') {
+            return redirect()->route('peserta.logbook.index')->with('info', 'Revisi logbook hanya dapat dilakukan saat magang berstatus Aktif.');
+        }
+
         if ($logbook->status !== 'Perlu Perbaikan') {
             return redirect()->route('peserta.logbook.index')->with('info', 'Hanya logbook berstatus Perlu Perbaikan yang dapat diperbaiki.');
         }
@@ -126,6 +162,10 @@ class LogbookController extends Controller
     public function update(Request $request, Logbook $logbook): RedirectResponse
     {
         $this->pastikanMilikSendiri($logbook->pesertaMagang);
+
+        if ($logbook->pesertaMagang->status_magang !== 'Aktif') {
+            return redirect()->route('peserta.logbook.index')->with('info', 'Revisi logbook hanya dapat dilakukan saat magang berstatus Aktif.');
+        }
 
         if ($logbook->status !== 'Perlu Perbaikan') {
             return redirect()->route('peserta.logbook.index')->with('info', 'Hanya logbook berstatus Perlu Perbaikan yang dapat dikirim ulang.');
@@ -139,12 +179,25 @@ class LogbookController extends Controller
             'uraian_aktivitas.max' => 'Uraian aktivitas maksimal 5000 karakter.',
         ]);
 
-        $logbook->update($data + [
-            'status' => 'Dikirim',
-            'waktu_kirim' => now(),
-            'catatan_mentor' => null,
-            'waktu_periksa' => null,
-        ]);
+        $berhasil = DB::transaction(function () use ($logbook, $data): bool {
+            $terkunci = Logbook::whereKey($logbook->getKey())->lockForUpdate()->first();
+            if (! $terkunci || $terkunci->status !== 'Perlu Perbaikan') {
+                return false;
+            }
+
+            $terkunci->update($data + [
+                'status' => 'Dikirim',
+                'waktu_kirim' => now(),
+                'catatan_mentor' => null,
+                'waktu_periksa' => null,
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return redirect()->route('peserta.logbook.index')->with('info', 'Hanya logbook berstatus Perlu Perbaikan yang dapat dikirim ulang.');
+        }
 
         $mentor = $logbook->pesertaMagang->mentor;
         if ($mentor?->id_pengguna) {

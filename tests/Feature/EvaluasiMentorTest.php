@@ -265,7 +265,7 @@ class EvaluasiMentorTest extends TestCase
 
     public function test_evaluasi_jalur_institusi_wajib_berkas_saat_sudah_dinilai_dan_ganti_berkas(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $peserta = $this->buatPeserta('INST-EVAL', 'INSTITUSI', $this->mentor1, 'Aktif', 'Citra SMK');
 
@@ -309,7 +309,21 @@ class EvaluasiMentorTest extends TestCase
         $evaluasi = EvaluasiPeserta::where('id_peserta_magang', $peserta->id_peserta_magang)->firstOrFail();
         $path1 = $evaluasi->path_dokumen_evaluasi;
         $this->assertNotNull($path1);
-        Storage::disk('public')->assertExists($path1);
+        Storage::disk('local')->assertExists($path1);
+
+        $this->actingAs($this->mentor1User)
+            ->get(route('mentor.evaluasi.dokumen', $peserta))
+            ->assertOk();
+
+        $this->actingAs($this->mentor2User)
+            ->get(route('mentor.evaluasi.dokumen', $peserta))
+            ->assertForbidden();
+
+        $this->actingAs($this->mentor1User)
+            ->get(route('mentor.evaluasi.edit', $peserta))
+            ->assertOk()
+            ->assertSee(route('mentor.evaluasi.dokumen', $peserta), false)
+            ->assertDontSee('storage/evaluasi-peserta');
 
         $this->actingAs($this->mentor1User)
             ->put(route('mentor.evaluasi.update', $peserta), [
@@ -321,7 +335,7 @@ class EvaluasiMentorTest extends TestCase
 
         $evaluasi->refresh();
         $this->assertSame($path1, $evaluasi->path_dokumen_evaluasi);
-        Storage::disk('public')->assertExists($path1);
+        Storage::disk('local')->assertExists($path1);
 
         $file2 = UploadedFile::fake()->create('nilai-revisi.docx', 120, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         $this->actingAs($this->mentor1User)
@@ -336,8 +350,8 @@ class EvaluasiMentorTest extends TestCase
         $evaluasi->refresh();
         $path2 = $evaluasi->path_dokumen_evaluasi;
         $this->assertNotSame($path1, $path2);
-        Storage::disk('public')->assertMissing($path1);
-        Storage::disk('public')->assertExists($path2);
+        Storage::disk('local')->assertMissing($path1);
+        Storage::disk('local')->assertExists($path2);
 
         $notif = NotifikasiModel::where('id_pengguna', $peserta->id_pengguna)
             ->where('jenis', 'EVALUASI_PESERTA')
@@ -400,5 +414,38 @@ class EvaluasiMentorTest extends TestCase
             ->assertOk()
             ->assertSee('Tidak ada peserta yang cocok.')
             ->assertViewHas('ringkasan', fn (array $r) => ($r['total'] ?? null) === 3);
+    }
+
+    public function test_halaman_evaluasi_menampilkan_ringkasan_presensi_dan_logbook(): void
+    {
+        $peserta = $this->buatPeserta('DTI-RINGKAS', 'DTI', $this->mentor1, 'Aktif', 'Raka DTI');
+
+        $peserta->presensi()->create([
+            'tanggal' => now()->subDay()->toDateString(),
+            'sumber' => 'REGULER',
+            'waktu_checkin' => now()->subDay()->setTime(8, 0),
+            'waktu_checkout' => now()->subDay()->setTime(16, 30),
+        ]);
+
+        $peserta->logbook()->create([
+            'tanggal_kegiatan' => now()->subDays(2)->toDateString(),
+            'uraian_aktivitas' => 'Menyelesaikan modul backend.',
+            'status' => 'Disetujui',
+            'waktu_kirim' => now()->subDays(2),
+            'waktu_periksa' => now()->subDay(),
+        ]);
+
+        $peserta->logbook()->create([
+            'tanggal_kegiatan' => now()->subDay()->toDateString(),
+            'uraian_aktivitas' => 'Menyusun dokumentasi teknis.',
+            'status' => 'Dikirim',
+            'waktu_kirim' => now()->subDay(),
+        ]);
+
+        $this->actingAs($this->mentor1User)
+            ->get(route('mentor.evaluasi.edit', $peserta))
+            ->assertOk()
+            ->assertSee('1 hari hadir tercatat')
+            ->assertSee('1 dari 2 logbook disetujui');
     }
 }
