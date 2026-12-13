@@ -56,24 +56,44 @@ class AturanKehadiranTest extends TestCase
         config(['presensi.hari_kerja' => [1, 2, 3, 4, 5], 'presensi.jam_mulai' => '06:00', 'presensi.jam_selesai' => '18:00']);
     }
 
-    public function test_hari_minggu_presensi_izin_dan_dinas_luar_ditolak(): void
+    public function test_presensi_bisa_setiap_hari_termasuk_sabtu_dan_minggu(): void
+    {
+        $this->aturanKantor();
+        $senin = today()->next(Carbon::MONDAY);
+        $this->actingAs($this->akun('peserta@mail.test'));
+
+        for ($hari = 0; $hari < 7; $hari++) {
+            $tanggal = $senin->copy()->addDays($hari);
+            Carbon::setTestNow($tanggal->copy()->setTime(9, 0));
+            $this->get('/peserta/presensi')->assertOk()->assertSee('Check-in<small>', false)
+                ->assertDontSee('bukan hari kerja');
+            $this->post('/peserta/presensi/check-in', $this->kantor())->assertSessionHas('sukses');
+
+            Carbon::setTestNow($tanggal->copy()->setTime(16, 0));
+            $this->get('/peserta/presensi')->assertOk()->assertSee('Check-out<small>', false);
+            $this->post('/peserta/presensi/check-out', $this->kantor())->assertSessionHas('sukses');
+            $this->assertNotNull(Presensi::whereDate('tanggal', $tanggal)->firstOrFail()->waktu_checkout);
+        }
+
+        $this->assertSame(7, Presensi::count());
+    }
+
+    public function test_hari_minggu_izin_dan_dinas_luar_bisa_diajukan(): void
     {
         $this->aturanKantor();
         $minggu = today()->next(Carbon::SUNDAY);
         Carbon::setTestNow($minggu->copy()->setTime(9, 0));
         $this->actingAs($this->akun('peserta@mail.test'));
 
-        $this->post('/peserta/presensi/check-in', $this->kantor())->assertSessionHasErrors('presensi');
-        $this->get('/peserta/presensi')->assertOk()->assertSee('bukan hari kerja')->assertDontSee('Check-in<small>', false);
         $this->post('/peserta/pengajuan-kehadiran', ['jenis' => 'DINAS_LUAR', 'alasan' => 'Instalasi jaringan di FT',
             'foto' => UploadedFile::fake()->image('f.jpg'), 'latitude' => -0.9047, 'longitude' => 100.4683, 'akurasi' => 20])
-            ->assertSessionHasErrors('pengajuan');
-        $this->assertSame(0, Presensi::count() + PengajuanKehadiran::count());
+            ->assertSessionHas('sukses');
+        $this->assertSame(1, PengajuanKehadiran::count());
 
         Carbon::setTestNow($minggu->copy()->subDays(2)->setTime(9, 0));
-        $this->post('/peserta/pengajuan-kehadiran', ['jenis' => 'IZIN', 'tanggal_kegiatan' => $minggu->toDateString(), 'alasan' => 'Acara keluarga'])
-            ->assertSessionHasErrors('pengajuan');
-        $this->assertSame(0, PengajuanKehadiran::count());
+        $this->post('/peserta/pengajuan-kehadiran', ['jenis' => 'IZIN', 'tanggal_kegiatan' => $minggu->copy()->addWeek()->toDateString(), 'alasan' => 'Acara keluarga'])
+            ->assertSessionHas('sukses');
+        $this->assertSame(2, PengajuanKehadiran::count());
     }
 
     public function test_check_in_di_luar_jam_ditolak_tetapi_check_out_malam_boleh(): void

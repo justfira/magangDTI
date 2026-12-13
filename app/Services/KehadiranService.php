@@ -26,19 +26,11 @@ class KehadiranService
         if ($tanggal->lt($peserta->tanggal_mulai) || $tanggal->gt($peserta->tanggal_selesai)) {
             return 'Tanggal tersebut berada di luar periode magang Anda.';
         }
-        if (! $this->hariKerja($tanggal)) {
-            return $tanggal->isToday() ? 'Hari ini bukan hari kerja, presensi tidak dibuka.' : 'Tanggal tersebut bukan hari kerja.';
-        }
         if (! $peserta->id_seksi || ! $peserta->id_mentor) {
             return 'Penempatan seksi dan mentor Anda belum ditetapkan.';
         }
 
         return null;
-    }
-
-    public function hariKerja(CarbonInterface $tanggal): bool
-    {
-        return in_array($tanggal->dayOfWeekIso, (array) config('presensi.hari_kerja'), true);
     }
 
     public function diLuarJamPresensi(): ?string

@@ -64,8 +64,8 @@ class GeolokasiPresensiTest extends TestCase
 
         config(['presensi.lokasi_tambahan' => 'Lokasi Uji|-0.8715036|100.3699377|100; salah tulis|abc']);
         $this->assertCount(2, app(GeofenceService::class)->lokasiPresensi());
-        $this->get('/peserta/presensi')->assertSee('lingkaran berdiameter 200 m (radius 100 m dari titik lokasi)')
-            ->assertSee('Akurasi GPS maksimal 100 m.')->assertDontSee('Lokasi Uji');
+        $this->get('/peserta/presensi')->assertDontSee('Area presensi')
+            ->assertDontSee('Akurasi GPS maksimal 100 m.')->assertDontSee('Lokasi Uji');
         $this->post('/peserta/presensi/check-in', $lokasiUji)->assertSessionHas('sukses');
         $this->assertSame(1, Presensi::count());
     }
