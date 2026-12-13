@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mentor;
 
 use App\Http\Controllers\Controller;
 use App\Models\EvaluasiPeserta;
+use App\Models\Pengguna;
 use App\Models\PesertaMagang;
 use App\Models\Presensi;
 use App\Support\Notifikasi;
@@ -124,6 +125,7 @@ class EvaluasiController extends Controller
         abort_unless(in_array($jalur, ['DTI', 'INSTITUSI'], true), 404, 'Jalur pengajuan peserta tidak ditemukan.');
 
         $evaluasiLama = $peserta->evaluasiPeserta;
+        $statusLama = $evaluasiLama?->status_evaluasi;
 
         if ($jalur === 'DTI') {
             $data = $request->validate([
@@ -202,7 +204,36 @@ class EvaluasiController extends Controller
             $evaluasi->id_evaluasi,
         );
 
+        $this->beritahuKepalaSeksi($peserta, $statusLama, $evaluasi->status_evaluasi);
+
         return redirect()->route('mentor.evaluasi.index')->with('sukses', 'Evaluasi peserta berhasil disimpan.');
+    }
+
+    private function beritahuKepalaSeksi(PesertaMagang $peserta, ?string $statusLama, string $statusBaru): void
+    {
+        $pesan = match (true) {
+            $statusBaru === 'Belum Memenuhi' && $statusLama !== 'Belum Memenuhi' => 'dinyatakan Belum Memenuhi oleh mentor dan perlu ditindaklanjuti.',
+            $statusBaru === 'Memenuhi' && $statusLama === 'Belum Memenuhi' => 'kini dinyatakan Memenuhi oleh mentor.',
+            default => null,
+        };
+
+        if ($pesan === null || $peserta->id_seksi === null) {
+            return;
+        }
+
+        $namaPeserta = $peserta->pengguna?->nama_lengkap ?? 'Peserta';
+
+        Pengguna::where('status_akun', 'Aktif')
+            ->whereHas('peran', fn ($q) => $q->where('kode_peran', 'KEPALA_SEKSI'))
+            ->whereHas('pegawai', fn ($q) => $q->where('id_seksi', $peserta->id_seksi))
+            ->get()
+            ->each(fn (Pengguna $kasi) => Notifikasi::kirim(
+                $kasi->id_pengguna,
+                'EVALUASI_PESERTA_KASI',
+                "Evaluasi {$namaPeserta} {$pesan}",
+                'peserta_magang',
+                $peserta->id_peserta_magang,
+            ));
     }
 
     public function dokumen(PesertaMagang $peserta): StreamedResponse

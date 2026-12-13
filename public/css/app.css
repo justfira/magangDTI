@@ -567,6 +567,12 @@ td .aksi-tabel, td.aksi-tabel { white-space: nowrap; }
 .sel-utama { display: flex; align-items: center; gap: 12px; min-width: 200px; }
 .sel-utama b { display: block; color: var(--teks); font-weight: 600; }
 .sel-utama small { display: block; color: var(--redup); font-size: 12.5px; }
+.tabel-evaluasi th, .tabel-evaluasi td { padding: 11px 10px; }
+.kartu-tabel .tabel-evaluasi th:first-child, .kartu-tabel .tabel-evaluasi td:first-child { padding-left: 18px; }
+.kartu-tabel .tabel-evaluasi th:last-child, .kartu-tabel .tabel-evaluasi td:last-child { padding-right: 18px; }
+.tabel-evaluasi .sel-utama { min-width: 160px; gap: 10px; }
+.tabel-evaluasi .status { padding: 3px 9px; font-size: 12px; gap: 6px; }
+.tabel-evaluasi .chip { padding: 3px 9px; font-size: 12px; }
 .sel-ikon { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--teks); }
 .sel-ikon .ikon { width: 15px; height: 15px; color: var(--redup); }
 .inisial {
@@ -582,8 +588,8 @@ td .aksi-tabel, td.aksi-tabel { white-space: nowrap; }
 td .kosong { padding: 36px 16px; }
 
 nav[role=navigation] { margin-top: 16px; }
-nav[role=navigation] > div:first-child { display: none; }
-nav[role=navigation] .small, nav[role=navigation] p { font-size: 13px; color: var(--redup); margin: 0 0 8px; }
+nav[role=navigation] p { font-size: 13px; color: var(--redup); margin: 0; }
+nav[role=navigation] p b { color: var(--teks); font-weight: 600; }
 nav[role=navigation] > div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 nav[role=navigation] ul.pagination { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 nav[role=navigation] .page-link {
@@ -597,7 +603,6 @@ nav[role=navigation] .page-link:hover { border-color: var(--utama); color: var(-
 nav[role=navigation] .page-item.active .page-link { background: var(--utama-tua); border-color: var(--utama-tua); color: #fff; font-weight: 600; box-shadow: var(--bayangan-hijau); }
 nav[role=navigation] .page-item.disabled .page-link { color: var(--redup); opacity: .5; }
 nav[role=navigation] .page-link:focus { box-shadow: none; outline: 2px solid rgba(2, 154, 76, .35); }
-@media (max-width: 575px) { nav[role=navigation] > div:first-child { display: flex; } nav[role=navigation] > div:last-child { display: none; } }
 
 .form label, .login label, .kartu label { display: block; margin-bottom: 16px; font-weight: 600; font-size: 13.5px; color: var(--olive); }
 .form label small, .kartu label small { font-weight: 500; }

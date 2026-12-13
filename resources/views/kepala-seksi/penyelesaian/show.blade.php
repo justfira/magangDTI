@@ -48,7 +48,7 @@
 <div class="kartu">
     <div class="kartu-kepala"><h2>Evaluasi Mentor</h2></div>
     @if ($peringatanEvaluasi && ! $alasanTidakBoleh)
-        <div class="alert alert-peringatan">{{ $peringatanEvaluasi }} Anda tetap dapat membuat rekomendasi.</div>
+        <div class="alert alert-peringatan">{{ $peringatanEvaluasi }} Rekomendasi "Layak Diselesaikan" baru dapat dibuat setelah evaluasi mentor tuntas; "Perlu Tindak Lanjut" tetap dapat dipilih.</div>
     @endif
     @if ($evaluasi)
         <p><span class="redup">Waktu evaluasi:</span> {{ $evaluasi->waktu_evaluasi?->format('d/m/Y H:i') ?? '-' }}</p>
@@ -100,7 +100,7 @@
                     @endforeach
                 </select>
             </label>
-            <p class="petunjuk">"Layak Diselesaikan" dikirim ke Direktur untuk diputuskan. "Perlu Tindak Lanjut" hanya dicatat; Anda dapat membuat rekomendasi baru nanti.</p>
+            <p class="petunjuk">"Layak Diselesaikan" dikirim ke Direktur untuk diputuskan dan hanya dapat dipilih bila evaluasi mentor sudah Memenuhi atau Sudah Dinilai. "Perlu Tindak Lanjut" hanya dicatat; Anda dapat membuat rekomendasi baru nanti.</p>
             <label>Catatan rekomendasi
                 <textarea name="catatan_rekomendasi" rows="4" maxlength="2000" required class="{{ $errors->has('catatan_rekomendasi') ? 'salah' : '' }}">{{ old('catatan_rekomendasi') }}</textarea>
             </label>
