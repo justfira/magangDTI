@@ -28,7 +28,6 @@ return [
     'MENTOR' => [
         ['label' => 'Dashboard', 'route' => 'dashboard'],
         ['label' => 'Peserta Bimbingan', 'route' => 'mentor.bimbingan.index'],
-        ['label' => 'Presensi Peserta Bimbingan', 'route' => 'mentor.presensi.index'],
         ['label' => 'Tugas', 'route' => 'mentor.tugas.index'],
         ['label' => 'Verifikasi Izin & Susulan', 'route' => 'mentor.kehadiran.index'],
         ['label' => 'Periksa Logbook', 'route' => 'mentor.logbook.index'],

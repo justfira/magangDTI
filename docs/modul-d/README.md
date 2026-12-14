@@ -40,7 +40,6 @@ Diagram use case, activity, dan sequence: [diagram.md](diagram.md) (gambar SVG d
 ### Mentor DTI
 | Menu | Fitur |
 |---|---|
-| **Presensi Peserta Bimbingan** | Daftar kehadiran peserta milik mentor yang login, termasuk yang belum presensi. Filter tanggal dan nama/email, check-in/out, status izin/susulan, sumber presensi, dan alasan pulang lebih awal. Susulan menunggu verifikasi belum dianggap hadir meski sudah check-out. Halaman hanya untuk melihat; koreksi tetap oleh superadmin. URL: `/mentor/presensi`. Tidak memerlukan migrasi baru. |
 | **Verifikasi Izin & Susulan** | Daftar pengajuan **peserta bimbingannya saja**, filter status/jenis, setujui (catatan opsional) atau tolak (catatan wajib), buka lampiran izin. Untuk presensi susulan terlihat kegiatan, **foto bukti**, lokasi kegiatan (tautan peta), waktu lapor, dan waktu/lokasi kembali ke kantor; laporan yang masih **Dinas Luar** belum bisa diputuskan. |
 
 ### Superadmin

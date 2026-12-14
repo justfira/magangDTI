@@ -215,7 +215,6 @@
 
                         <td class="aksi-tabel">
                             <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-                                <a class="btn btn-garis btn-kecil" href="{{ route('mentor.presensi.index', ['cari' => $p->pengguna->email]) }}">Presensi</a>
                                 <a class="btn btn-garis btn-kecil"
                                    href="{{ route('mentor.tugas.index', ['q' => $nama]) }}"
                                    title="Lihat tugas peserta ini">
